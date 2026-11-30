@@ -159,18 +159,26 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="openHelpBtn" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black transition flex items-center gap-1.5 shadow-2xs">
-          <i data-lucide="help-circle" class="w-4 h-4 text-amber-600"></i>
-          <span>使い方ガイド</span>
+        <!-- 全部クリアボタン -->
+        <button id="resetAllBtn" type="button" class="px-3 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-black transition flex items-center gap-1.5 shadow-2xs" title="読み込んだファイルとプレビューをすべて初期状態に戻します">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>全部クリア</span>
         </button>
 
-        <button id="openMyDictBtn" class="px-3 py-1.5 rounded-xl border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-800 text-xs font-black transition flex items-center gap-1.5">
+        <!-- 使い方ガイドボタン -->
+        <button id="openHelpBtn" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black transition flex items-center gap-1.5 shadow-2xs">
+          <i data-lucide="help-circle" class="w-4 h-4 text-amber-600"></i>
+          <span class="hidden sm:inline">使い方ガイド</span>
+        </button>
+
+        <!-- マイ辞書管理ボタン -->
+        <button id="openMyDictBtn" type="button" class="px-3 py-1.5 rounded-xl border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-800 text-xs font-black transition flex items-center gap-1.5">
           <i data-lucide="book-marked" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">マイ辞書</span>
           <span id="myDictCountBadge" class="bg-violet-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-mono-tech">0</span>
         </button>
 
-        <span class="hidden lg:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-1 rounded-full">
+        <span class="hidden xl:inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2.5 py-1 rounded-full">
           <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
           <span>外部送信ゼロで安心</span>
         </span>
@@ -192,16 +200,16 @@
 
       <!-- ステップ1：ファイルを入れる・文章を貼る -->
       <div class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex flex-col gap-3.5">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h2 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs flex items-center justify-center font-mono-tech">1</span>
-            <span>ファイルを入れる（Word・PDF・スクショ）</span>
+            <span class="w-6 h-6 rounded-full bg-violet-600 text-white text-xs flex items-center justify-center font-mono-tech shrink-0">1</span>
+            <span>ファイルを入れる</span>
           </h2>
           <div class="flex items-center gap-1.5">
-            <button id="stripRubyBtn" class="text-[11px] font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition" title="すでについているふりがなをすべて消します">
+            <button id="stripRubyBtn" type="button" class="text-[11px] font-bold text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition" title="すでについているふりがなをすべて消します">
               ルビを消す
             </button>
-            <button id="sampleTextBtn" class="text-[11px] font-bold text-violet-600 hover:text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg transition">
+            <button id="sampleTextBtn" type="button" class="text-[11px] font-bold text-violet-600 hover:text-violet-800 bg-violet-50 px-2.5 py-1 rounded-lg transition">
               おためし文章
             </button>
           </div>
@@ -214,7 +222,7 @@
             <i data-lucide="file-up" class="w-5 h-5"></i>
           </div>
           <p class="text-xs sm:text-sm font-black text-slate-800">Word（.docx）・PDF・スクショ画像を選択</p>
-          <p id="fileNameLabel" class="text-[11px] text-blue-700 font-bold">元のレイアウトを崩さずルビを重ねます（画面上で Ctrl+V 貼付もOK）</p>
+          <p id="fileNameLabel" class="text-[11px] text-blue-700 font-bold">元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）</p>
 
           <!-- OCR・解析プログレスバー -->
           <div id="ocrProgressBox" class="hidden w-full mt-2 pt-2 border-t border-blue-200/80 text-left space-y-1">
@@ -232,7 +240,7 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="text-[11px] font-bold text-slate-400">※ファイルを使わず、文章を直接貼り付けることもできます</span>
-            <button id="clearTextBtn" class="text-[11px] font-bold text-slate-400 hover:text-rose-500 transition">
+            <button id="clearTextBtn" type="button" class="text-[11px] font-bold text-rose-500 hover:text-rose-700 transition">
               入力を消す
             </button>
           </div>
@@ -293,8 +301,8 @@
             <label class="flex items-start gap-2.5 cursor-pointer">
               <input id="skipLargeTitleCheck" type="checkbox" checked class="w-4 h-4 mt-0.5 accent-violet-600 rounded">
               <div>
-                <span class="font-black text-slate-800 block">タイトル・大きな見出しにはふらない</span>
-                <span class="text-[11px] text-slate-400">16pt以上の大きな文字を自動で除外します</span>
+                <span class="font-black text-slate-800 block">大きな見出し（18pt以上）にはふらない</span>
+                <span class="text-[11px] text-slate-400">ポスターやプリントの大タイトルを自動で除外します</span>
               </div>
             </label>
 
@@ -347,7 +355,7 @@
         </div>
 
         <!-- ステップ3：実行ボタン -->
-        <button id="convertBtn" disabled class="w-full py-4 bg-violet-600 hover:bg-violet-700 disabled:bg-slate-300 disabled:cursor-not-allowed active:scale-98 text-white font-black text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+        <button id="convertBtn" type="button" disabled class="w-full py-4 bg-violet-600 hover:bg-violet-700 disabled:bg-slate-300 disabled:cursor-not-allowed active:scale-98 text-white font-black text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2">
           <i data-lucide="sparkles" class="w-5 h-5"></i>
           <span id="convertBtnText">辞書準備中...</span>
         </button>
@@ -373,18 +381,18 @@
             <!-- ルビサイズ調整 -->
             <div class="inline-flex items-center rounded-xl bg-slate-100 p-1 text-[11px] font-bold" title="ふりがなの大きさ">
               <span class="px-1.5 text-slate-400">ルビサイズ</span>
-              <button data-rsize="small" class="rsize-btn px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition">小</button>
-              <button data-rsize="normal" class="rsize-btn px-2 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">ふつう</button>
-              <button data-rsize="large" class="rsize-btn px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition">大</button>
+              <button type="button" data-rsize="small" class="rsize-btn px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition">小</button>
+              <button type="button" data-rsize="normal" class="rsize-btn px-2 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">ふつう</button>
+              <button type="button" data-rsize="large" class="rsize-btn px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition">大</button>
             </div>
 
             <!-- 横書き・縦書き（テキスト/Word用） -->
             <div id="textDirGroup" class="inline-flex rounded-xl bg-slate-100 p-1 text-[11px] font-bold">
-              <button id="dirHorizontalBtn" class="px-2.5 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">横書き</button>
-              <button id="dirVerticalBtn" class="px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition">縦書き</button>
+              <button id="dirHorizontalBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">横書き</button>
+              <button id="dirVerticalBtn" type="button" class="px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition">縦書き</button>
             </div>
 
-            <button id="fontToggleBtn" class="px-2.5 py-1 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50 transition" title="プレビューの書体切り替え">
+            <button id="fontToggleBtn" type="button" class="px-2.5 py-1 rounded-xl border border-slate-200 text-[11px] font-bold text-slate-600 hover:bg-slate-50 transition" title="プレビューの書体切り替え">
               明朝体
             </button>
           </div>
@@ -410,7 +418,7 @@
         </div>
 
         <!-- ルビ表示・プレビューエリア -->
-        <div id="printArea" class="my-3 flex-1 p-5 sm:p-6 bg-slate-50/70 border border-slate-200/80 rounded-2xl overflow-auto max-h-[480px] horizontal-text text-lg sm:text-xl text-slate-900">
+        <div id="printArea" class="my-3 flex-1 p-5 sm:p-6 bg-slate-50/70 border border-slate-200/80 rounded-2xl overflow-auto max-h-[500px] horizontal-text text-lg sm:text-xl text-slate-900">
           <div id="emptyPlaceholder" class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-16">
             <span class="text-4xl mb-2">📄</span>
             <p class="text-sm font-bold text-slate-600">Word・PDF・スクショを入れると、ここにふりがな付きで表示されます</p>
@@ -420,12 +428,12 @@
           <!-- Word / テキスト用プレビュー -->
           <div id="rubyOutput" class="hidden whitespace-pre-wrap break-words"></div>
 
-          <!-- PDF / 画像レイヤー重ね用プレビュー（実物ページ＋ルビ重畳キャンバス） -->
+          <!-- PDF / 画像レイヤー重ね用プレビュー -->
           <div id="overlayPreviewContainer" class="hidden space-y-5">
-            <!-- クリック修正用の単語チップ一覧（PDF/スクショでも一括修正可能） -->
+            <!-- クリック修正用の単語チップ一覧 -->
             <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
               <div class="flex items-center justify-between text-[11px] font-black text-slate-600">
-                <span>📝 検出された漢字（クリックすると読み方を修正・マイ辞書登録できます）</span>
+                <span>📝 検出された漢字（下のプリント画面の漢字を直接クリックしても修正できます）</span>
                 <span id="overlayWordCount" class="font-mono-tech text-indigo-600">0語</span>
               </div>
               <div id="overlayWordChips" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
@@ -439,37 +447,37 @@
         <div id="previewActions" class="pt-3 border-t border-slate-100 flex flex-col gap-2">
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <!-- Word (.docx) ダウンロード -->
-            <button id="downloadDocxBtn" class="flex-1 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <button id="downloadDocxBtn" type="button" class="flex-1 py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>ルビ付きのWordをダウンロード</span>
             </button>
 
-            <!-- ルビレイヤー重ねPDFダウンロード（PDF/スクショ時はメインボタンに昇格） -->
-            <button id="downloadOverlayPdfBtn" class="hidden flex-1 py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+            <!-- ルビレイヤー重ねPDFダウンロード -->
+            <button id="downloadOverlayPdfBtn" type="button" class="hidden flex-1 py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
               <i data-lucide="file-check-2" class="w-4 h-4"></i>
               <span>ルビを重ねたPDFをダウンロード（レイアウト維持）</span>
             </button>
 
-            <!-- スクショ画像(.png)保存（画像読込時のみ表示） -->
-            <button id="downloadOverlayPngBtn" class="hidden py-3.5 px-4 bg-violet-600 hover:bg-violet-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+            <!-- スクショ画像(.png)保存 -->
+            <button id="downloadOverlayPngBtn" type="button" class="hidden py-3.5 px-4 bg-violet-600 hover:bg-violet-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
               <i data-lucide="image" class="w-4 h-4"></i>
               <span>画像(.png)で保存</span>
             </button>
 
             <!-- そのまま印刷 -->
-            <button id="printBtn" class="py-3.5 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+            <button id="printBtn" type="button" class="py-3.5 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
               <i data-lucide="printer" class="w-4 h-4"></i>
               <span id="printBtnLabel">このまま印刷（A4縦）</span>
             </button>
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="copyWordBtn" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-700 font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-1.5">
+            <button id="copyWordBtn" type="button" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-700 font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-1.5">
               <i data-lucide="clipboard-check" class="w-3.5 h-3.5 text-blue-600"></i>
               <span>コピーしてWordに貼り付ける</span>
             </button>
 
-            <button id="copyParenBtn" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-700 font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-1.5">
+            <button id="copyParenBtn" type="button" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-700 font-bold text-[11px] rounded-xl transition flex items-center justify-center gap-1.5">
               <i data-lucide="copy" class="w-3.5 h-3.5 text-slate-500"></i>
               <span>カッコ書きでコピー：漢字（かんじ）</span>
             </button>
@@ -492,7 +500,7 @@
             <p class="text-xs text-slate-400 font-bold">Word・PDF・スクショのレイアウトを崩さず一括でふりがなをつけます</p>
           </div>
         </div>
-        <button id="closeHelpBtn" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+        <button id="closeHelpBtn" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -524,7 +532,7 @@
       </div>
 
       <div class="pt-4 border-t border-slate-100 flex justify-end shrink-0">
-        <button id="closeHelpFooterBtn" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm rounded-xl transition">
+        <button id="closeHelpFooterBtn" type="button" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-black text-xs sm:text-sm rounded-xl transition">
           閉じて作業に戻る
         </button>
       </div>
@@ -539,7 +547,7 @@
           <i data-lucide="edit-3" class="w-4 h-4 text-violet-600"></i>
           <span>ふりがなの修正</span>
         </h3>
-        <button id="closeEditModalBtn" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+        <button id="closeEditModalBtn" type="button" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -565,11 +573,11 @@
       </div>
 
       <div class="flex flex-col gap-2 pt-1">
-        <button id="applyAllSameBtn" class="w-full py-3 bg-violet-600 hover:bg-violet-700 active:scale-98 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+        <button id="applyAllSameBtn" type="button" class="w-full py-3 bg-violet-600 hover:bg-violet-700 active:scale-98 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
           <i data-lucide="replace-all" class="w-4 h-4"></i>
           <span id="applyAllSameLabel">文章内の同じ単語をすべて一括変更</span>
         </button>
-        <button id="applySingleBtn" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-700 font-bold text-xs rounded-xl transition">
+        <button id="applySingleBtn" type="button" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-98 text-slate-700 font-bold text-xs rounded-xl transition">
           この1箇所だけ変更する
         </button>
       </div>
@@ -584,7 +592,7 @@
           <i data-lucide="book-marked" class="w-4 h-4 text-violet-600"></i>
           <span>マイ辞書（覚えておいた読み一覧）</span>
         </h3>
-        <button id="closeMyDictBtn" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+        <button id="closeMyDictBtn" type="button" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -596,14 +604,14 @@
       <div class="flex items-center gap-2">
         <input id="dictNewWord" type="text" placeholder="単語（例：豆太）" class="flex-1 p-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:border-violet-500 focus:outline-none">
         <input id="dictNewReading" type="text" placeholder="よみ（例：まめた）" class="flex-1 p-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:border-violet-500 focus:outline-none">
-        <button id="dictAddDirectBtn" class="px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white font-black text-xs rounded-xl transition">追加</button>
+        <button id="dictAddDirectBtn" type="button" class="px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white font-black text-xs rounded-xl transition">追加</button>
       </div>
 
       <div id="myDictList" class="max-h-60 overflow-y-auto space-y-1.5 pr-1"></div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
-        <button id="clearMyDictBtn" class="text-[11px] font-bold text-rose-500 hover:underline">すべて削除</button>
-        <button id="closeMyDictFooterBtn" class="px-4 py-2 bg-slate-800 text-white font-bold text-xs rounded-xl">閉じる</button>
+        <button id="clearMyDictBtn" type="button" class="text-[11px] font-bold text-rose-500 hover:underline">すべて削除</button>
+        <button id="closeMyDictFooterBtn" type="button" class="px-4 py-2 bg-slate-800 text-white font-bold text-xs rounded-xl">閉じる</button>
       </div>
     </div>
   </div>
@@ -710,9 +718,8 @@
     const convertBtnText = document.getElementById('convertBtnText');
 
     // ==========================================
-    // 4. 統合データモデル（Word / PDFレイヤー / 画像OCR / テキスト）
+    // 4. 統合データモデル
     // ==========================================
-    // inputMode: 'text' | 'docx' | 'pdf' | 'image'
     let inputMode = 'text';
     let paragraphModels = [];
     let uploadedDocxBuffer = null;
@@ -720,8 +727,6 @@
     let uploadedImageFile = null;
     let uploadedBaseName = '';
 
-    // PDF・画像レイヤー重ね用データ
-    // overlayPages: [{ pageIndex, widthPt, heightPt, bgCanvas, lines: [{ text, charBoxes: [{x, y, w, h, fontSize, isVert}], segments: [{text, ruby, box}] }] }]
     let overlayPages = [];
     let cachedJpFontBytes = null;
 
@@ -733,6 +738,12 @@
     const kanjiRegex = /[\u4E00-\u9FFF\u3400-\u4DBF々ヶ]/;
     const katakanaRegex = /^[\u30A1-\u30F6ー]+$/;
     const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+    function normalizeJapaneseText(str) {
+      if (!str) return '';
+      // NFKC正規化で康熙部首（⼀⾏⾒など）や互換漢字を標準の漢字コードへ統一
+      return str.normalize('NFKC');
+    }
 
     function katakanaToHiragana(str) {
       return str.replace(/[\u30A1-\u30F6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60));
@@ -782,10 +793,10 @@
     }
 
     // ==========================================
-    // 5. PDF / 画像 座標抽出（レイアウト維持レイヤー準備）
+    // 5. 高精度PDF / 画像 座標抽出（空間ソート＋NFKC正規化）
     // ==========================================
     async function extractPdfOverlayStructure(arrayBuffer) {
-      setOcrProgress(true, 'PDFのレイアウトと文字座標を解析中...', 10);
+      setOcrProgress(true, 'PDFのレイアウトと文字座標を高精度解析中...', 10);
       const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
       const numPages = pdfDoc.numPages;
       const pagesData = [];
@@ -795,7 +806,7 @@
         setOcrProgress(true, `PDF解析中 (${p}/${numPages}ページ)...`, 10 + (p / numPages) * 45);
         const page = await pdfDoc.getPage(p);
         const viewport = page.getViewport({ scale: 1.0 });
-        const renderScale = 1.6;
+        const renderScale = 1.75;
         const renderVp = page.getViewport({ scale: renderScale });
 
         const bgCanvas = document.createElement('canvas');
@@ -807,15 +818,20 @@
         const rawGlyphs = [];
 
         for (const item of textContent.items) {
-          if (!item.str || !item.str.trim()) continue;
+          if (!item.str) continue;
+          const normStr = normalizeJapaneseText(item.str);
+          if (!normStr.trim()) continue;
+
           const tr = item.transform;
           const fontSize = Math.hypot(tr[2], tr[3]) || Math.abs(tr[0]) || 10;
           const isItemVertical = item.dir === 'ttb' || (Math.abs(tr[1]) > Math.abs(tr[0]) && Math.abs(tr[2]) > Math.abs(tr[3]));
-          const chars = Array.from(item.str);
-          const totalW = item.width || (fontSize * chars.length * (isItemVertical ? 1 : 0.85));
+          const chars = Array.from(normStr);
+          const totalW = item.width || (fontSize * chars.length * (isItemVertical ? 1 : 0.88));
           const stepW = totalW / chars.length;
 
           chars.forEach((ch, i) => {
+            // 空白文字は座標箱を作らずスキップ（均等割り付けの空白で単語が切れるのを防ぐ）
+            if (!ch.trim()) return;
             totalExtractedChars++;
             if (isItemVertical) {
               rawGlyphs.push({
@@ -832,7 +848,7 @@
                 ch,
                 x: tr[4] + i * stepW,
                 y: tr[5],
-                w: Math.max(stepW, fontSize * 0.45),
+                w: Math.max(stepW, fontSize * 0.48),
                 h: fontSize,
                 fontSize,
                 isVert: false
@@ -841,8 +857,7 @@
           });
         }
 
-        // 隣接する文字を「行」にまとめて単語解析しやすくする
-        const lines = groupGlyphsIntoLines(rawGlyphs);
+        const lines = groupGlyphsIntoLinesSpatially(rawGlyphs);
         pagesData.push({
           pageIndex: p - 1,
           widthPt: viewport.width,
@@ -852,7 +867,7 @@
         });
       }
 
-      // テキスト座標がほぼ取れない「スキャンPDF」の場合は自動OCRフォールバック
+      // スキャンPDF（画像化PDF）の場合は自動OCRフォールバック
       if (totalExtractedChars < 5) {
         showToast('スキャンPDFを検出しました。画像OCRで文字位置を解析します...');
         const ocrPages = [];
@@ -883,35 +898,120 @@
       return pagesData;
     }
 
-    function groupGlyphsIntoLines(glyphs) {
+    // 空間ソート＆文脈結合アルゴリズム（PDF内のバラバラな座標を自然な文章へ復元）
+    function groupGlyphsIntoLinesSpatially(glyphs) {
       if (glyphs.length === 0) return [];
+
+      const horiz = glyphs.filter(g => !g.isVert);
+      const vert = glyphs.filter(g => g.isVert);
       const lines = [];
-      let curLine = { text: glyphs[0].ch, charBoxes: [glyphs[0]] };
 
-      for (let i = 1; i < glyphs.length; i++) {
-        const prev = glyphs[i - 1];
-        const curr = glyphs[i];
-        const fs = Math.max(prev.fontSize, curr.fontSize);
+      // 1. 横書き文字の行クラスタリング＆左→右ソート
+      if (horiz.length > 0) {
+        // Y座標（上→下）で大まかにソート
+        horiz.sort((a, b) => b.y - a.y);
+        const rows = [];
 
-        const sameHorizontalLine = !prev.isVert && !curr.isVert &&
-          Math.abs(prev.y - curr.y) < fs * 0.45 &&
-          (curr.x - (prev.x + prev.w)) > -fs * 0.5 &&
-          (curr.x - (prev.x + prev.w)) < fs * 1.4;
+        for (const g of horiz) {
+          let placed = false;
+          for (const row of rows) {
+            const avgY = row.sumY / row.items.length;
+            const refFs = Math.max(row.maxFs, g.fontSize);
+            if (Math.abs(g.y - avgY) <= refFs * 0.45) {
+              row.items.push(g);
+              row.sumY += g.y;
+              row.maxFs = Math.max(row.maxFs, g.fontSize);
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            rows.push({ items: [g], sumY: g.y, maxFs: g.fontSize });
+          }
+        }
 
-        const sameVerticalLine = (prev.isVert || curr.isVert) &&
-          Math.abs(prev.x - curr.x) < fs * 0.45 &&
-          (prev.y - curr.y) > 0 &&
-          (prev.y - curr.y) < fs * 1.6;
+        // 行を上から下へ並べ、各行内を左から右へソートして文脈連結
+        rows.sort((a, b) => (b.sumY / b.items.length) - (a.sumY / a.items.length));
 
-        if (sameHorizontalLine || sameVerticalLine) {
-          curLine.text += curr.ch;
-          curLine.charBoxes.push(curr);
-        } else {
+        for (const row of rows) {
+          row.items.sort((a, b) => a.x - b.x);
+          let curLine = { text: row.items[0].ch, charBoxes: [row.items[0]] };
+
+          for (let i = 1; i < row.items.length; i++) {
+            const prev = row.items[i - 1];
+            const curr = row.items[i];
+            const fs = Math.max(prev.fontSize, curr.fontSize);
+            const gap = curr.x - (prev.x + prev.w);
+
+            // 重複描画文字（影文字・太字擬似重ね）を除外
+            if (prev.ch === curr.ch && Math.abs(curr.x - prev.x) < fs * 0.15) {
+              continue;
+            }
+
+            // 均等割り付け（最大2.3文字分の間隔）までは同一熟語・文脈として結合し、表の列間など大きな空白は分割
+            if (gap < fs * 2.3) {
+              curLine.text += curr.ch;
+              curLine.charBoxes.push(curr);
+            } else {
+              lines.push(curLine);
+              curLine = { text: curr.ch, charBoxes: [curr] };
+            }
+          }
           lines.push(curLine);
-          curLine = { text: curr.ch, charBoxes: [curr] };
         }
       }
-      lines.push(curLine);
+
+      // 2. 縦書き文字の列クラスタリング＆上→下ソート
+      if (vert.length > 0) {
+        vert.sort((a, b) => b.x - a.x);
+        const cols = [];
+
+        for (const g of vert) {
+          let placed = false;
+          for (const col of cols) {
+            const avgX = col.sumX / col.items.length;
+            const refFs = Math.max(col.maxFs, g.fontSize);
+            if (Math.abs(g.x - avgX) <= refFs * 0.45) {
+              col.items.push(g);
+              col.sumX += g.x;
+              col.maxFs = Math.max(col.maxFs, g.fontSize);
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            cols.push({ items: [g], sumX: g.x, maxFs: g.fontSize });
+          }
+        }
+
+        cols.sort((a, b) => (b.sumX / b.items.length) - (a.sumX / a.items.length));
+
+        for (const col of cols) {
+          col.items.sort((a, b) => b.y - a.y);
+          let curLine = { text: col.items[0].ch, charBoxes: [col.items[0]] };
+
+          for (let i = 1; i < col.items.length; i++) {
+            const prev = col.items[i - 1];
+            const curr = col.items[i];
+            const fs = Math.max(prev.fontSize, curr.fontSize);
+            const gap = prev.y - (curr.y + curr.h);
+
+            if (prev.ch === curr.ch && Math.abs(curr.y - prev.y) < fs * 0.15) {
+              continue;
+            }
+
+            if (gap < fs * 2.3) {
+              curLine.text += curr.ch;
+              curLine.charBoxes.push(curr);
+            } else {
+              lines.push(curLine);
+              curLine = { text: curr.ch, charBoxes: [curr] };
+            }
+          }
+          lines.push(curLine);
+        }
+      }
+
       return lines;
     }
 
@@ -934,22 +1034,28 @@
           const charBoxes = [];
           for (const word of (line.words || [])) {
             for (const sym of (word.symbols || [])) {
-              if (!sym.text || !sym.text.trim()) continue;
+              if (!sym.text) continue;
+              const norm = normalizeJapaneseText(sym.text);
+              if (!norm.trim()) continue;
               const b = sym.bbox;
-              const wPt = (b.x1 - b.x0) / scaleToPt;
+              const chars = Array.from(norm);
+              const wPt = ((b.x1 - b.x0) / scaleToPt) / chars.length;
               const hPt = (b.y1 - b.y0) / scaleToPt;
-              const xPt = b.x0 / scaleToPt;
-              // PDF座標系（左下原点）に変換
+              const baseXPt = b.x0 / scaleToPt;
               const yPt = pageHeightPt - (b.y1 / scaleToPt);
-              lineText += sym.text;
-              charBoxes.push({
-                ch: sym.text,
-                x: xPt,
-                y: yPt,
-                w: Math.max(wPt, 6),
-                h: Math.max(hPt, 6),
-                fontSize: Math.max(hPt, 8),
-                isVert: false
+
+              chars.forEach((ch, idx) => {
+                if (!ch.trim()) return;
+                lineText += ch;
+                charBoxes.push({
+                  ch,
+                  x: baseXPt + idx * wPt,
+                  y: yPt,
+                  w: Math.max(wPt, 6),
+                  h: Math.max(hPt, 6),
+                  fontSize: Math.max(hPt, 8),
+                  isVert: false
+                });
               });
             }
           }
@@ -976,7 +1082,6 @@
       canvas.getContext('2d').drawImage(img, 0, 0);
       URL.revokeObjectURL(imgUrl);
 
-      // A4幅(595pt)基準にスケーリングした論理サイズを算出
       const widthPt = 595;
       const scaleToPt = canvas.width / widthPt;
       const heightPt = canvas.height / scaleToPt;
@@ -1027,7 +1132,6 @@
         return;
       }
 
-      // モード1 & 2：PDF または スクショ画像（レイヤー重ねモード）
       if (inputMode === 'pdf' || inputMode === 'image') {
         if (stripOnly) {
           overlayPages.forEach(pg => pg.lines.forEach(ln => { ln.segments = []; }));
@@ -1058,7 +1162,6 @@
         return;
       }
 
-      // モード3：Word (.docx) 書式維持モード
       if (inputMode === 'docx' && uploadedDocxBuffer) {
         const includeTables = document.getElementById('includeTablesCheck').checked;
         const includeTextBoxes = document.getElementById('includeTextBoxesCheck').checked;
@@ -1099,7 +1202,9 @@
                                  rNode.getElementsByTagNameNS(W_NS, 'pict').length > 0 ||
                                  rNode.getElementsByTagNameNS(W_NS, 'tab').length > 0 ||
                                  rNode.getElementsByTagNameNS(W_NS, 'br').length > 0;
-              const textContent = Array.from(rNode.getElementsByTagNameNS(W_NS, 't')).map(t => t.textContent).join('');
+              const textContent = normalizeJapaneseText(
+                Array.from(rNode.getElementsByTagNameNS(W_NS, 't')).map(t => t.textContent).join('')
+              );
 
               if (hasDrawing || !textContent) {
                 chunks.push({ type: 'raw', rawXml: serializer.serializeToString(rNode), text: textContent, rPrXml });
@@ -1148,8 +1253,7 @@
         return;
       }
 
-      // モード4：テキスト直接入力モード
-      const rawText = document.getElementById('sourceText').value;
+      const rawText = normalizeJapaneseText(document.getElementById('sourceText').value);
       if (!rawText.trim()) {
         showToast('ファイルを入れるか、文章を貼り付けてください');
         return;
@@ -1224,7 +1328,7 @@
       const firstOnlyOn = document.getElementById('firstOnlyCheck').checked;
       const skipLargeTitleOn = document.getElementById('skipLargeTitleCheck').checked;
       const scriptMode = document.getElementById('rubyScriptMode').value;
-      const isLargeTitle = skipLargeTitleOn && maxFontSizePt >= 16;
+      const isLargeTitle = skipLargeTitleOn && maxFontSizePt >= 18;
 
       const segments = [];
 
@@ -1308,7 +1412,6 @@
         const avgFontSize = line.charBoxes.reduce((a, b) => a + b.fontSize, 0) / Math.max(1, line.charBoxes.length);
         const segs = computeSegmentsForLineTokens(tokens, avgFontSize, seenWordsSet);
 
-        // 各セグメントに元の文字座標バウンディングボックスを紐づける
         let charCursor = 0;
         line.segments = segs.map(seg => {
           const len = Array.from(seg.text).length;
@@ -1437,16 +1540,15 @@
       targetCanvas.width = pageData.bgCanvas.width;
       targetCanvas.height = pageData.bgCanvas.height;
 
-      // 1. 元のPDF/画像レイヤーをそのまま描画
       ctx.drawImage(pageData.bgCanvas, 0, 0);
 
-      // 2. ルビレイヤーを上から重ね描画
       const scale = targetCanvas.width / pageData.widthPt;
       const ratioMap = { small: 0.42, normal: 0.50, large: 0.62 };
       const sizeRatio = ratioMap[currentRubySize] || 0.50;
       const grayRubyOn = document.getElementById('grayRubyCheck').checked;
       const udFontOn = document.getElementById('udFontCheck').checked;
       const haloOn = document.getElementById('overlayBgHaloCheck').checked;
+      const scriptMode = document.getElementById('rubyScriptMode').value;
       const rubyColor = grayRubyOn ? '#334155' : '#4338ca';
       const fontFamily = udFontOn ? "'BIZ UDGothic', sans-serif" : "'M PLUS Rounded 1c', sans-serif";
 
@@ -1460,8 +1562,24 @@
           const rubyFontPx = rubyFontSizePt * scale;
           ctx.font = `700 ${rubyFontPx}px ${fontFamily}`;
 
+          if (scriptMode === 'anaume') {
+            // 穴埋めテストモード：漢字部分を白抜き枠にして読みを添える
+            const xPx = b.x * scale;
+            const yTopPx = (pageData.heightPt - (b.y + b.h)) * scale;
+            const wPx = b.w * scale;
+            const hPx = b.h * scale;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(xPx - 1, yTopPx - 1, wPx + 2, hPx + 2);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = Math.max(1, scale * 0.8);
+            ctx.strokeRect(xPx, yTopPx, wPx, hPx);
+
+            ctx.fillStyle = rubyColor;
+            ctx.fillText(seg.ruby, xPx, yTopPx - 2);
+            continue;
+          }
+
           if (b.isVert) {
-            // 縦書き：漢字の右側に1文字ずつ縦にルビを重ねる
             const xCanvas = (b.x + b.w + 1.2 + overlayOffsetPt) * scale;
             const rubyChars = Array.from(seg.ruby);
             const topYCanvas = (pageData.heightPt - (b.y + b.h)) * scale + rubyFontPx;
@@ -1475,7 +1593,6 @@
               ctx.fillText(rch, xCanvas, cy);
             });
           } else {
-            // 横書き：漢字の真上に中央揃えでルビを重ねる
             const rubyWidthPx = ctx.measureText(seg.ruby).width;
             const centerXCanvas = (b.x + b.w / 2) * scale;
             const drawX = centerXCanvas - rubyWidthPx / 2;
@@ -1503,7 +1620,6 @@
       let kanjiWordCount = 0;
 
       overlayPages.forEach((pg, pageIdx) => {
-        // クリック修正用チップ生成
         pg.lines.forEach((ln, lineIdx) => {
           (ln.segments || []).forEach((seg, segIdx) => {
             if (!kanjiRegex.test(seg.text)) return;
@@ -1520,16 +1636,41 @@
           });
         });
 
-        // ページキャンバス描画
         const wrapper = document.createElement('div');
         wrapper.className = 'w-full bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden';
         const header = document.createElement('div');
         header.className = 'px-3 py-1 bg-slate-100 border-b border-slate-200 text-[10px] font-mono-tech font-bold text-slate-500 flex justify-between';
-        header.innerHTML = `<span>PAGE ${pageIdx + 1} / ${overlayPages.length}</span><span>ルビレイヤー重畳プレビュー</span>`;
+        header.innerHTML = `<span>PAGE ${pageIdx + 1} / ${overlayPages.length}</span><span>プリント上の漢字を直接タップで修正可</span>`;
 
         const canvas = document.createElement('canvas');
-        canvas.className = 'w-full h-auto block';
+        canvas.className = 'w-full h-auto block cursor-pointer';
         drawOverlayOnCanvas(canvas, pg);
+
+        // キャンバス上の漢字を直接タップ/クリックして編集モーダルを開く
+        canvas.onclick = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const clickXPt = ((e.clientX - rect.left) / rect.width) * pg.widthPt;
+          const clickYPt = pg.heightPt - (((e.clientY - rect.top) / rect.height) * pg.heightPt);
+
+          for (let lIdx = 0; lIdx < pg.lines.length; lIdx++) {
+            const segs = pg.lines[lIdx].segments || [];
+            for (let sIdx = 0; sIdx < segs.length; sIdx++) {
+              const seg = segs[sIdx];
+              if (!seg.box || !kanjiRegex.test(seg.text)) continue;
+              const b = seg.box;
+              const pad = Math.max(4, b.fontSize * 0.45);
+              if (
+                clickXPt >= b.x - pad &&
+                clickXPt <= b.x + b.w + pad &&
+                clickYPt >= b.y - pad &&
+                clickYPt <= b.y + b.h + pad * 1.6
+              ) {
+                openEditModal('overlay', pageIdx, lIdx, sIdx);
+                return;
+              }
+            }
+          }
+        };
 
         wrapper.appendChild(header);
         wrapper.appendChild(canvas);
@@ -1540,7 +1681,7 @@
     }
 
     // ==========================================
-    // 9. 単語ルビ修正モーダル（Word/テキスト/PDF/画像 共通）
+    // 9. 単語ルビ修正モーダル（全モード共通）
     // ==========================================
     let editContext = null;
     const editModal = document.getElementById('editRubyModal');
@@ -1697,7 +1838,6 @@
       if (e.dataTransfer.files.length > 0) handleImportedFile(e.dataTransfer.files[0]);
     });
 
-    // スクショのクリップボード直接貼り付け（Ctrl+V / Cmd+V）対応
     window.addEventListener('paste', (e) => {
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
@@ -1714,7 +1854,7 @@
     });
 
     // ==========================================
-    // 11. ルビレイヤー重ねPDF書き出し（元PDFレイアウト完全維持）
+    // 11. ルビレイヤー重ねPDF書き出し（subset: false で文字抜け完全防止）
     // ==========================================
     async function getJapaneseFontBytes() {
       if (cachedJpFontBytes) return cachedJpFontBytes;
@@ -1735,10 +1875,8 @@
 
         let pdfDoc;
         if (inputMode === 'pdf' && uploadedPdfBuffer) {
-          // 元のPDFをそのままロード（図表・レイアウト・フォント100%無変更）
           pdfDoc = await PDFDocument.load(uploadedPdfBuffer.slice(0));
         } else {
-          // 画像・スクショの場合は元画像を背景ページとして作成
           pdfDoc = await PDFDocument.create();
           const pg0 = overlayPages[0];
           const pngBlob = await new Promise(r => pg0.bgCanvas.toBlob(r, 'image/png'));
@@ -1749,13 +1887,15 @@
         }
 
         pdfDoc.registerFontkit(window.fontkit);
-        const jpFont = await pdfDoc.embedFont(fontBytes, { subset: true });
+        // ★ subset: false にすることで日本語ひらがな・カタカナの文字抜けを完全に防止
+        const jpFont = await pdfDoc.embedFont(fontBytes, { subset: false });
 
         const pages = pdfDoc.getPages();
         const ratioMap = { small: 0.42, normal: 0.50, large: 0.62 };
         const sizeRatio = ratioMap[currentRubySize] || 0.50;
         const grayRubyOn = document.getElementById('grayRubyCheck').checked;
         const haloOn = document.getElementById('overlayBgHaloCheck').checked;
+        const scriptMode = document.getElementById('rubyScriptMode').value;
         const textColor = grayRubyOn ? rgb(0.22, 0.26, 0.33) : rgb(0.26, 0.22, 0.79);
 
         overlayPages.forEach((pgData, pIdx) => {
@@ -1767,6 +1907,26 @@
               if (!seg.ruby || !seg.box) continue;
               const b = seg.box;
               const rubySize = Math.max(4.5, b.fontSize * sizeRatio);
+
+              if (scriptMode === 'anaume') {
+                pdfPage.drawRectangle({
+                  x: b.x - 0.5,
+                  y: b.y - 0.5,
+                  width: b.w + 1,
+                  height: b.h + 1,
+                  color: rgb(1, 1, 1),
+                  borderColor: rgb(0.39, 0.40, 0.95),
+                  borderWidth: 0.8
+                });
+                pdfPage.drawText(seg.ruby, {
+                  x: b.x,
+                  y: b.y + b.h + 1.5,
+                  size: rubySize,
+                  font: jpFont,
+                  color: textColor
+                });
+                continue;
+              }
 
               if (b.isVert) {
                 const xPt = b.x + b.w + 1.2 + overlayOffsetPt;
@@ -1952,7 +2112,6 @@
       URL.revokeObjectURL(url);
     }
 
-    // コピー処理（Word/テキスト・PDF/スクショ両対応）
     function getNormalizedLinesForCopy() {
       if (inputMode === 'pdf' || inputMode === 'image') {
         const res = [];
@@ -2012,7 +2171,7 @@
     };
 
     // ==========================================
-    // 13. UIコントロール・イベント登録
+    // 13. UIコントロール・全クリア・自動再変換
     // ==========================================
     const printArea = document.getElementById('printArea');
     const dirHorizontalBtn = document.getElementById('dirHorizontalBtn');
@@ -2020,6 +2179,59 @@
     const fontToggleBtn = document.getElementById('fontToggleBtn');
     const printBtnLabel = document.getElementById('printBtnLabel');
     const dynamicPrintStyle = document.getElementById('dynamicPrintStyle');
+
+    function resetEverything() {
+      inputMode = 'text';
+      uploadedDocxBuffer = null;
+      uploadedPdfBuffer = null;
+      uploadedImageFile = null;
+      uploadedBaseName = '';
+      overlayPages = [];
+      paragraphModels = [];
+      overlayOffsetPt = 0;
+
+      fileInput.value = '';
+      document.getElementById('sourceText').value = '';
+      document.getElementById('overlayOffsetSlider').value = '0';
+      document.getElementById('overlayOffsetVal').textContent = '0.0pt';
+      fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
+
+      document.getElementById('rubyOutput').innerHTML = '';
+      document.getElementById('rubyOutput').classList.add('hidden');
+      document.getElementById('overlayPagesList').innerHTML = '';
+      document.getElementById('overlayWordChips').innerHTML = '';
+      document.getElementById('overlayPreviewContainer').classList.add('hidden');
+      document.getElementById('overlayControlsBar').classList.add('hidden');
+      document.getElementById('modeBadge').classList.add('hidden');
+      document.getElementById('textDirGroup').classList.remove('hidden');
+
+      document.getElementById('downloadDocxBtn').classList.remove('hidden');
+      document.getElementById('downloadOverlayPdfBtn').classList.add('hidden');
+      document.getElementById('downloadOverlayPngBtn').classList.add('hidden');
+
+      document.getElementById('emptyPlaceholder').classList.remove('hidden');
+      setOcrProgress(false);
+      showToast('すべてクリアしました');
+    }
+
+    document.getElementById('resetAllBtn').onclick = resetEverything;
+    document.getElementById('clearTextBtn').onclick = resetEverything;
+
+    // 学年・表示モード・詳細設定を変更したら、すでにデータがある場合は即座に自動再変換
+    function autoReconvertIfLoaded() {
+      const hasData = (inputMode === 'pdf' || inputMode === 'image')
+        ? overlayPages.length > 0
+        : (inputMode === 'docx' ? Boolean(uploadedDocxBuffer) : Boolean(document.getElementById('sourceText').value.trim()));
+      if (hasData && isWorkerReady) {
+        startConversion(false);
+      }
+    }
+
+    document.getElementById('gradeFilter').onchange = autoReconvertIfLoaded;
+    document.getElementById('rubyScriptMode').onchange = autoReconvertIfLoaded;
+    document.getElementById('firstOnlyCheck').onchange = autoReconvertIfLoaded;
+    document.getElementById('skipLargeTitleCheck').onchange = autoReconvertIfLoaded;
+    document.getElementById('katakanaRubyCheck').onchange = autoReconvertIfLoaded;
 
     document.querySelectorAll('.rsize-btn').forEach(btn => {
       btn.onclick = () => {
@@ -2099,27 +2311,10 @@
       uploadedDocxBuffer = null;
       uploadedPdfBuffer = null;
       uploadedImageFile = null;
-      fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（画面上で Ctrl+V 貼付もOK）';
+      fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
       document.getElementById('sourceText').value =
         "明日の遠足では、地域の歴史博物館を見学します。\n集合時刻は午前八時三十分ですので、遅れないように登校してください。\n雨天の場合は体育館でオリエンテーションを実施します。";
       startConversion(false);
-    };
-
-    document.getElementById('clearTextBtn').onclick = () => {
-      inputMode = 'text';
-      uploadedDocxBuffer = null;
-      uploadedPdfBuffer = null;
-      uploadedImageFile = null;
-      overlayPages = [];
-      paragraphModels = [];
-      fileInput.value = '';
-      fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（画面上で Ctrl+V 貼付もOK）';
-      document.getElementById('sourceText').value = '';
-      document.getElementById('rubyOutput').classList.add('hidden');
-      document.getElementById('overlayPreviewContainer').classList.add('hidden');
-      document.getElementById('overlayControlsBar').classList.add('hidden');
-      document.getElementById('modeBadge').classList.add('hidden');
-      document.getElementById('emptyPlaceholder').classList.remove('hidden');
     };
 
     document.getElementById('sourceText').addEventListener('input', () => {
@@ -2129,11 +2324,10 @@
         uploadedPdfBuffer = null;
         uploadedImageFile = null;
         overlayPages = [];
-        fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（画面上で Ctrl+V 貼付もOK）';
+        fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
       }
     });
 
-    // マイ辞書・使い方ガイド・詳細パネル
     const myDictModal = document.getElementById('myDictModal');
     const myDictList = document.getElementById('myDictList');
     function renderMyDictList() {
@@ -2147,7 +2341,7 @@
         const reading = myDictionary[word];
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs';
-        row.innerHTML = `<div class="flex items-center gap-2 font-black text-slate-800"><span>${escapeHtml(word)}</span><span class="text-slate-400">➔</span><span class="text-violet-700">${reading ? escapeHtml(reading) : '（ふりがななし）'}</span></div><button class="text-slate-400 hover:text-rose-500 p-1" title="削除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`;
+        row.innerHTML = `<div class="flex items-center gap-2 font-black text-slate-800"><span>${escapeHtml(word)}</span><span class="text-slate-400">➔</span><span class="text-violet-700">${reading ? escapeHtml(reading) : '（ふりがななし）'}</span></div><button type="button" class="text-slate-400 hover:text-rose-500 p-1" title="削除"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`;
         row.querySelector('button').onclick = () => { delete myDictionary[word]; saveMyDictionary(); renderMyDictList(); };
         myDictList.appendChild(row);
       });
