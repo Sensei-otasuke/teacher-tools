@@ -7,7 +7,7 @@
   <title>一括ルビ振りメーカー｜Word・PDF・スクショの書式そのままで学年別ふりがな自動付与【センセイボックス】</title>
   <meta name="description" content="Word(.docx)・PDF・スクリーンショット画像のレイアウトを崩さず、指定した学年より上の未習漢字だけに一括でふりがな（ルビ）を振る無料Webツール。PDFは元のデザインの上にルビレイヤーを重ねてそのまま出力可能。マイ辞書登録、UD教科書体変換、漢字テスト穴埋めモード対応。">
   <meta name="keywords" content="PDF ルビ 一括, Word ルビ 一括, ふりがな 一括 変換, 未習漢字 ルビ振り, スクショ ふりがな, 小学校 プリント ふりがな, センセイボックス">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="noindex, nofollow">
 
   <meta property="og:title" content="一括ルビ振りメーカー｜Word・PDF・スクショ書式そのまま学年別ルビ振り">
   <meta property="og:description" content="WordやPDFのレイアウトを一切変えずにルビレイヤーを重ねて一括ふりがな付与。サーバー送信ゼロで学校のPCでも安心。">
@@ -1883,7 +1883,7 @@
         }
 
         pdfDoc.registerFontkit(window.fontkit);
-        const jpFont = await pdfDoc.embedFont(fontBytes, { subset: false });
+        const jpFont = await pdfDoc.embedFont(fontBytes, { subset: true });
 
         const pages = pdfDoc.getPages();
         const ratioMap = { small: 0.42, normal: 0.50, large: 0.62 };
