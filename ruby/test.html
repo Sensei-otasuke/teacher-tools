@@ -407,6 +407,23 @@
           </div>
         </div>
 
+        <!-- 未習漢字の付け忘れチェックパネル（変換後のみ表示） -->
+        <div id="missedKanjiPanel" class="hidden mt-3 rounded-2xl border border-amber-300 bg-amber-50/80 px-3.5 py-2.5 text-xs">
+          <button id="toggleMissedKanjiBtn" type="button" class="w-full flex items-center justify-between gap-2 text-left">
+            <span id="missedKanjiStatusText" class="font-black text-amber-900 flex items-center gap-1.5">
+              <span>付け忘れはありません</span>
+            </span>
+            <i data-lucide="chevron-down" id="missedKanjiChevron" class="w-4 h-4 text-amber-700 transition-transform duration-200 shrink-0"></i>
+          </button>
+
+          <div id="missedKanjiBody" class="hidden mt-2.5 pt-2 border-t border-amber-200/80 space-y-2">
+            <div id="missedKanjiChips" class="flex flex-wrap gap-1.5"></div>
+            <p class="text-[11px] font-bold text-amber-800">
+              ※読みは単語をクリックして直すか、マイ辞書に登録できます
+            </p>
+          </div>
+        </div>
+
         <!-- PDF / 画像レイヤー重ね専用 微調整バー（PDF・スクショ読込時のみ表示） -->
         <div id="overlayControlsBar" class="hidden mt-3 px-3.5 py-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex items-center gap-2 font-black text-indigo-900">
@@ -478,6 +495,57 @@
               <i data-lucide="printer" class="w-4 h-4"></i>
               <span id="printBtnLabel">このまま印刷（A4縦）</span>
             </button>
+          </div>
+
+          <!-- 学年別にまとめてZIP書き出し（Word・テキストモード時のみ表示） -->
+          <div id="multiGradeSection" class="rounded-2xl border border-indigo-200/80 bg-indigo-50/50 p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-indigo-950 flex items-center gap-1.5">
+                <i data-lucide="folder-archive" class="w-4 h-4 text-indigo-600"></i>
+                <span>学年別にまとめてZIP書き出し（Word）</span>
+              </span>
+              <button id="toggleMultiGradeBtn" type="button" class="text-[11px] font-black text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg transition whitespace-nowrap">
+                学年を選んで書き出す
+              </button>
+            </div>
+
+            <div id="multiGradePanel" class="hidden pt-2 border-t border-indigo-200/70 space-y-2.5">
+              <div class="flex flex-wrap gap-2 text-xs font-bold text-slate-700">
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="0" class="multi-grade-cb accent-indigo-600">
+                  <span>全漢字（全ルビ版）</span>
+                </label>
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="1" class="multi-grade-cb accent-indigo-600" checked>
+                  <span>小2未習（小2版）</span>
+                </label>
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="2" class="multi-grade-cb accent-indigo-600">
+                  <span>小3未習（小3版）</span>
+                </label>
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="3" class="multi-grade-cb accent-indigo-600" checked>
+                  <span>小4未習（小4版）</span>
+                </label>
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="4" class="multi-grade-cb accent-indigo-600">
+                  <span>小5未習（小5版）</span>
+                </label>
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="5" class="multi-grade-cb accent-indigo-600">
+                  <span>小6未習（小6版）</span>
+                </label>
+                <label class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 cursor-pointer hover:border-indigo-400">
+                  <input type="checkbox" value="6" class="multi-grade-cb accent-indigo-600">
+                  <span>中学未習（中学版）</span>
+                </label>
+              </div>
+
+              <button id="downloadMultiGradeZipBtn" type="button" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 active:scale-98 text-white font-black text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>選択した学年分をZIPで一括ダウンロード</span>
+              </button>
+            </div>
           </div>
 
           <div class="flex items-center gap-2">
@@ -617,6 +685,24 @@
       </div>
 
       <div id="myDictList" class="max-h-60 overflow-y-auto space-y-1.5 pr-1"></div>
+
+      <!-- CSV書き出し・読み込みボタン ＆ ローカル保存注記（#myDictModal のフッター直前に配置） -->
+      <div class="pt-2 border-t border-slate-100 space-y-2">
+        <div class="flex items-center gap-2">
+          <button id="exportMyDictCsvBtn" type="button" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-violet-600"></i>
+            <span>CSVで書き出し</span>
+          </button>
+          <button id="importMyDictCsvBtn" type="button" class="flex-1 py-2 px-3 bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-violet-600"></i>
+            <span>CSVから読み込み</span>
+          </button>
+          <input id="importMyDictFileInput" type="file" accept=".csv,.txt,text/csv" class="hidden">
+        </div>
+        <p class="text-[10px] text-slate-400 font-bold leading-relaxed">
+          ※読み込んだデータは端末内（ブラウザのlocalStorage）だけに保存され、外部サーバーへ送信されることは一切ありません。
+        </p>
+      </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
         <button id="clearMyDictBtn" type="button" class="text-[11px] font-bold text-rose-500 hover:underline">すべて削除</button>
@@ -1502,8 +1588,17 @@
       }
     };
 
-    function computeSegmentsForLineTokens(tokens, maxFontSizePt, seenWordsSet) {
-      const maxGrade = parseInt(document.getElementById('gradeFilter').value, 10);
+    /**
+     * 形態素解析トークン列からセグメント配列を計算する
+     * @param {Array} tokens - kuromojiのトークン配列
+     * @param {number} maxFontSizePt - 段落内の最大フォントサイズ(pt)
+     * @param {Set<string>} seenWordsSet - 初回のみ付与判定用の出現済み単語セット
+     * @param {number|null} overrideGrade - 学年フィルタの上書き値（0〜6）。未指定時は画面の #gradeFilter を使用
+     */
+    function computeSegmentsForLineTokens(tokens, maxFontSizePt, seenWordsSet, overrideGrade = null) {
+      const maxGrade = (overrideGrade !== null && overrideGrade !== undefined)
+        ? Number(overrideGrade)
+        : parseInt(document.getElementById('gradeFilter').value, 10);
       const learnedSet = maxGrade > 0 ? getLearnedKanjiSet(maxGrade) : null;
       const katakanaRubyOn = document.getElementById('katakanaRubyCheck').checked;
       const firstOnlyOn = document.getElementById('firstOnlyCheck').checked;
@@ -1568,7 +1663,18 @@
       return segments;
     }
 
+    // 複数学年版の再計算用に、直近の形態素解析結果とメタ情報をメモリ上に保持する
+    let lastTokenizedResults = null;
+    let lastChunksMeta = null;
+
+    /**
+     * トークン解析結果を段落モデルへ反映する（保持処理を含む）
+     */
     function applyRubyRulesToTokens(tokenizedResults) {
+      // 別学年版の同時書き出しに備えて直近の解析結果とチャンク構造をメモリに保持する
+      lastTokenizedResults = tokenizedResults;
+      lastChunksMeta = pendingChunksMeta.map(m => ({ ...m }));
+
       const seenWordsSet = new Set();
       tokenizedResults.forEach((tokens, idx) => {
         const meta = pendingChunksMeta[idx];
@@ -1764,6 +1870,7 @@
     // 8. プレビュー描画（Word/テキスト vs PDF/スクショレイヤー）
     // ==========================================
     function switchPreviewSurface(mode) {
+      document.getElementById('multiGradeSection').classList.toggle('hidden', mode === 'pdf' || mode === 'image');
       const placeholder = document.getElementById('emptyPlaceholder');
       const rubyOutput = document.getElementById('rubyOutput');
       const overlayContainer = document.getElementById('overlayPreviewContainer');
@@ -1858,6 +1965,7 @@
         });
         outputEl.appendChild(pDiv);
       });
+      updateMissedKanjiPanel();
     }
 
     function drawOverlayOnCanvas(targetCanvas, pageData) {
@@ -2001,7 +2109,146 @@
       });
 
       document.getElementById('overlayWordCount').textContent = `${kanjiWordCount}語`;
+      updateMissedKanjiPanel();
     }
+
+    // 8b. 未習漢字の付け忘れチェック（Day4）
+    /**
+     * 漢字1文字の配当学年ラベル（「小1」〜「小6」、または「中学・常用外」）を返すヘルパー
+     */
+    function getKanjiGradeLabel(ch) {
+      for (let g = 1; g <= 6; g++) {
+        if (GRADE_KANJI[g] && GRADE_KANJI[g].includes(ch)) {
+          return `小${g}`;
+        }
+      }
+      return '中学・常用外';
+    }
+
+    /**
+     * 現在のモデルを走査し、ルビが付いていない未習漢字を文字単位で集計して出現回数順の配列で返す。
+     * 「初回だけ振る」で2回目以降が無ルビになった単語は意図的な省略のため除外する。
+     */
+    function collectMissedKanji() {
+      const maxGrade = parseInt(document.getElementById('gradeFilter').value, 10);
+      const learnedSet = maxGrade > 0 ? getLearnedKanjiSet(maxGrade) : null;
+
+      const allSegmentLists = [];
+      if (inputMode === 'pdf' || inputMode === 'image') {
+        overlayPages.forEach(pg => {
+          pg.lines.forEach(ln => {
+            if (ln.segments && ln.segments.length > 0) allSegmentLists.push(ln.segments);
+          });
+        });
+      } else {
+        paragraphModels.forEach(pm => {
+          if (pm.segments && pm.segments.length > 0) allSegmentLists.push(pm.segments);
+        });
+      }
+
+      if (allSegmentLists.length === 0) return [];
+
+      // 文書全体でルビが付いた状態で登場したセグメントの text を収集（初回のみ省略の誤検出防止）
+      const rubyAttachedTexts = new Set();
+      allSegmentLists.forEach(segs => {
+        segs.forEach(seg => {
+          if (seg.ruby && seg.text) {
+            rubyAttachedTexts.add(seg.text);
+          }
+        });
+      });
+
+      // 無ルビセグメント内の未習漢字を文字単位でカウント
+      const countMap = new Map();
+
+      allSegmentLists.forEach(segs => {
+        segs.forEach(seg => {
+          if (seg.ruby || !seg.text) return;
+          if (rubyAttachedTexts.has(seg.text)) return;
+
+          for (const ch of seg.text) {
+            if (!kanjiRegex.test(ch) || ch === '々' || ch === 'ヶ') continue;
+            if (learnedSet && learnedSet.has(ch)) continue;
+            countMap.set(ch, (countMap.get(ch) || 0) + 1);
+          }
+        });
+      });
+
+      const result = [];
+      countMap.forEach((count, char) => {
+        result.push({
+          char,
+          grade: getKanjiGradeLabel(char),
+          count
+        });
+      });
+
+      result.sort((a, b) => b.count - a.count);
+      return result;
+    }
+
+    /**
+     * 未習漢字の付け忘れチェックパネルの表示を最新状態に更新する
+     * （モデルが空＝変換前のときはパネル自体を非表示にする）
+     */
+    function updateMissedKanjiPanel() {
+      const panel = document.getElementById('missedKanjiPanel');
+      const statusHeader = document.getElementById('missedKanjiStatusText');
+      const chipsContainer = document.getElementById('missedKanjiChips');
+      const bodyBox = document.getElementById('missedKanjiBody');
+      const chevron = document.getElementById('missedKanjiChevron');
+
+      if (!panel) return;
+
+      const hasModel = (inputMode === 'pdf' || inputMode === 'image')
+        ? overlayPages.some(pg => pg.lines.some(ln => ln.segments && ln.segments.length > 0))
+        : paragraphModels.some(pm => pm.segments && pm.segments.length > 0);
+
+      if (!hasModel) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      const missedList = collectMissedKanji();
+      chipsContainer.innerHTML = '';
+
+      if (missedList.length === 0) {
+        panel.className = 'mt-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs';
+        statusHeader.className = 'font-bold text-emerald-800 flex items-center gap-1.5';
+        statusHeader.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>付け忘れはありません</span>`;
+        bodyBox.classList.add('hidden');
+        if (chevron) chevron.classList.add('hidden');
+      } else {
+        const totalOccurrences = missedList.reduce((sum, item) => sum + item.count, 0);
+        panel.className = 'mt-3 rounded-2xl border border-amber-300 bg-amber-50/80 px-3.5 py-2.5 text-xs';
+        statusHeader.className = 'font-black text-amber-900 flex items-center gap-1.5';
+        statusHeader.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i><span>⚠ ルビが付いていない未習漢字が ${missedList.length} 字（計${totalOccurrences}箇所）あります</span>`;
+        bodyBox.classList.remove('hidden');
+        if (chevron) {
+          chevron.classList.remove('hidden');
+          chevron.style.transform = 'rotate(180deg)';
+        }
+
+        missedList.forEach(item => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 font-black text-slate-800 shadow-2xs';
+          chip.textContent = `${item.char}（${item.grade}）×${item.count}`;
+          chipsContainer.appendChild(chip);
+        });
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // 折りたたみトグルイベント
+    document.getElementById('toggleMissedKanjiBtn').onclick = () => {
+      const bodyBox = document.getElementById('missedKanjiBody');
+      const chevron = document.getElementById('missedKanjiChevron');
+      if (document.getElementById('missedKanjiChips').children.length === 0) return;
+      const isHidden = bodyBox.classList.toggle('hidden');
+      if (chevron) chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+    };
 
     // ==========================================
     // 9. 単語ルビ修正モーダル（全モード共通）
@@ -2363,63 +2610,178 @@
       return `<w:r>${baseRPr}<w:t xml:space="preserve">${escapeXml(seg.text)}</w:t></w:r>`;
     }
 
+    /**
+     * 保持している解析結果から、指定した学年向けの新しい段落モデル配列を構築する。
+     * プレビュー表示中の paragraphModels 本体は一切変更しない（ディープコピー相当で新規構築）。
+     * @param {number} targetGrade - 対象学年（0〜6）
+     * @returns {Array} 新規構築された段落モデル配列
+     */
+    function buildParagraphModelsForGrade(targetGrade) {
+      if (!lastTokenizedResults || !lastChunksMeta || paragraphModels.length === 0) {
+        return [];
+      }
+
+      // 元の段落メタ構造（段落順・表フラグ・最大フォントサイズ等）を複製し、segments は空で初期化
+      const clonedModels = paragraphModels.map(pm => ({
+        pIndex: pm.pIndex,
+        isTable: pm.isTable,
+        isTextBox: pm.isTextBox,
+        maxFontSizePt: pm.maxFontSizePt,
+        chunks: pm.chunks,
+        segments: []
+      }));
+
+      // 学年ごとに独立した出現済み単語セットを生成（「初回だけ振る」を学年単位で正しく判定）
+      const seenWordsSet = new Set();
+
+      lastTokenizedResults.forEach((tokens, idx) => {
+        const meta = lastChunksMeta[idx];
+        if (!meta) return;
+        const pModel = clonedModels[meta.pIdx];
+        if (!pModel) return;
+
+        if (meta.rawXml !== null) {
+          pModel.segments.push({
+            text: meta.staticText || '',
+            ruby: null,
+            rPrXml: meta.rPrXml,
+            rawXml: meta.rawXml
+          });
+          return;
+        }
+
+        const segs = computeSegmentsForLineTokens(tokens, pModel.maxFontSizePt, seenWordsSet, targetGrade);
+        segs.forEach(s => pModel.segments.push({ ...s, rPrXml: meta.rPrXml, rawXml: null }));
+      });
+
+      return clonedModels;
+    }
+
+    /**
+     * 段落モデル配列から Word (.docx) の Blob を生成する
+     * （Wordアップロード時は元文書の書式を保持して差し替え、テキスト入力時は新規docxを構築）
+     * @param {Array} models - 段落モデル配列
+     * @returns {Promise<Blob>} .docx ファイルの Blob
+     */
+    async function buildDocxBlob(models) {
+      if (inputMode === 'docx' && uploadedDocxBuffer) {
+        const zip = await JSZip.loadAsync(uploadedDocxBuffer);
+        const docXmlStr = await zip.file('word/document.xml').async('string');
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(docXmlStr, 'application/xml');
+        unwrapExistingRubiesInDoc(xmlDoc);
+
+        const pNodes = Array.from(xmlDoc.getElementsByTagNameNS(W_NS, 'p'));
+        pNodes.forEach((pNode, pIdx) => {
+          const pModel = models[pIdx];
+          if (!pModel) return;
+          Array.from(pNode.childNodes).filter(n => n.localName === 'r').forEach(r => pNode.removeChild(r));
+          const runsXmlStr = pModel.segments.map(seg => buildRunXmlFromSegment(seg)).join('');
+          if (runsXmlStr.trim()) {
+            const tempDoc = parser.parseFromString(
+              `<w:root xmlns:w="${W_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml">${runsXmlStr}</w:root>`,
+              'application/xml'
+            );
+            Array.from(tempDoc.documentElement.childNodes).forEach(nr => pNode.appendChild(xmlDoc.importNode(nr, true)));
+          }
+        });
+        zip.file('word/document.xml', new XMLSerializer().serializeToString(xmlDoc));
+        return await zip.generateAsync({ type: 'blob' });
+      }
+
+      const zip = new JSZip();
+      const udFontOn = document.getElementById('udFontCheck').checked;
+      const fontName = udFontOn ? 'UD デジタル 教科書体 NK-R' : (isMincho ? 'Yu Mincho' : 'Yu Gothic');
+      const defaultRPr = `<w:rPr><w:rFonts w:ascii="${fontName}" w:eastAsia="${fontName}" w:hAnsi="${fontName}"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>`;
+      let bodyParagraphsXml = '';
+      models.forEach(pModel => {
+        if (pModel.segments.length === 0) { bodyParagraphsXml += '<w:p/>'; return; }
+        bodyParagraphsXml += `<w:p>${pModel.segments.map(seg => buildRunXmlFromSegment({ ...seg, rPrXml: defaultRPr })).join('')}</w:p>`;
+      });
+      const sectPrXml = isVertical
+        ? `<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/><w:textDirection w:val="tbRl"/></w:sectPr>`
+        : `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>`;
+
+      zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+      zip.folder('_rels').file('.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+      zip.folder('word').file('document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyParagraphsXml}${sectPrXml}</w:body></w:document>`);
+
+      return await zip.generateAsync({ type: 'blob' });
+    }
+
+    // 単体ダウンロードボタン（切り出した buildDocxBlob を使用）
     document.getElementById('downloadDocxBtn').onclick = async () => {
       if (paragraphModels.length === 0) {
         showToast('先に「一気にルビを振る！」を押してください');
         return;
       }
       try {
+        const blob = await buildDocxBlob(paragraphModels);
         if (inputMode === 'docx' && uploadedDocxBuffer) {
-          const zip = await JSZip.loadAsync(uploadedDocxBuffer);
-          const docXmlStr = await zip.file('word/document.xml').async('string');
-          const parser = new DOMParser();
-          const xmlDoc = parser.parseFromString(docXmlStr, 'application/xml');
-          unwrapExistingRubiesInDoc(xmlDoc);
-
-          const pNodes = Array.from(xmlDoc.getElementsByTagNameNS(W_NS, 'p'));
-          pNodes.forEach((pNode, pIdx) => {
-            const pModel = paragraphModels[pIdx];
-            if (!pModel) return;
-            Array.from(pNode.childNodes).filter(n => n.localName === 'r').forEach(r => pNode.removeChild(r));
-            const runsXmlStr = pModel.segments.map(seg => buildRunXmlFromSegment(seg)).join('');
-            if (runsXmlStr.trim()) {
-              const tempDoc = parser.parseFromString(
-                `<w:root xmlns:w="${W_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml">${runsXmlStr}</w:root>`,
-                'application/xml'
-              );
-              Array.from(tempDoc.documentElement.childNodes).forEach(nr => pNode.appendChild(xmlDoc.importNode(nr, true)));
-            }
-          });
-          zip.file('word/document.xml', new XMLSerializer().serializeToString(xmlDoc));
-          const blob = await zip.generateAsync({ type: 'blob' });
           triggerDownload(blob, `${uploadedBaseName}_ルビ付き.docx`);
           showToast('元の書式そのままのWordファイルをダウンロードしました！');
-          return;
+        } else {
+          triggerDownload(blob, `ルビ付きプリント_${new Date().toISOString().slice(0, 10)}.docx`);
+          showToast('ルビ付きのWordをダウンロードしました！');
         }
-
-        const zip = new JSZip();
-        const udFontOn = document.getElementById('udFontCheck').checked;
-        const fontName = udFontOn ? 'UD デジタル 教科書体 NK-R' : (isMincho ? 'Yu Mincho' : 'Yu Gothic');
-        const defaultRPr = `<w:rPr><w:rFonts w:ascii="${fontName}" w:eastAsia="${fontName}" w:hAnsi="${fontName}"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>`;
-        let bodyParagraphsXml = '';
-        paragraphModels.forEach(pModel => {
-          if (pModel.segments.length === 0) { bodyParagraphsXml += '<w:p/>'; return; }
-          bodyParagraphsXml += `<w:p>${pModel.segments.map(seg => buildRunXmlFromSegment({ ...seg, rPrXml: defaultRPr })).join('')}</w:p>`;
-        });
-        const sectPrXml = isVertical
-          ? `<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/><w:textDirection w:val="tbRl"/></w:sectPr>`
-          : `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>`;
-
-        zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
-        zip.folder('_rels').file('.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
-        zip.folder('word').file('document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyParagraphsXml}${sectPrXml}</w:body></w:document>`);
-
-        const blob = await zip.generateAsync({ type: 'blob' });
-        triggerDownload(blob, `ルビ付きプリント_${new Date().toISOString().slice(0, 10)}.docx`);
-        showToast('ルビ付きのWordをダウンロードしました！');
       } catch (err) {
         console.error(err);
         alert('Wordファイルの生成に失敗しました。');
+      }
+    };
+
+    // 学年コード（0〜6）からファイル名用のラベルを返すマップ
+    const GRADE_FILE_LABELS = {
+      0: '全ルビ版',
+      1: '小2版',
+      2: '小3版',
+      3: '小4版',
+      4: '小5版',
+      5: '小6版',
+      6: '中学版'
+    };
+
+    // 学年別まとめてZIP書き出しUIの開閉・実行イベント登録
+    document.getElementById('toggleMultiGradeBtn').onclick = () => {
+      const panel = document.getElementById('multiGradePanel');
+      panel.classList.toggle('hidden');
+    };
+
+    document.getElementById('downloadMultiGradeZipBtn').onclick = async () => {
+      if (paragraphModels.length === 0 || !lastTokenizedResults) {
+        showToast('先に「一気にルビを振る！」を押してください');
+        return;
+      }
+
+      const checkedBoxes = Array.from(document.querySelectorAll('.multi-grade-cb:checked'));
+      if (checkedBoxes.length === 0) {
+        showToast('書き出す学年を1つ以上選んでください');
+        return;
+      }
+
+      const btn = document.getElementById('downloadMultiGradeZipBtn');
+      btn.disabled = true;
+
+      try {
+        const zip = new JSZip();
+        const baseName = uploadedBaseName || `ルビ付きプリント_${new Date().toISOString().slice(0, 10)}`;
+
+        for (const cb of checkedBoxes) {
+          const gradeVal = parseInt(cb.value, 10);
+          const label = GRADE_FILE_LABELS[gradeVal] || `学年${gradeVal}版`;
+          const modelsForGrade = buildParagraphModelsForGrade(gradeVal);
+          const docxBlob = await buildDocxBlob(modelsForGrade);
+          zip.file(`${baseName}_${label}.docx`, docxBlob);
+        }
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        triggerDownload(zipBlob, `${baseName}_学年別.zip`);
+        showToast(`${checkedBoxes.length}学年分のWordをZIPでまとめて保存しました！`);
+      } catch (err) {
+        console.error(err);
+        alert('ZIPファイルの生成中にエラーが発生しました。');
+      } finally {
+        btn.disabled = false;
       }
     };
 
@@ -2511,6 +2873,11 @@
       overlayPages = [];
       paragraphModels = [];
       overlayOffsetPt = 0;
+      lastTokenizedResults = null;
+      lastChunksMeta = null;
+      document.getElementById('multiGradeSection').classList.remove('hidden');
+      document.getElementById('multiGradePanel').classList.add('hidden');
+      document.getElementById('missedKanjiPanel').classList.add('hidden');
 
       fileInput.value = '';
       document.getElementById('sourceText').value = '';
@@ -2698,6 +3065,176 @@
       document.getElementById('advancedChevron').style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
     };
 
+    // 14b. マイ辞書 CSV入出力（Day5）
+    /**
+     * CSVの1セル分の文字列をRFC4180準拠でエスケープする
+     * カンマ・ダブルクォート・改行を含む場合はダブルクォートで囲み、内部の " は "" にする
+     * @param {string} val
+     * @returns {string}
+     */
+    function escapeCsvField(val) {
+      const str = String(val ?? '');
+      if (/[",\r\n]/.test(str)) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
+    }
+
+    /**
+     * マイ辞書（myDictionary）の全件をBOM付きUTF-8のCSVとしてダウンロードする
+     * ファイル名: senseibox_mydict.csv
+     */
+    function exportMyDictCsv() {
+      const entries = Object.entries(myDictionary);
+      if (entries.length === 0) {
+        showToast('マイ辞書が空です');
+        return;
+      }
+
+      const lines = ['単語,よみ'];
+      entries.forEach(([word, reading]) => {
+        lines.push(`${escapeCsvField(word)},${escapeCsvField(reading)}`);
+      });
+
+      // Excelで開いた際の文字化けを防ぐため、先頭にUTF-8 BOM（\uFEFF）を付与
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      triggerDownload(blob, 'senseibox_mydict.csv');
+      showToast(`マイ辞書（${entries.length}件）をCSVで書き出しました`);
+    }
+
+    /**
+     * CSV/TSVテキストを2次元配列（行×列）にパースするヘルパー
+     * カンマ区切り・タブ区切りの両方、およびダブルクォート内の改行・区切り文字に対応
+     * @param {string} text - ファイルから読み込んだ生テキスト
+     * @returns {string[][]} パース済み行配列
+     */
+    function parseDelimitedRows(text) {
+      // 先頭のUTF-8 BOMを除去
+      const cleanText = text.replace(/^\uFEFF/, '');
+      if (!cleanText.trim()) return [];
+
+      // クォート外の1行目を見てタブ区切りかカンマ区切りかを自動判定
+      const firstLine = cleanText.split(/\r?\n/)[0] || '';
+      const delimiter = (firstLine.includes('\t') && !firstLine.includes(',')) ? '\t' : ',';
+
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            // エスケープされたダブルクォート ("")
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delimiter) {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      // 最終セル・最終行の確定
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    /**
+     * 選択されたCSV/TSVファイルを読み込み、myDictionary にマージ保存する
+     * @param {File} file
+     */
+    async function importMyDictCsv(file) {
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const rows = parseDelimitedRows(text);
+
+        let importedCount = 0;
+        let newCount = 0;
+
+        rows.forEach((cols, rowIdx) => {
+          if (!cols || cols.length < 2) return;
+          const word = (cols[0] || '').trim();
+          const reading = (cols[1] || '').trim();
+
+          // 空行、または単語・よみのいずれかが空の行はスキップ
+          if (!word || !reading) return;
+
+          // 1行目がヘッダー行（「単語,よみ」「氏名,ふりがな」等）であれば読み飛ばす
+          if (rowIdx === 0 && /^(単語|漢字|表記|氏名|名前)$/i.test(word) && /^(よみ|読み|ふりがな|フリガナ|ルビ)$/i.test(reading)) {
+            return;
+          }
+
+          const isNew = !Object.prototype.hasOwnProperty.call(myDictionary, word);
+          myDictionary[word] = reading;
+          importedCount++;
+          if (isNew) newCount++;
+        });
+
+        if (importedCount === 0) {
+          showToast('取り込めるデータが見つかりませんでした（「単語,よみ」の2列で確認してください）');
+          return;
+        }
+
+        saveMyDictionary();
+        renderMyDictList();
+        updateMyDictBadge();
+        showToast(`${importedCount}件を取り込みました（うち新規${newCount}件）`);
+      } catch (err) {
+        console.error(err);
+        showToast('CSVファイルの読み込みに失敗しました');
+      }
+    }
+
+    // CSV入出力ボタンのイベント登録
+    document.getElementById('exportMyDictCsvBtn').onclick = () => {
+      exportMyDictCsv();
+    };
+
+    const importMyDictFileInput = document.getElementById('importMyDictFileInput');
+    document.getElementById('importMyDictCsvBtn').onclick = () => {
+      importMyDictFileInput.click();
+    };
+
+    importMyDictFileInput.onchange = async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        await importMyDictCsv(file);
+      }
+      // 同じファイルを連続で選択しても onchange が発火するよう値をリセット
+      e.target.value = '';
+    };
     function showToast(msg) {
       const toast = document.getElementById('toast');
       document.getElementById('toastText').textContent = msg;
