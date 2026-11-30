@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/kanji/" />
   <title>漢字配当チェッカー｜小学校の未習漢字を一瞬で学年判定・色分け表示【センセイボックス】</title>
-  <meta name="description" content="学年だよりやテスト・プリントの文章を貼り付けるだけで、指定した学年でまだ習っていない未習漢字を自動ハイライト判定する無料Webツール。小学校1年〜6年の学習指導要領配当漢字に対応。登録不要・サーバー送信ゼロで安心。">
-  <meta name="keywords" content="漢字 配当 チェッカー, 未習漢字 チェック 無料, 小学校 漢字 学年 判定, 学習指導要領 漢字一覧, プリント 漢字 確認, センセイボックス">
+  <meta name="description" content="学年だよりやテスト・プリントの文章、PDF、スクリーンショット画像から、指定した学年でまだ習っていない未習漢字を自動ハイライト判定する無料Webツール。小学校1年〜6年の学習指導要領配当漢字に対応。登録不要・サーバー送信ゼロで安心。">
+  <meta name="keywords" content="漢字 配当 チェッカー, 未習漢字 チェック 無料, 小学校 漢字 学年 判定, PDF 漢字 チェック, スクショ OCR 漢字, 学習指導要領 漢字一覧, センセイボックス">
   <meta name="robots" content="index, follow">
 
   <meta property="og:title" content="漢字配当チェッカー｜小学校の未習漢字を一瞬で判定・色分け表示">
-  <meta property="og:description" content="文章を貼り付けるだけで、指定した学年より上の未習漢字を瞬時にハイライト判定。おたより・テスト作成の必須ツール。">
+  <meta property="og:description" content="文章・PDF・スクショから、指定した学年より上の未習漢字を瞬時にハイライト判定。おたより・テスト作成の必須ツール。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/kanji/">
   <meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
@@ -22,7 +22,7 @@
     "@type": "WebApplication",
     "name": "漢字配当チェッカー",
     "url": "https://sensei-otasuke.github.io/teacher-tools/kanji/",
-    "description": "文章内の漢字を小学校の学年別配当漢字と照合し、未習漢字を自動ハイライト表示する教員向け無料Webツール。",
+    "description": "文章やPDF・画像内の漢字を小学校の学年別配当漢字と照合し、未習漢字を自動ハイライト表示する教員向け無料Webツール。",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "All",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" }
@@ -36,6 +36,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- PDF.js (ブラウザ内PDF解析) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Tesseract.js (ブラウザ内日本語OCR) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Mammoth.js (ブラウザ内Word .docx 解析) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 
   <style>
     body { font-family: 'M PLUS Rounded 1c', sans-serif; }
@@ -44,7 +50,6 @@
       background-image: radial-gradient(rgba(99, 102, 241, 0.08) 1px, transparent 1px);
       background-size: 24px 24px;
     }
-    /* 漢字ツールチップ */
     .kanji-char {
       position: relative;
       display: inline-block;
@@ -56,6 +61,10 @@
     .kanji-char:hover {
       transform: translateY(-2px);
       z-index: 20;
+    }
+    .dropzone-active {
+      border-color: #6366f1 !important;
+      background-color: rgba(99, 102, 241, 0.12) !important;
     }
   </style>
 </head>
@@ -80,7 +89,7 @@
       <!-- 安全バッジ -->
       <div class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800/80 border border-slate-700 rounded-xl text-xs font-bold text-slate-300">
         <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
-        <span>完全オフライン解析（外部送信なし）</span>
+        <span>完全ブラウザ内解析（外部送信なし）</span>
       </div>
     </div>
   </header>
@@ -95,7 +104,7 @@
           <i data-lucide="graduation-cap" class="w-4 h-4 text-indigo-400"></i>
           <span>基準にする対象学年:</span>
         </label>
-        <div class="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold" id="gradeSelector">
+        <div class="inline-flex flex-wrap bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-bold" id="gradeSelector">
           <button data-grade="0" class="grade-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">全学年色分け</button>
           <button data-grade="1" class="grade-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">小1</button>
           <button data-grade="2" class="grade-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white transition">小2</button>
@@ -119,17 +128,51 @@
     <!-- 入力と結果表示の2カラムグリッド -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-      <!-- 左側：入力エリア -->
+      <!-- 左側：入力＆マルチファイルインポートエリア -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between shadow-md space-y-3">
-        <div>
-          <div class="flex items-center justify-between mb-2">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-400 flex items-center gap-1.5">
               <i data-lucide="edit-3" class="w-4 h-4 text-cyan-400"></i>
-              <span>判定したい文章を入力・ペースト</span>
+              <span>文章を入力・ペースト / ファイル読込</span>
             </span>
             <span class="text-xs text-slate-500 font-mono-tech">文字数: <strong id="charCount" class="text-slate-200">0</strong>字</span>
           </div>
-          <textarea id="inputText" rows="12" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm sm:text-base text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition leading-relaxed resize-none" placeholder="テスト問題、学級通信、プリントの文章をここに貼り付けてください..."></textarea>
+
+          <!-- ファイルドロップ＆インポートバー -->
+          <div id="dropZone" class="border-2 border-dashed border-slate-700/90 hover:border-indigo-500/80 bg-slate-950/70 rounded-xl p-3 transition cursor-pointer group">
+            <input type="file" id="fileInput" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt,application/pdf,image/*">
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 text-center sm:text-left">
+                <div class="w-9 h-9 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <i data-lucide="file-up" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-extrabold text-slate-200">PDF・スクショ画像・Wordをドロップして文字起こし</p>
+                  <p class="text-[11px] text-slate-400">対応: PDF / PNG・JPG（OCR対応）/ Word(.docx) / 直接 Ctrl+V 貼付もOK</p>
+                </div>
+              </div>
+              <span class="px-3 py-1.5 rounded-lg bg-slate-800 group-hover:bg-indigo-600 text-slate-200 group-hover:text-white text-[11px] font-bold transition shrink-0">
+                ファイル選択
+              </span>
+            </div>
+
+            <!-- 読込・OCR進捗バー（処理中のみ表示） -->
+            <div id="importProgressBox" class="hidden mt-3 pt-2.5 border-t border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-bold">
+                <span id="importStatusText" class="text-cyan-400 flex items-center gap-1.5">
+                  <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i>
+                  <span>解析中...</span>
+                </span>
+                <span id="importPercentText" class="font-mono-tech text-slate-300">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="importProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-200" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <textarea id="inputText" rows="10" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm sm:text-base text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition leading-relaxed resize-none" placeholder="テスト問題、学級通信、プリントの文章を貼り付けるか、上の枠にPDF・スクリーンショット画像をドロップしてください..."></textarea>
         </div>
 
         <button id="analyzeBtn" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-black text-sm rounded-xl shadow-lg shadow-indigo-600/20 active:scale-95 transition flex items-center justify-center gap-2">
@@ -150,7 +193,7 @@
           </div>
 
           <!-- 解析結果本文 -->
-          <div id="outputArea" class="w-full min-h-[280px] max-h-[340px] overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm sm:text-base leading-loose whitespace-pre-wrap select-text">
+          <div id="outputArea" class="w-full min-h-[320px] max-h-[380px] overflow-y-auto bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm sm:text-base leading-loose whitespace-pre-wrap select-text">
             <span class="text-slate-600 italic">文章を入力して「チェックする」を押すと、ここに結果が表示されます。</span>
           </div>
         </div>
@@ -181,14 +224,10 @@
       </div>
 
       <!-- プログレスバー -->
-      <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden flex border border-slate-800" id="statProgressBar">
-        <!-- JSで動的生成 -->
-      </div>
+      <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden flex border border-slate-800" id="statProgressBar"></div>
 
       <!-- 学年別バッジ一覧 -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 pt-1 text-center" id="statBadgesContainer">
-        <!-- JSで動的生成 -->
-      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 pt-1 text-center" id="statBadgesContainer"></div>
     </div>
 
   </main>
@@ -205,17 +244,20 @@
 
   <!-- アプリケーションロジック -->
   <script>
-   // --- 文部科学省 学年別漢字配当表（全1,026字 完全版） ---
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // --- 文部科学省 学年別漢字配当表（全1,026字 完全版） ---
     const KANJI_BY_GRADE = {
       1: "一右雨円王音下火花貝気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文本名木目立力林六学",
       2: "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬買売麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
       3: "悪安暗医委意育員院飲運泳駅央横屋温化開界階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉弁保枚味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
       4: "愛案以衣位茨印英栄媛塩億加果貨課芽改械害街各覚潟完官管関観願岐希季旗器機議求泣救給挙漁共協鏡競極熊訓軍郡径景芸欠結建健験固功好候香康告差菜最材埼昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照賞臣信成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲兆腸低底的典伝徒努灯堂働特得毒栃奈縄熱念敗梅博阪飯飛必票標不夫付府阜副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録井沖岡佐崎梨",
-      5: "圧移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼基寄規技義逆久旧居許境均禁句経潔件券険検限現減故個護効厚耕鉱構興講混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授修述術準序招承証条状常情織職制性政勢精製税責績接設舌絶銭祖素総造増則測属率損貸態団断築張提程適敵統導銅導独任燃能破犯判版比肥非備俵評貧布婦武復複仏粉編弁保墓報豊防貿暴務夢迷綿輸余預容略留領",
+      5: "圧移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼基寄規技義逆久旧居許境均禁句経潔件券険検限現減故個護効厚耕鉱構興講混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授修述術準序招承証条状常情織職制性政勢精製税責績接設舌絶銭祖素総造増則測属率損貸態団断築張提程適敵統導銅独任燃能破犯判版比肥非備俵評貧布婦武復複仏粉編弁保墓報豊防貿暴務夢迷綿輸余預容略留領",
       6: "異遺域宇映延沿我灰拡革閣割株干看簡危機貴揮疑吸供胸郷勤筋系敬警劇激穴絹権憲後厳己庁誤降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除将傷障蒸針仁推寸盛聖誠宣専泉洗染善奏窓創装層操蔵臓存尊宅担探誕段暖頂潮賃痛展討党糖届難乳認納脳派拝背肺俳班晩否批秘腹奮並陛閉片補暮宝訪亡忘棒幕盟模訳郵優幼翌乱卵覧裏律臨朗論"
     };
 
-    // 高速検索用マップ
     const KANJI_MAP = new Map();
     for (let grade = 1; grade <= 6; grade++) {
       for (const char of KANJI_BY_GRADE[grade]) {
@@ -223,7 +265,6 @@
       }
     }
 
-    // 学年別テーマカラー
     const GRADE_CONFIG = {
       1: { name: '小1', bg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50', bar: 'bg-emerald-500' },
       2: { name: '小2', bg: 'bg-teal-500/20 text-teal-300 border-teal-500/50', bar: 'bg-teal-500' },
@@ -234,10 +275,134 @@
       other: { name: '中学・常用外', bg: 'bg-rose-500/20 text-rose-300 border-rose-500/50', bar: 'bg-rose-500' }
     };
 
-    let currentTargetGrade = 3; // デフォルト小3
+    let currentTargetGrade = 3;
 
     function isKanji(char) {
       return /[\u4e00-\u9faf\u3400-\u4dbf]/.test(char);
+    }
+
+    function setImportProgress(visible, statusText = '', percent = 0) {
+      const box = document.getElementById('importProgressBox');
+      if (!visible) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      document.getElementById('importStatusText').innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>${statusText}</span>`;
+      document.getElementById('importPercentText').textContent = `${Math.round(percent)}%`;
+      document.getElementById('importProgressBar').style.width = `${Math.min(100, Math.max(0, percent))}%`;
+      lucide.createIcons();
+    }
+
+    // --- 画像からOCRテキスト抽出 ---
+    async function runOcrOnImageSource(imageSource, label = '画像を文字認識中') {
+      setImportProgress(true, `${label}（初回は辞書読込のため数秒かかります）...`, 10);
+      const worker = await Tesseract.createWorker('jpn', 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text') {
+            setImportProgress(true, `${label}...`, 20 + m.progress * 80);
+          } else if (m.progress) {
+            setImportProgress(true, 'OCRエンジン準備中...', m.progress * 20);
+          }
+        }
+      });
+      const { data: { text } } = await worker.recognize(imageSource);
+      await worker.terminate();
+      return text.replace(/([^\x00-\x7F])\s+([^\x00-\x7F])/g, '$1$2').trim();
+    }
+
+    // --- PDFからテキスト抽出（テキストが無いスキャンPDFは自動でOCR実行） ---
+    async function extractTextFromPdf(arrayBuffer) {
+      setImportProgress(true, 'PDFを読み込み中...', 10);
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const numPages = pdf.numPages;
+      let extractedPages = [];
+
+      for (let i = 1; i <= numPages; i++) {
+        setImportProgress(true, `PDFテキスト抽出中 (${i}/${numPages}ページ)...`, 10 + (i / numPages) * 40);
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        let lastY = null;
+        let pageLines = [];
+        let currentLine = '';
+
+        for (const item of content.items) {
+          if (!('str' in item)) continue;
+          const y = item.transform ? item.transform[5] : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 5) {
+            if (currentLine.trim()) pageLines.push(currentLine.trim());
+            currentLine = item.str;
+          } else {
+            currentLine += item.str;
+          }
+          if (y !== null) lastY = y;
+        }
+        if (currentLine.trim()) pageLines.push(currentLine.trim());
+        extractedPages.push(pageLines.join('\n'));
+      }
+
+      const fullText = extractedPages.join('\n\n').trim();
+      if (fullText.replace(/\s/g, '').length >= 5) {
+        return fullText;
+      }
+
+      showToast('スキャンPDFを検出しました。自動で文字認識を実行します...');
+      let ocrResults = [];
+      for (let i = 1; i <= numPages; i++) {
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const pageText = await runOcrOnImageSource(canvas, `スキャンPDFを文字認識中 (${i}/${numPages}ページ)`);
+        if (pageText) ocrResults.push(pageText);
+      }
+      return ocrResults.join('\n\n').trim();
+    }
+
+    // --- 各種ファイル総合インポート処理 ---
+    async function handleImportedFile(file) {
+      if (!file) return;
+      const fileName = file.name.toLowerCase();
+
+      try {
+        let extractedText = '';
+
+        if (fileName.endsWith('.pdf') || file.type === 'application/pdf') {
+          const buf = await file.arrayBuffer();
+          extractedText = await extractTextFromPdf(buf);
+        } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/.test(fileName)) {
+          extractedText = await runOcrOnImageSource(file, 'スクリーンショット・画像を文字認識中');
+        } else if (fileName.endsWith('.docx')) {
+          setImportProgress(true, 'Wordファイル(.docx)を解析中...', 50);
+          const buf = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer: buf });
+          extractedText = result.value.trim();
+        } else if (fileName.endsWith('.txt') || file.type.startsWith('text/')) {
+          setImportProgress(true, 'テキストファイルを読み込み中...', 70);
+          extractedText = await file.text();
+        } else {
+          showToast('未対応のファイル形式です（PDF / 画像 / Word / TXTに対応）');
+          return;
+        }
+
+        setImportProgress(false);
+
+        if (!extractedText.trim()) {
+          showToast('ファイルから文字を読み取れませんでした');
+          return;
+        }
+
+        document.getElementById('inputText').value = extractedText;
+        analyzeText();
+        showToast(`「${file.name}」から文字を読み込み、判定しました！`);
+      } catch (err) {
+        console.error(err);
+        setImportProgress(false);
+        showToast('ファイルの読み込み中にエラーが発生しました');
+      }
     }
 
     function analyzeText() {
@@ -267,12 +432,10 @@
         let labelText = '';
 
         if (currentTargetGrade === 0) {
-          // 全学年色分けモード
           const conf = GRADE_CONFIG[grade];
           styleClass = `${conf.bg} border`;
           labelText = `${char}：${conf.name}配当`;
         } else {
-          // 学年基準モード（未習か既習か）
           const isUnlearned = grade === 'other' || grade > currentTargetGrade;
           if (isUnlearned) {
             styleClass = 'bg-rose-600 text-white font-bold ring-2 ring-rose-400 shadow-sm';
@@ -376,7 +539,7 @@
       setTimeout(() => {
         toast.classList.remove('opacity-100', 'translate-y-0');
         toast.classList.add('opacity-0', 'translate-y-3');
-      }, 2500);
+      }, 2800);
     }
 
     function setupEventListeners() {
@@ -384,6 +547,48 @@
       document.getElementById('inputText').oninput = () => {
         document.getElementById('charCount').textContent = document.getElementById('inputText').value.length;
       };
+
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleImportedFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dropzone-active');
+      });
+      dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dropzone-active');
+      });
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dropzone-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleImportedFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type.startsWith('image/')) {
+            e.preventDefault();
+            const blob = item.getAsFile();
+            if (blob) {
+              const file = new File([blob], 'clipboard-screenshot.png', { type: blob.type });
+              handleImportedFile(file);
+            }
+            break;
+          }
+        }
+      });
 
       document.querySelectorAll('.grade-btn').forEach(btn => {
         btn.onclick = () => {
@@ -420,6 +625,6 @@
       lucide.createIcons();
     });
   </script>
-<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">漢字配当チェッカーの使い方と特徴</h2><p>漢字配当チェッカーは、学年だよりやテスト・プリントの文章を貼り付けるだけで、指定した学年でまだ習っていない漢字（未習漢字）を自動でハイライトする無料のWebツールです。小学校1年から6年の学習指導要領・学年別漢字配当表に対応し、「この文章は対象の学年の子が読めるか」を一瞬で確認できます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>チェックしたい文章をコピーして貼り付けます。</li><li>対象の学年を選びます。</li><li>実行すると、その学年で未習の漢字が色分け表示されます。ルビを付けるか、言い換えるかの判断に使えます。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>学年だよりや配布文書が、児童の読める漢字で書けているか確認したいとき</li><li>テスト問題やプリントの文章チェックに</li><li>ルビ振りの前に、未習漢字の量を把握したいとき（一括ルビ振りメーカーと併用できます）</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 判定の基準は何ですか？</dt><dd style="margin:4px 0 0 0;">A. 学習指導要領の学年別漢字配当表です。選んだ学年までに配当されていない漢字を未習として表示します。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 文章は外部に送信されますか？</dt><dd style="margin:4px 0 0 0;">A. されません。チェックはブラウザの中で完結し、サーバー送信ゼロで使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 中学校の漢字にも対応していますか？</dt><dd style="margin:4px 0 0 0;">A. 小学校の配当漢字（1年〜6年）を基準に判定します。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
+<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">漢字配当チェッカーの使い方と特徴</h2><p>漢字配当チェッカーは、学年だよりやテスト・プリントの文章、さらにPDFファイルやスクリーンショット画像から、指定した学年でまだ習っていない漢字（未習漢字）を自動でハイライトする無料のWebツールです。小学校1年から6年の学習指導要領・学年別漢字配当表に対応し、「この文章は対象の学年の子が読めるか」を一瞬で確認できます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>チェックしたい文章を貼り付けるか、PDF・スクリーンショット画像・Wordファイルをドロップします。</li><li>対象の学年を選びます。</li><li>実行すると、その学年で未習の漢字が色分け表示されます。ルビを付けるか、言い換えるかの判断に使えます。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>PDFで配布された資料や学年だよりが、児童の読める漢字で書けているか確認したいとき</li><li>画面のスクリーンショットや撮影プリントの漢字レベルをすぐ調べたいとき</li><li>ルビ振りの前に、未習漢字の量を把握したいとき（一括ルビ振りメーカーと併用できます）</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 判定の基準は何ですか？</dt><dd style="margin:4px 0 0 0;">A. 学習指導要領の学年別漢字配当表です。選んだ学年までに配当されていない漢字を未習として表示します。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. PDFや画像データは外部に送信されますか？</dt><dd style="margin:4px 0 0 0;">A. されません。PDF解析も画像の文字認識（OCR）もすべてブラウザの中で完結し、サーバー送信ゼロで使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 中学校の漢字にも対応していますか？</dt><dd style="margin:4px 0 0 0;">A. 小学校の配当漢字（1年〜6年）を基準に判定します。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
 </body>
 </html>
