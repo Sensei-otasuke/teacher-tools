@@ -187,9 +187,13 @@
   </header>
 
   <!-- 辞書ロード状態バー -->
-  <div id="dictStatusBanner" class="bg-indigo-600 text-white text-xs font-bold py-2 px-4 text-center flex items-center justify-center gap-2">
-    <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-    <span id="dictStatusText">ふりがな辞書を準備中です（数秒で完了します）...</span>
+  <div id="dictStatusBanner" class="bg-indigo-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5">
+    <div class="flex items-center justify-center gap-2">
+      <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+      <span id="dictStatusText">ふりがな辞書を準備中です（数秒で完了します）...</span>
+    </div>
+    <span id="dictStatusDetail" class="text-[11px] font-bold opacity-90">読み込み中：ふりがな辞書 … ／ PDF・Word・OCRの部品 …（ルビ用フォントは使うときだけ読み込みます）</span>
+    <button id="dictRetryBtn" type="button" class="hidden mt-1 px-3 py-1 rounded-lg bg-white text-rose-700 text-[11px] font-black shadow-sm">再読み込みする</button>
   </div>
 
   <!-- メインエリア -->
@@ -350,6 +354,11 @@
                   <span>「吹き出し・枠内」にもふる</span>
                 </label>
               </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-400">学年・サイズなどの設定はこの端末に保存され、次回から自動で復元されます。</span>
+              <button id="resetSettingsBtn" type="button" class="text-[11px] font-bold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition whitespace-nowrap shrink-0">設定を初期状態に戻す</button>
             </div>
           </div>
         </div>
@@ -673,6 +682,173 @@
     function updateMyDictBadge() {
       document.getElementById('myDictCountBadge').textContent = Object.keys(myDictionary).length;
     }
+
+    // ==========================================
+    // 2b. 設定の保存（localStorage 永続化）
+    // 12/1 改良ウィーク Day 1：学年・ルビサイズ・縦書き・書体など
+    // 設定一式を端末内に保存し、次回訪問時に自動で復元する。
+    // マイ辞書とは別キー。保存されるのは設定だけで、文章や
+    // ファイルの中身は保存しない（外部送信もしない）。
+    // ==========================================
+    const SETTINGS_STORAGE_KEY = 'senseibox_ruby_settings_v1';
+    const SETTINGS_CHECK_IDS = ['firstOnlyCheck', 'skipLargeTitleCheck', 'udFontCheck', 'grayRubyCheck', 'katakanaRubyCheck', 'tcyNumberCheck', 'includeTablesCheck', 'includeTextBoxesCheck', 'overlayBgHaloCheck'];
+    const RUBY_SIZE_SCALE = { small: '0.38em', normal: '0.48em', large: '0.60em' };
+
+    function collectSettings() {
+      const s = {
+        grade: document.getElementById('gradeFilter').value,
+        scriptMode: document.getElementById('rubyScriptMode').value,
+        rubySize: currentRubySize,
+        vertical: isVertical,
+        mincho: isMincho,
+        overlayOffsetPt: overlayOffsetPt
+      };
+      SETTINGS_CHECK_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) s[id] = el.checked;
+      });
+      return s;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(collectSettings()));
+      } catch (e) { /* プライベートモード等で保存できない場合は黙って続行 */ }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        if (!s || typeof s !== 'object') return null;
+        if (!['0', '1', '2', '3', '4', '5', '6'].includes(String(s.grade))) return null;
+        if (!['hiragana', 'katakana', 'anaume'].includes(s.scriptMode)) return null;
+        if (!['small', 'normal', 'large'].includes(s.rubySize)) return null;
+        return s;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // 保存された設定を画面に反映する。見た目だけの反映で、再変換はしない。
+    // DOMContentLoaded 時（全スクリプト実行後）にだけ呼ぶこと。
+    function applySettings(s) {
+      if (!s) return;
+      document.getElementById('gradeFilter').value = s.grade;
+      document.getElementById('rubyScriptMode').value = s.scriptMode;
+      SETTINGS_CHECK_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && typeof s[id] === 'boolean') el.checked = s[id];
+      });
+      // ルビサイズ
+      currentRubySize = s.rubySize;
+      document.documentElement.style.setProperty('--ruby-scale', RUBY_SIZE_SCALE[currentRubySize]);
+      document.querySelectorAll('.rsize-btn').forEach(b => {
+        b.className = b.dataset.rsize === currentRubySize
+          ? 'rsize-btn px-2 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition'
+          : 'rsize-btn px-2 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition';
+      });
+      // グレー／UD教科書体
+      document.documentElement.style.setProperty('--ruby-color', document.getElementById('grayRubyCheck').checked ? '#475569' : '#4f46e5');
+      printArea.classList.toggle('font-ud', document.getElementById('udFontCheck').checked);
+      // 縦書き・横書き
+      isVertical = !!s.vertical;
+      printArea.classList.toggle('vertical-text', isVertical);
+      printArea.classList.toggle('horizontal-text', !isVertical);
+      dirHorizontalBtn.className = isVertical
+        ? 'px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition whitespace-nowrap'
+        : 'px-2.5 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition whitespace-nowrap';
+      dirVerticalBtn.className = isVertical
+        ? 'px-2.5 py-0.5 rounded-lg bg-white text-slate-900 shadow-2xs transition whitespace-nowrap'
+        : 'px-2.5 py-0.5 rounded-lg text-slate-500 hover:text-slate-900 transition whitespace-nowrap';
+      printBtnLabel.textContent = isVertical ? 'このまま印刷（A4横）' : 'このまま印刷（A4縦）';
+      dynamicPrintStyle.textContent = isVertical ? '@page { size: A4 landscape; margin: 15mm; }' : '@page { size: A4 portrait; margin: 15mm; }';
+      // 明朝体・ゴシック体
+      isMincho = !!s.mincho;
+      printArea.classList.toggle('font-mincho', isMincho);
+      fontToggleBtn.textContent = isMincho ? 'ゴシック体' : '明朝体';
+      // PDF重ね位置のオフセット
+      if (typeof s.overlayOffsetPt === 'number' && isFinite(s.overlayOffsetPt)) {
+        overlayOffsetPt = Math.max(-6, Math.min(8, s.overlayOffsetPt));
+        document.getElementById('overlayOffsetSlider').value = String(overlayOffsetPt);
+        document.getElementById('overlayOffsetVal').textContent = `${overlayOffsetPt > 0 ? '+' : ''}${overlayOffsetPt.toFixed(1)}pt`;
+      }
+    }
+
+    function bindSettingsSaving() {
+      ['gradeFilter', 'rubyScriptMode'].concat(SETTINGS_CHECK_IDS).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', saveSettings);
+      });
+      document.getElementById('overlayOffsetSlider').addEventListener('input', saveSettings);
+      document.querySelectorAll('.rsize-btn').forEach(btn => btn.addEventListener('click', saveSettings));
+      document.getElementById('dirHorizontalBtn').addEventListener('click', saveSettings);
+      document.getElementById('dirVerticalBtn').addEventListener('click', saveSettings);
+      document.getElementById('fontToggleBtn').addEventListener('click', saveSettings);
+      document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+        try { localStorage.removeItem(SETTINGS_STORAGE_KEY); } catch (e) {}
+        location.reload();
+      });
+    }
+
+    // ==========================================
+    // 2c. 初回ロードの内訳表示と失敗時の案内
+    // 12/1 改良ウィーク Day 1：バナー1行だけだった初回ロードを、
+    // 「ふりがな辞書」と「PDF・Word・OCRの部品」に分けて表示する。
+    // 辞書が20秒経っても準備できない／失敗したときは、原因の
+    // 当たり（学校ネットワークでのCDNブロック等）と再読み込み
+    // ボタンを出す。ルビ用フォントは使うときだけの遅延読み込み。
+    // ==========================================
+    const LOAD_STEP_LABELS = { dict: 'ふりがな辞書', libs: 'PDF・Word・OCRの部品' };
+    const loadSteps = { dict: 'loading', libs: 'loading' };
+    const dictDetail = document.getElementById('dictStatusDetail');
+    const dictRetryBtn = document.getElementById('dictRetryBtn');
+
+    let missingLibs = [];
+    function checkLibraries() {
+      const missing = [];
+      if (typeof JSZip === 'undefined') missing.push('Word（JSZip）');
+      if (typeof pdfjsLib === 'undefined') missing.push('PDF表示（PDF.js）');
+      if (typeof PDFLib === 'undefined') missing.push('PDF書き出し（pdf-lib）');
+      if (typeof Tesseract === 'undefined') missing.push('OCR（Tesseract）');
+      missingLibs = missing;
+      loadSteps.libs = missing.length === 0 ? 'ready' : 'failed';
+      return missing;
+    }
+    function checkLibrariesMissingLabel() { return missingLibs.join('・'); }
+
+    function renderLoadStatus() {
+      const mark = st => st === 'ready' ? '✅' : st === 'failed' ? '❌' : st === 'slow' ? '⏳' : '…';
+      const parts = Object.keys(LOAD_STEP_LABELS).map(k => `${LOAD_STEP_LABELS[k]} ${mark(loadSteps[k])}`);
+      dictDetail.textContent = `読み込み：${parts.join(' ／ ')}（ルビ用フォントは使うときだけ読み込みます）`;
+    }
+
+    function showLoadFailure(message) {
+      loadSteps.dict = 'failed';
+      renderLoadStatus();
+      dictBanner.className = 'bg-rose-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5';
+      dictBanner.classList.remove('hidden');
+      dictText.textContent = message || 'ふりがな辞書の読み込みに失敗しました';
+      dictDetail.textContent = '学校のネットワークで cdn.jsdelivr.net がブロックされている可能性があります。ネットワークを確認して「再読み込みする」を押してください。辞書が読めない間は、ルビ振りは使えません。';
+      dictRetryBtn.classList.remove('hidden');
+      convertBtn.disabled = false;
+      convertBtnText.textContent = '一気にルビを振る！';
+    }
+
+    dictRetryBtn.addEventListener('click', () => location.reload());
+    // 辞書の準備が20秒を超えたら「遅い」ことを明示し、再読み込みを出しておく
+    setTimeout(() => {
+      if (!isWorkerReady && loadSteps.dict === 'loading') {
+        loadSteps.dict = 'slow';
+        renderLoadStatus();
+        dictBanner.className = 'bg-amber-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5';
+        dictBanner.classList.remove('hidden');
+        dictText.textContent = 'ふりがな辞書の読み込みに時間がかかっています…';
+        dictDetail.textContent = '学校の回線が遅いか、cdn.jsdelivr.net がブロックされている可能性があります。しばらく待つか、「再読み込みする」を押してください。';
+        dictRetryBtn.classList.remove('hidden');
+      }
+    }, 20000);
 
     // ==========================================
     // 3. インライン Web Worker（形態素解析スレッド）
@@ -1291,11 +1467,22 @@
       const data = e.data;
       if (data.type === "ready") {
         isWorkerReady = true;
-        dictBanner.className = "bg-emerald-600 text-white text-xs font-bold py-1.5 px-4 text-center transition-all";
+        loadSteps.dict = 'ready';
+        renderLoadStatus();
+        dictRetryBtn.classList.add('hidden');
+        dictBanner.className = "bg-emerald-600 text-white text-xs font-bold py-1.5 px-4 text-center transition-all flex flex-col items-center justify-center gap-0.5";
         dictText.textContent = "✅ 準備できました！いつでもふりがなをつけられます";
         convertBtn.disabled = false;
         convertBtnText.textContent = "一気にルビを振る！";
-        setTimeout(() => dictBanner.classList.add('hidden'), 2500);
+        if (loadSteps.libs === 'failed') {
+          // PDF・Word・OCRの部品のいずれかが読めていない場合は、バナーを残して知らせる
+          dictBanner.className = "bg-amber-600 text-white text-xs font-bold py-2 px-4 text-center transition-all flex flex-col items-center justify-center gap-0.5";
+          dictText.textContent = "✅ ふりがな辞書は準備できました（ただし一部の部品が読めていません）";
+          dictDetail.textContent = `読み込み：ふりがな辞書 ✅ ／ PDF・Word・OCRの部品 ❌（${checkLibrariesMissingLabel()}が使えません。ネットワークを確認して再読み込みしてください）`;
+          dictRetryBtn.classList.remove('hidden');
+        } else {
+          setTimeout(() => dictBanner.classList.add('hidden'), 2500);
+        }
         if (pendingConvertTrigger) {
           pendingConvertTrigger = false;
           startConversion(false);
@@ -1311,11 +1498,7 @@
         convertBtnText.textContent = "一気にルビを振る！";
         showToast('ふりがなをつけました！右側の画面で確認してください');
       } else if (data.type === "error") {
-        dictBanner.className = "bg-rose-600 text-white text-xs font-bold py-2 px-4 text-center";
-        dictBanner.classList.remove('hidden');
-        dictText.textContent = data.message;
-        convertBtn.disabled = false;
-        convertBtnText.textContent = "一気にルビを振る！";
+        showLoadFailure(data.message);
       }
     };
 
@@ -2380,6 +2563,10 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadMyDictionary();
+      checkLibraries();
+      renderLoadStatus();
+      applySettings(loadSettings());
+      bindSettingsSaving();
       lucide.createIcons();
     });
   </script>
