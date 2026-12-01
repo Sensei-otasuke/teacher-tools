@@ -757,8 +757,17 @@ font-weight: 800;
           dupT = state.noDuplicate && n > safeDivisors.length;
         }
 
-        // 左の「わられる数」は L × q（q は 1〜5）で作る
-        const qPicked = pickNumbers(n, 1, 5, state.noDuplicate);
+        // かんたんでは「わられる数」を81までに収める（最大でも81÷9の大きさ）
+        if (state.range === 'easy' && L > 81) {
+          const safeDivisors = [1, 2, 3, 4, 6];
+          topNums = Array.from({ length: n }, (_, i) => safeDivisors[i % safeDivisors.length]);
+          L = arrayLcm(topNums);
+          dupT = state.noDuplicate && n > safeDivisors.length;
+        }
+        const qCap = state.range === 'easy' ? Math.max(1, Math.min(5, Math.floor(81 / L))) : 5;
+
+        // 左の「わられる数」は L × q（q は 1〜qCap）で作る
+        const qPicked = pickNumbers(n, 1, qCap, state.noDuplicate);
         const leftNums = qPicked.nums.map(q => L * q);
 
         autoDupForced = dupT || qPicked.dupUsed;
@@ -949,7 +958,9 @@ btn.className = active
 document.getElementById('divAutoNote').classList.toggle('hidden', state.op!== 'div');
 document.getElementById('divAutoNote').textContent = (state.op === 'div' && state.divKuku)
   ? '※3年わり算では、九九の範囲（最大81÷9）で答えられる数を作ります。同じ数字がくり返し出ます。'
-  : '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。';
+  : (state.range === 'easy'
+      ? '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。かんたんでは「わられる数」は81までです。'
+      : '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。');
 document.getElementById('dupAutoNotice').classList.toggle('hidden',!(state.numMode === 'auto' && autoDupForced));
 
 // 手入力欄の必要個数表示
