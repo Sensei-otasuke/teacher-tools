@@ -978,12 +978,9 @@ document.getElementById('headerTitleInputWrap').classList.toggle('hidden',!state
 document.getElementById('previewHeaderArea').classList.toggle('hidden',!state.showHeader);
 document.getElementById('previewTitleDisplay').textContent = state.printTitle.trim() || 'ます計算';
 
-// 用紙向き（13×13以上は横向きにして1マスを大きく実寸確保）
-const isLandscape = state.size >= 13;
-document.getElementById('paperOrientationBadge').textContent = isLandscape? 'A4よこ印刷（マス大きめ）': 'A4たて印刷';
-document.getElementById('dynamicPrintPageStyle').textContent = isLandscape
-? '@page { size: A4 landscape; margin: 10mm;}'
-: '@page { size: A4 portrait; margin: 12mm;}';
+// 用紙向き：正方形のグリッドは縦向きA4の方が1マスを大きく取れるため、常に縦向き
+document.getElementById('paperOrientationBadge').textContent = 'A4たて印刷';
+document.getElementById('dynamicPrintPageStyle').textContent = '@page { size: A4 portrait; margin: 12mm;}';
 
 // 答え表示ボタン
 const ansBtn = document.getElementById('toggleAnswerBtn');
@@ -1137,13 +1134,12 @@ buildPrintSheets(activeTop, activeLeft);
 */
 function buildPrintSheets(topNums, leftNums) {
 const n = state.size;
-const isLandscape = n >= 13;
 const sym = OP_SYMBOLS[state.op];
 const titleText = state.printTitle.trim() || 'ます計算';
 
-// A4印刷可能領域から1マスの実寸(mm)を均等算出（1ページに必ず収まるサイズ）
-const availWidthMm = isLandscape? 270: 182;
-const availHeightMm = isLandscape? (state.showHeader? 160: 182): (state.showHeader? 236: 264);
+// A4縦（余白12mm）の印刷可能領域いっぱいに割り付ける：幅186mm × 高さ273mm（見出しがある場合は高さから18mm差し引く）
+const availWidthMm = 186;
+const availHeightMm = state.showHeader? 255: 273;
 const cellMm = Math.floor(Math.min(availWidthMm / (n + 1), availHeightMm / (n + 1)) * 10) / 10;
 const fontPt = Math.max(8, Math.min(20, Math.floor(cellMm * 1.15)));
 
@@ -1225,15 +1221,16 @@ const { top, left} = getCurrentActiveArrays();
 const n = state.size;
 const sym = OP_SYMBOLS[state.op];
 const titleText = state.printTitle.trim() || 'ます計算';
-const isLandscape = n >= 13;
+const isLandscape = false; // 縦向きA4に統一（正方形グリッドは縦の方が大きくなる）
 
 const borderSpec = { style: BorderStyle.SINGLE, size: 12, color: '000000'};
 const cellBorders = { top: borderSpec, bottom: borderSpec, left: borderSpec, right: borderSpec};
 
 // ページ幅(dxa: 1mm ≒ 56.7dxa)から均等セル幅を計算
-const totalDxa = isLandscape? 15000: 9600;
+const totalDxa = 10500; // A4縦・余白680dxa×2 の印刷可能幅いっぱい
 const cellDxa = Math.floor(totalDxa / (n + 1));
-const rowHeightDxa = Math.max(360, Math.min(720, cellDxa));
+const maxRowDxa = Math.floor((15478 - 1300) / (n + 1)); // 見出し分を差し引いた高さ上限
+const rowHeightDxa = Math.max(300, Math.min(cellDxa, maxRowDxa));
 const fontHalfPt = n <= 5? 32: (n <= 10? 24: 18);
 
 const createGridTable = (isAnswer) => {
@@ -1400,9 +1397,20 @@ const wb = XLSX.utils.book_new();
 const wsProblem = XLSX.utils.aoa_to_sheet(buildSheetAoA(false));
 const wsAnswer = XLSX.utils.aoa_to_sheet(buildSheetAoA(true));
 
-const colWidths = Array.from({ length: n + 1}, () => ({ wch: 7}));
-wsProblem['!cols'] = colWidths;
-wsAnswer['!cols'] = colWidths;
+// マスの大きさ（A4縦の幅186mmに合わせた1マスの目標mm）から列幅・行高を決める
+const targetMm = Math.min(18, 186 / (n + 1));
+const colW = Math.max(4, Math.round((targetMm / 1.9) * 10) / 10);
+const rowHpt = Math.round(targetMm * 2.83);
+const colWidths = Array.from({ length: n + 1}, () => ({ wch: colW}));
+const headerRowCount = state.showHeader? 3: 0;
+const rowHeights = Array.from({ length: headerRowCount + n + 1}, (_, i) => i < headerRowCount? { hpt: 15}: { hpt: rowHpt});
+for (const ws of [wsProblem, wsAnswer]) {
+ws['!cols'] = colWidths;
+ws['!rows'] = rowHeights;
+ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToPage: true};
+ws['!sheetProperties'] = { pageSetUpPr: { fitToPage: true}};
+ws['!pageMargins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2};
+}
 
 XLSX.utils.book_append_sheet(wb, wsProblem, '問題');
 XLSX.utils.book_append_sheet(wb, wsAnswer, '答え');
