@@ -2457,7 +2457,7 @@
         }
 
         pdfDoc.registerFontkit(window.fontkit);
-        const jpFont = await pdfDoc.embedFont(fontBytes, { subset: true });
+        const jpFont = await pdfDoc.embedFont(fontBytes, { subset: false });
 
         const pages = pdfDoc.getPages();
         const ratioMap = { small: 0.42, normal: 0.50, large: 0.62 };
