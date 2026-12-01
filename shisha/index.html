@@ -438,19 +438,21 @@
         callout = memo.trim();
         return '';
       });
+      // サロゲートペア文字（𠮷・絵文字など）を1文字として扱うためコードポイント配列で処理する
+      const chars = Array.from(cleanLine);
 
       const tokens = [];
       let i = 0;
-      while (i < cleanLine.length) {
+      while (i < chars.length) {
         // 【...】タグチェック（ノート見本用の枠強調）
-        if (cleanLine[i] === '【') {
-          const closeIdx = cleanLine.indexOf('】', i + 1);
+        if (chars[i] === '【') {
+          const closeIdx = chars.indexOf('】', i + 1);
           if (closeIdx !== -1 && closeIdx - i <= 8) {
-            const label = cleanLine.slice(i + 1, closeIdx);
+            const label = chars.slice(i + 1, closeIdx).join('');
             const badgeColor = label.includes('まとめ') ? 'blue' : (label.includes('ふりかえり') ? 'emerald' : 'rose');
-            for (let k = 0; k < label.length; k++) {
+            for (const ch of label) {
               tokens.push({
-                char: label[k],
+                char: ch,
                 ruby: '',
                 badge: badgeColor
               });
@@ -462,11 +464,11 @@
 
         // カッコ書きチェック：ふりがな欄ON かつ 中身がひらがな・カタカナのみの場合だけルビにする
         // ※（水）や (1) や（例）などはそのまま通常のカッコ文字として1マスずつ展開する
-        if (cleanLine[i] === '(' || cleanLine[i] === '（') {
-          const closeChar = cleanLine[i] === '(' ? ')' : '）';
-          const closeIdx = cleanLine.indexOf(closeChar, i + 1);
+        if (chars[i] === '(' || chars[i] === '（') {
+          const closeChar = chars[i] === '(' ? ')' : '）';
+          const closeIdx = chars.indexOf(closeChar, i + 1);
           if (closeIdx !== -1 && tokens.length > 0 && closeIdx - i <= 15) {
-            const innerStr = cleanLine.slice(i + 1, closeIdx);
+            const innerStr = chars.slice(i + 1, closeIdx).join('');
             if (state.hasFurigana && RUBY_ONLY_REGEX.test(innerStr)) {
               const rubyStr = innerStr.replace(/[\s　]/g, '');
               let targetCount = 0;
@@ -492,7 +494,7 @@
           }
         }
 
-        tokens.push({ char: cleanLine[i], ruby: '', badge: null });
+        tokens.push({ char: chars[i], ruby: '', badge: null });
         i++;
       }
 
@@ -596,11 +598,11 @@
         if (isVertical) {
           const maxCellH = availH / charsPerLine;
           const maxCellW = availW / (numLines * (1 + furiganaRatio));
-          cellSize = Math.max(5, Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10);
+          cellSize = Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10; // 下限で切り上げると用紙に収まらなくなるため、フィット計算値をそのまま使う
         } else {
           const maxCellW = availW / charsPerLine;
           const maxCellH = availH / (numLines * (1 + furiganaRatio));
-          cellSize = Math.max(5, Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10);
+          cellSize = Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10; // 下限で切り上げると用紙に収まらなくなるため、フィット計算値をそのまま使う
         }
         document.getElementById('calculatedMmInfo').textContent =
           `自動計算された1マスのサイズ：${cellSize.toFixed(1)} mm（現在の文章に必要な行数：${requiredLines}行）`;
@@ -1012,7 +1014,7 @@
         hideBtn.className = 'px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-amber-100 text-slate-700 font-black text-[11px] transition flex items-center gap-1';
         hideBtn.innerHTML = '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>見本隠し</span>';
       }
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
 
       document.getElementById('sourceTextInput').value = state.rawText;
       document.getElementById('charsPerLineInput').value = state.charsPerLine;
@@ -1067,7 +1069,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
 
       document.querySelectorAll('.preset-chip').forEach(btn => {
         btn.onclick = () => applyPreset(btn.dataset.preset);

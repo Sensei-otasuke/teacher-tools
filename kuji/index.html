@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/kuji/" />
-  <title>スマートくじ引き＆グループ分けメーカー｜欠席者除外・班分け・発表画面モード搭載【センセイボックス】</title>
+  <title>教室くじ引き＆グループ分けメーカー｜欠席者除外・班分け・発表画面モード搭載【センセイボックス】</title>
   <meta name="description" content="教室の大型テレビ・電子黒板ですぐ使える無料のくじ引き＆グループ（班）分けWebツール。欠席者ワンタップ除外、複数人同時指名、ドラムロール演出、設定画面を隠して投影できる「発表画面のみモード」を搭載。登録不要。">
   <meta name="keywords" content="くじ引き アプリ ブラウザ, グループ分け ルーレット 無料, 班分け ツール 小学校, 発表 順番決め アプリ, ドラムロール くじ引き, センセイボックス">
   <meta name="robots" content="index, follow">
 
-  <meta property="og:title" content="スマートくじ引き＆グループ分けメーカー｜欠席除外・発表画面モード搭載">
+  <meta property="og:title" content="教室くじ引き＆グループ分けメーカー｜欠席除外・発表画面モード搭載">
   <meta property="og:description" content="欠席者ワンタップ除外、複数人同時指名、班分け自動生成、テレビ投影専用「発表画面のみモード」を搭載。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/kuji/">
@@ -20,7 +20,7 @@
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "スマートくじ引き＆グループ分けメーカー",
+    "name": "教室くじ引き＆グループ分けメーカー",
     "url": "https://sensei-otasuke.github.io/teacher-tools/kuji/",
     "description": "欠席者除外、複数人同時抽選、グループ（班）自動分け、発表画面のみモードを備えた教室向け無料くじ引きツール。",
     "applicationCategory": "EducationalApplication",
@@ -102,7 +102,7 @@
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
-              <span>教室くじ引きメーカー</span>
+              <span>教室くじ引き＆グループ分けメーカー</span>
               <span class="hidden md:inline text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">欠席除外・班分け・発表画面対応</span>
             </h1>
           </div>
@@ -467,6 +467,8 @@
     let sourceType = 'number'; // 'number' | 'roster' | 'custom'
     let isPrivacyMode = false; // true = 名簿でも番号表示にする
     let isSpinning = false;
+    let spinTimerId = null;
+    let spinTimeoutId = null;
 
     let absentNumbers = new Set(); // 出席番号の欠席者 Set<number>
     let absentRosterIndices = new Set(); // 名簿の欠席者 Set<number>
@@ -677,13 +679,14 @@
       winnerSubLabel.textContent = '抽選中...';
 
       const duration = speedMode === 'quick' ? 800 : 1900;
-      const spinTimer = setInterval(() => {
+      spinTimerId = setInterval(() => {
         const randItem = pool[Math.floor(Math.random() * pool.length)];
         singleText.textContent = formatCandidateText(randItem);
       }, 60);
 
-      setTimeout(() => {
-        clearInterval(spinTimer);
+      spinTimeoutId = setTimeout(() => {
+        if (spinTimerId !== null) { clearInterval(spinTimerId); spinTimerId = null; }
+        spinTimeoutId = null;
         finishDraw();
       }, duration);
     }
@@ -777,7 +780,15 @@
       }[m]));
     }
 
+    function cancelActiveSpin() {
+      // 演出中タイマーを止める（リセット・モード切替で結果が割り込まないように）
+      if (spinTimerId !== null) { clearInterval(spinTimerId); spinTimerId = null; }
+      if (spinTimeoutId !== null) { clearTimeout(spinTimeoutId); spinTimeoutId = null; }
+      if (isSpinning) { isSpinning = false; sound.stopDrumRoll(); }
+    }
+
     function switchAppMode(newMode) {
+      cancelActiveSpin();
       appMode = newMode;
       const modeLotteryBtn = document.getElementById('modeLotteryBtn');
       const modeGroupBtn = document.getElementById('modeGroupBtn');
@@ -847,6 +858,7 @@
       // 入力ソースタブ切替
       document.querySelectorAll('.source-tab').forEach(tab => {
         tab.onclick = () => {
+          cancelActiveSpin();
           sourceType = tab.dataset.source;
           document.querySelectorAll('.source-tab').forEach(t => {
             t.className = 'source-tab py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition';
@@ -861,8 +873,9 @@
       });
 
       // 出席番号・欠席クリア
-      document.getElementById('maxNumberInput').onchange = () => {
-        absentNumbers.clear();
+      document.getElementById('maxNumberInput').onchange = (e) => {
+        const maxVal = parseInt(e.target.value, 10);
+        if (!isNaN(maxVal)) { [...absentNumbers].forEach(n => { if (n > maxVal) absentNumbers.delete(n); }); }
         renderNumberGrid();
       };
       document.getElementById('clearAbsentBtn').onclick = () => {
@@ -873,7 +886,12 @@
       // 児童名簿入力・記憶
       document.getElementById('rosterTextarea').addEventListener('input', (e) => {
         localStorage.setItem(ROSTER_STORAGE_KEY, e.target.value);
-        absentRosterIndices.clear();
+        // 欠席マークは保持する（編集のたびに消えると欠席者が当選してしまうため）。
+        // 行数が減って範囲外になった分だけ取り除く。
+        const lineCount = e.target.value.split('\n').map(t => t.trim()).filter(Boolean).length;
+        [...absentRosterIndices].forEach(idx => { if (idx >= lineCount) absentRosterIndices.delete(idx); });
+        // 名簿が変わると当選ID（行位置つき）がずれて二度当選しうるため、当選履歴はリセットする
+        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
         renderRosterCheckList();
       });
       document.getElementById('sampleRosterBtn').onclick = () => {
@@ -899,6 +917,7 @@
       document.getElementById('customTextarea').addEventListener('input', (e) => {
         localStorage.setItem(CUSTOM_STORAGE_KEY, e.target.value);
         updateRemainingCounts();
+        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
       });
 
       // グループ数ボタン
@@ -943,6 +962,7 @@
       };
 
       document.getElementById('stageResetBtn').onclick = () => {
+        cancelActiveSpin();
         drawnIds.clear();
         renderDrawnHistory();
         updateRemainingCounts();
@@ -966,6 +986,6 @@
       });
     });
   </script>
-<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">スマートくじ引き＆グループ分けメーカーの使い方と特徴</h2><p>スマートくじ引き＆グループ分けメーカーは、教室の大型テレビや電子黒板に映して使える無料のくじ引き・指名・班分けツールです。ドラムロールの演出で普通の抽選がイベントになり、欠席者の除外やグループ（班）分けまで、これ1つでまかなえます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>対象メンバーを設定します。出席番号（クラスの人数）、児童名簿（名前）、お題・係くじの3種類から選べます。名簿はブラウザに自動で記憶されるので、毎回入力し直す必要はありません。</li><li>お休みの児童がいる場合は、番号をタップして欠席として除外します（グレー表示になります）。</li><li>引き方と演出を選びます。一度に引く人数は1人から6人まで。演出はドラムロール（約2秒）、サクッと演出（約0.8秒）、即表示から選べます。「一度当たった人は除外する」をオンにすると、重複なしで全員分を引けます。</li><li>発表画面のみモードに切り替えると、設定画面を隠して結果だけを大きく投影できます。スペースキーやエンターキーでも引けるので、PCから離れずに操作できます。</li><li>班分けをしたいときは「グループ（班）分け」に切り替えて、2班・4班・6班・8班、または任意の班数を指定して実行します。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>係や当番、発表の順番を公平に決めたいとき</li><li>お楽しみ会の抽選やレクのチーム分け</li><li>席替えの班、掃除の班などのグループ分けを短時間で終わらせたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 欠席した子が当たってしまうことはありますか？</dt><dd style="margin:4px 0 0 0;">A. ありません。番号をタップして欠席にしておけば、その子は抽選の対象から外れます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 同じ子が何度も当たりませんか？</dt><dd style="margin:4px 0 0 0;">A. 「一度当たった人は除外する」設定で重複なしにできます。履歴と残り人数も画面で確認できます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. テンプレートはありますか？</dt><dd style="margin:4px 0 0 0;">A. お楽しみくじ、席替え優先くじ、今日のラッキー係の3種類が用意されていて、係決めなどにそのまま使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録は必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザで開くだけで使え、名簿などの情報が外部サーバーに送信されることもありません。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
+<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">教室くじ引き＆グループ分けメーカーの使い方と特徴</h2><p>教室くじ引き＆グループ分けメーカーは、教室の大型テレビや電子黒板に映して使える無料のくじ引き・指名・班分けツールです。ドラムロールの演出で普通の抽選がイベントになり、欠席者の除外やグループ（班）分けまで、これ1つでまかなえます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>対象メンバーを設定します。出席番号（クラスの人数）、児童名簿（名前）、お題・係くじの3種類から選べます。名簿はブラウザに自動で記憶されるので、毎回入力し直す必要はありません。</li><li>お休みの児童がいる場合は、番号をタップして欠席として除外します（グレー表示になります）。</li><li>引き方と演出を選びます。一度に引く人数は1人から6人まで。演出はドラムロール（約2秒）、サクッと演出（約0.8秒）、即表示から選べます。「一度当たった人は除外する」をオンにすると、重複なしで全員分を引けます。</li><li>発表画面のみモードに切り替えると、設定画面を隠して結果だけを大きく投影できます。スペースキーやエンターキーでも引けるので、PCから離れずに操作できます。</li><li>班分けをしたいときは「グループ（班）分け」に切り替えて、2班・4班・6班・8班、または任意の班数を指定して実行します。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>係や当番、発表の順番を公平に決めたいとき</li><li>お楽しみ会の抽選やレクのチーム分け</li><li>席替えの班、掃除の班などのグループ分けを短時間で終わらせたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 欠席した子が当たってしまうことはありますか？</dt><dd style="margin:4px 0 0 0;">A. ありません。番号をタップして欠席にしておけば、その子は抽選の対象から外れます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 同じ子が何度も当たりませんか？</dt><dd style="margin:4px 0 0 0;">A. 「一度当たった人は除外する」設定で重複なしにできます。履歴と残り人数も画面で確認できます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. テンプレートはありますか？</dt><dd style="margin:4px 0 0 0;">A. お楽しみくじ、席替え優先くじ、今日のラッキー係の3種類が用意されていて、係決めなどにそのまま使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録は必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザで開くだけで使え、名簿などの情報が外部サーバーに送信されることもありません。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
 </body>
 </html>

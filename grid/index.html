@@ -607,7 +607,7 @@
         }
 
         const fitSize = Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10;
-        cellW = Math.max(3, fitSize);
+        cellW = fitSize; // 下限で切り上げると用紙に収まらなくなるため、フィット計算値をそのまま使う
         cellH = cellW;
         document.getElementById('calculatedMmInfo').textContent = `自動計算された1マスのサイズ：${cellW.toFixed(1)} mm`;
       }
@@ -813,9 +813,13 @@
       boldLabel.classList.toggle('opacity-40', !isGrid);
       boldLabel.classList.toggle('cursor-not-allowed', !isGrid);
 
-      document.getElementById('cellSizeMmInput').value = state.cellMm;
-      document.getElementById('colsCountInput').value = state.colsCount;
-      document.getElementById('rowsCountInput').value = state.rowsCount;
+      // 入力中の欄は書き戻さない（小数点などを打っている途中で値が消えるのを防ぐ）
+      const cellSizeInputEl = document.getElementById('cellSizeMmInput');
+      if (document.activeElement !== cellSizeInputEl) cellSizeInputEl.value = state.cellMm;
+      const colsInputEl = document.getElementById('colsCountInput');
+      if (document.activeElement !== colsInputEl) colsInputEl.value = state.colsCount;
+      const rowsInputEl = document.getElementById('rowsCountInput');
+      if (document.activeElement !== rowsInputEl) rowsInputEl.value = state.rowsCount;
       document.getElementById('layoutTypeSelect').value = state.layoutType;
       document.getElementById('crossLeaderCheck').checked = state.crossLeader;
       document.getElementById('boldEvery5Check').checked = state.boldEvery5;
