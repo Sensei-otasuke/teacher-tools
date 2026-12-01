@@ -2071,9 +2071,17 @@
 
         const wrapper = document.createElement('div');
         wrapper.className = 'w-full bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden';
+        wrapper.style.width = '100%';
+        wrapper.style.maxWidth = '100%';
+        wrapper.style.boxSizing = 'border-box';
         wrapper.style.overflowX = 'auto';
         const header = document.createElement('div');
         header.className = 'px-3 py-1 bg-slate-100 border-b border-slate-200 text-[10px] font-mono-tech font-bold text-slate-500 flex justify-between items-center gap-2';
+        header.style.display = 'flex';
+        header.style.justifyContent = 'space-between';
+        header.style.alignItems = 'center';
+        header.style.gap = '8px';
+        header.style.flexWrap = 'wrap';
 
         const pageLabel = document.createElement('span');
         pageLabel.textContent = `PAGE ${pageIdx + 1} / ${overlayPages.length}`;
@@ -2105,8 +2113,10 @@
         const canvas = document.createElement('canvas');
         canvas.className = 'overlay-preview-canvas block cursor-pointer';
         canvas.style.width = overlayPreviewZoom;
+        canvas.style.maxWidth = 'none';
         canvas.style.height = 'auto';
         canvas.style.margin = '0 auto';
+        canvas.style.display = 'block';
         drawOverlayOnCanvas(canvas, pg);
 
         canvas.onclick = (e) => {
