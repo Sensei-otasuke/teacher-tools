@@ -134,15 +134,15 @@
         </div>
 
         <!-- ロボットマスコット＆最新リリース案内カード -->
-        <a href="./shisha/" class="shrink-0 w-full md:w-auto flex items-center gap-4 bg-gradient-to-br from-slate-50 to-indigo-50/80 hover:from-indigo-50 hover:to-indigo-100/70 border border-indigo-200/80 rounded-3xl p-4 sm:p-5 transition group">
-          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-indigo-100 shadow-sm p-2 flex items-center justify-center shrink-0 robot-float">
+        <a href="./calcgrid/" class="shrink-0 w-full md:w-auto flex items-center gap-4 bg-gradient-to-br from-slate-50 to-orange-50/80 hover:from-orange-50 hover:to-orange-100/70 border border-orange-200/80 rounded-3xl p-4 sm:p-5 transition group">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border border-orange-100 shadow-sm p-2 flex items-center justify-center shrink-0 robot-float">
             <img src="./logo.png" alt="センセイボックス マスコット" class="w-full h-full object-contain">
           </div>
           <div class="space-y-1 min-w-0">
             <span class="inline-block text-[10px] font-mono-tech font-black bg-emerald-500 text-white px-2 py-0.5 rounded-md">NEW RELEASE</span>
-            <p class="text-sm font-black text-slate-900 group-hover:text-indigo-700 transition">視写＆ノート見本メーカー</p>
-            <p class="text-[11px] font-bold text-slate-500">縦書き句読点・ルビ・めあて枠対応！</p>
-            <span class="inline-flex items-center gap-1 text-xs font-black text-indigo-600 pt-0.5">
+            <p class="text-sm font-black text-slate-900 group-hover:text-orange-700 transition">ます計算プリントメーカー</p>
+            <p class="text-[11px] font-bold text-slate-500">3×3〜15×15・わり算は割り切れる数だけ！</p>
+            <span class="inline-flex items-center gap-1 text-xs font-black text-orange-600 pt-0.5">
               <span>今すぐ使ってみる</span>
               <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </span>
@@ -155,11 +155,11 @@
         <div id="categoryTabs" class="flex flex-wrap items-center gap-1.5">
           <button data-cat="all" class="cat-tab px-3.5 py-2 rounded-xl bg-slate-900 text-white font-black text-xs shadow-2xs transition flex items-center gap-1.5">
             <span>すべて</span>
-            <span class="cat-count font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white">10</span>
+            <span class="cat-count font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white">11</span>
           </button>
           <button data-cat="print" class="cat-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 font-black text-xs transition flex items-center gap-1.5">
             <span>🖨️ プリント・教材作成</span>
-            <span class="cat-count font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200/80 text-slate-600">4</span>
+            <span class="cat-count font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200/80 text-slate-600">5</span>
           </button>
           <button data-cat="class" class="cat-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 font-black text-xs transition flex items-center gap-1.5">
             <span>🖥️ 授業・電子黒板</span>
@@ -323,32 +323,38 @@
           </div>
         </article>
 
-        <!-- 3. 一括ルビ振りメーカー -->
-        <article data-id="ruby" data-cat="print" data-keywords="ルビ ふりがな 振り仮名 漢字 プリント 配布物 特別支援 外国人児童" class="tool-card bento-card lg:col-span-4 bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between relative group cursor-pointer">
-          <div class="space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-2.5">
-                <div class="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-xl shrink-0">
+        <!-- 4. 一括ルビ振りメーカー（大型ヒーローBentoカード） -->
+        <article data-id="ruby" data-cat="print" data-featured="true" data-keywords="ルビ ふりがな 振り仮名 漢字 プリント 配布物 特別支援 外国人児童" class="tool-card bento-card lg:col-span-6 bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xs flex flex-col justify-between relative group cursor-pointer">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 flex items-center justify-center text-2xl shrink-0">
                   🔤
                 </div>
                 <div>
                   <span class="text-[10px] font-black text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">プリント・教材作成</span>
-                  <h3 class="text-base font-black text-slate-900 mt-0.5 group-hover:text-sky-700 transition">
+                  <h3 class="text-lg font-black text-slate-900 mt-0.5 group-hover:text-sky-700 transition">
                     <a href="./ruby/" class="card-main-link after:absolute after:inset-0 after:z-0">一括ルビ振りメーカー</a>
                   </h3>
                 </div>
               </div>
-              <button type="button" data-pin="ruby" class="pin-btn relative z-10 p-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 hover:text-amber-500 hover:border-amber-300 hover:bg-amber-50 transition" title="よく使うツールに固定">
+              <button type="button" data-pin="ruby" class="pin-btn relative z-10 p-2 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-400 hover:text-amber-500 hover:border-amber-300 hover:bg-amber-50 transition" title="よく使うツールに固定">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
               </button>
             </div>
+
             <p class="text-xs font-bold text-slate-500 leading-relaxed">
               文章の貼り付けはもちろん、Word・PDF・写真の文字にも、書式そのまま学年別のふりがなを付けられます。
             </p>
           </div>
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span class="text-[10px] font-bold text-slate-400">Word・PDF・印刷・コピー対応</span>
-            <span class="px-3.5 py-1.5 rounded-xl bg-slate-100 group-hover:bg-sky-600 text-slate-800 group-hover:text-white font-black text-xs transition flex items-center gap-1">
+
+          <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-600">
+              <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">Word・PDF・写真対応</span>
+              <span class="px-2 py-1 rounded-lg bg-slate-100">学年別ふりがな</span>
+              <span class="px-2 py-1 rounded-lg bg-slate-100">印刷・コピー対応</span>
+            </div>
+            <span class="px-4 py-2 rounded-xl bg-slate-900 group-hover:bg-sky-600 text-white font-black text-xs shadow-xs transition flex items-center gap-1 shrink-0">
               <span>開く</span>
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
             </span>
