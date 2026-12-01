@@ -195,7 +195,7 @@
             <button data-insert="【めあて】" class="insert-tag-btn px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 font-bold hover:bg-rose-50 transition">【めあて】赤枠</button>
             <button data-insert="【まとめ】" class="insert-tag-btn px-2 py-1 rounded-lg bg-white border border-sky-200 text-sky-700 font-bold hover:bg-sky-50 transition">【まとめ】青枠</button>
             <button data-insert="漢字(かんじ)" class="insert-tag-btn px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 transition">漢字(ふりがな)</button>
-            <button data-insert="≪１マスあける≫" class="insert-tag-btn px-2 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-bold hover:bg-amber-50 transition">≪吹き出しメモ≫</button>
+            <button data-insert="≪メモ≫" class="insert-tag-btn px-2 py-1 rounded-lg bg-white border border-amber-200 text-amber-800 font-bold hover:bg-amber-50 transition">≪吹き出しメモ≫</button>
           </div>
           <p class="text-[10px] text-slate-400 font-bold leading-snug">
             ※ カッコ内が<b>ひらがな・カタカナのみ</b>のときルビになり、<code>（水）</code> や <code>(1)</code> はそのまま本文マスに入ります。
@@ -433,11 +433,12 @@
 
     function parseLineToCells(lineText) {
       // 行末などの ≪メモ≫ を吹き出しとして抽出
-      let callout = '';
+      const calloutParts = [];
       let cleanLine = lineText.replace(/≪([^≫]+)≫/g, (_, memo) => {
-        callout = memo.trim();
+        calloutParts.push(memo.trim());
         return '';
       });
+      const callout = calloutParts.join(' ／ ');
       // サロゲートペア文字（𠮷・絵文字など）を1文字として扱うためコードポイント配列で処理する
       const chars = Array.from(cleanLine);
 
@@ -480,16 +481,16 @@
                   break;
                 }
               }
-              if (targetCount === 0) targetCount = 1;
-
-              const startIdx = tokens.length - targetCount;
-              for (let t = 0; t < targetCount; t++) {
-                const rStart = Math.floor((t * rubyStr.length) / targetCount);
-                const rEnd = Math.floor(((t + 1) * rubyStr.length) / targetCount);
-                tokens[startIdx + t].ruby = rubyStr.slice(rStart, rEnd);
+              if (targetCount > 0) {
+                const startIdx = tokens.length - targetCount;
+                for (let t = 0; t < targetCount; t++) {
+                  const rStart = Math.floor((t * rubyStr.length) / targetCount);
+                  const rEnd = Math.floor(((t + 1) * rubyStr.length) / targetCount);
+                  tokens[startIdx + t].ruby = rubyStr.slice(rStart, rEnd);
+                }
+                i = closeIdx + 1;
+                continue;
               }
-              i = closeIdx + 1;
-              continue;
             }
           }
         }
@@ -609,11 +610,11 @@
       } else {
         cellSize = Math.max(5, Math.min(40, state.cellMm));
         if (isVertical) {
-          charsPerLine = Math.max(4, Math.floor(availH / cellSize));
-          numLines = Math.max(2, Math.floor(availW / (cellSize * (1 + furiganaRatio))));
+          charsPerLine = Math.max(1, Math.floor(availH / cellSize));
+          numLines = Math.max(1, Math.floor(availW / (cellSize * (1 + furiganaRatio))));
         } else {
-          charsPerLine = Math.max(4, Math.floor(availW / cellSize));
-          numLines = Math.max(2, Math.floor(availH / (cellSize * (1 + furiganaRatio))));
+          charsPerLine = Math.max(1, Math.floor(availW / cellSize));
+          numLines = Math.max(1, Math.floor(availH / (cellSize * (1 + furiganaRatio))));
         }
 
         renderRows.length = 0;
@@ -848,7 +849,7 @@
             const boxW = 4.6;
             const boxH = mLen * stepY + 2.4;
             const memoX = (numLines - 1 - l) * unitTrack + unitTrack / 2;
-            const memoY = Math.min(totalGridH - boxH - 0.5, (maxCells + 0.35) * cellSize);
+            const memoY = Math.max(0.5, Math.min(totalGridH - boxH - 0.5, (maxCells + 0.35) * cellSize));
             const charTags = memoChars.map((mc, idx) => {
               const cy = +(1.2 + (idx + 0.5) * stepY).toFixed(3);
               const rot = ROTATE_90_CHARS.has(mc) ? ` transform="rotate(90 0 ${cy})"` : '';
@@ -862,7 +863,7 @@
             );
           } else {
             const boxW = Math.max(14, mLen * 2.7 + 3);
-            const memoX = Math.min(totalGridW - boxW - 0.5, (maxCells + 0.3) * cellSize);
+            const memoX = Math.max(0.5, Math.min(totalGridW - boxW - 0.5, (maxCells + 0.3) * cellSize));
             const memoY = l * unitTrack + unitTrack / 2;
             svgParts.push(
               `<g transform="translate(${memoX.toFixed(3)}, ${memoY.toFixed(3)})">
@@ -882,7 +883,7 @@
       // 上部ヘッダー（年・組・番・なまえ）
       const headerHtml = state.showHeader
         ? `<div style="height:${headerH}mm; color:${palette.text}; border-bottom: 0.35mm solid ${palette.main};" class="w-full flex items-end justify-between pb-1.5 mb-2 shrink-0">
-            <div class="font-black text-[13pt] tracking-tight truncate pr-3">${escapeHtml(state.sheetTitle)}</div>
+            <div class="font-black text-[13pt] tracking-tight truncate pr-3 flex-1 min-w-0">${escapeHtml(state.sheetTitle)}</div>
             <div class="text-[10.5pt] font-bold whitespace-nowrap flex items-baseline">
               <span class="inline-block w-[8mm]"></span><span>年</span>
               <span class="inline-block w-[8mm]"></span><span>組</span>
@@ -1064,6 +1065,9 @@
           rawText: 'きょうは　いい　てんきです。\nみんなで　きょうりょくしよう。\n目標(もくひょう)を　もって\nまいにち　がんばろう。'
         });
       }
+      // 前のプリセット・モードの状態を持ち越さない
+      state.hideModelText = false;
+      if (presetName !== 'shisha_trace') state.traceShade = 'normal';
       syncUiButtons();
       renderSheet();
     }
@@ -1084,9 +1088,13 @@
       });
 
       const textArea = document.getElementById('sourceTextInput');
+      let renderQueued = false;
       textArea.oninput = (e) => {
         state.rawText = e.target.value;
-        renderSheet();
+        if (!renderQueued) {
+          renderQueued = true;
+          requestAnimationFrame(() => { renderQueued = false; renderSheet(); });
+        }
       };
       document.getElementById('clearTextBtn').onclick = () => {
         state.rawText = '';
@@ -1177,6 +1185,19 @@
           renderSheet();
         }
       };
+      // 範囲外・空欄のまま確定したら、現在の値に戻して「効いていない」ことが分かるようにする
+      document.getElementById('charsPerLineInput').addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (isNaN(val) || val < 4 || val > 40) e.target.value = state.charsPerLine;
+      });
+      document.getElementById('linesCountInput').addEventListener('change', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (isNaN(val) || val < 2 || val > 30) e.target.value = state.linesCount;
+      });
+      document.getElementById('cellSizeMmInput').addEventListener('change', (e) => {
+        const val = parseFloat(e.target.value);
+        if (isNaN(val) || val < 5 || val > 40) e.target.value = state.cellMm;
+      });
 
       document.getElementById('furiganaColCheck').onchange = (e) => {
         state.hasFurigana = e.target.checked;

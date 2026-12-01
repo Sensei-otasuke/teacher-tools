@@ -222,11 +222,11 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-bold text-slate-500 mb-1">横のマス数（列・行）</label>
-              <input id="colsCountInput" type="number" min="2" max="60" value="20" class="w-full p-2 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-emerald-500 focus:outline-none">
+              <input id="colsCountInput" type="number" min="2" max="80" value="20" class="w-full p-2 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-emerald-500 focus:outline-none">
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-500 mb-1">縦のマス数（字数）</label>
-              <input id="rowsCountInput" type="number" min="2" max="80" value="20" class="w-full p-2 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-emerald-500 focus:outline-none">
+              <input id="rowsCountInput" type="number" min="2" max="100" value="20" class="w-full p-2 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-emerald-500 focus:outline-none">
             </div>
           </div>
           <p id="calculatedMmInfo" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg text-center">
@@ -407,7 +407,10 @@
     // ==========================================
     function syncPrintPageRule() {
       const styleEl = document.getElementById('dynamicPageStyle');
-      styleEl.textContent = `@page { size: ${state.paper} ${state.orientation}; margin: 0; }`;
+      const base = PAPER_SIZES[state.paper];
+      const pw = state.orientation === 'portrait' ? base.w : base.h;
+      const ph = state.orientation === 'portrait' ? base.h : base.w;
+      styleEl.textContent = `@page { size: ${pw}mm ${ph}mm; margin: 0; }`;
     }
 
     function applyPreviewScale() {
@@ -451,7 +454,7 @@
       const footerH = state.showScale ? 8 : 0;
 
       const availW = paperW - margin * 2;
-      const availH = paperH - margin * 2 - headerH - footerH;
+      const availH = paperH - margin * 2 - headerH - (state.showHeader ? 2.2 : 0) - footerH; // 名前欄の下マージン分も差し引く
 
       let cellW = state.cellMm;
       let cellH = state.cellMm;
@@ -467,7 +470,7 @@
       if (state.layoutType === 'genkou') {
         // 原稿用紙モード（用紙いっぱいに美しく広がる専用レイアウト）
         if (state.sizeMode === 'mm') {
-          cellH = Math.max(4, Math.min(40, state.cellMm));
+          cellH = Math.max(3, Math.min(50, state.cellMm));
           cellW = cellH;
           rows = Math.max(1, Math.floor(availH / cellH));
           const gapW = cellW * genkouGapRatio;
@@ -597,13 +600,14 @@
         cols = Math.max(1, state.colsCount);
         rows = Math.max(1, state.rowsCount);
 
-        let maxCellW = availW / cols;
-        let maxCellH = availH / rows;
+        // SVGの外枠pad（片側0.25mm×両側）を含めても有効寸法に収まるよう予算を差し引く
+        let maxCellW = (availW - 0.5) / cols;
+        let maxCellH = (availH - 0.5) / rows;
 
         if (state.layoutType === 'kanji_v') {
-          maxCellW = availW / (cols * (1 + furiganaRatio));
+          maxCellW = (availW - 0.5) / (cols * (1 + furiganaRatio));
         } else if (state.layoutType === 'kanji_h') {
-          maxCellH = availH / (rows * (1 + furiganaRatio));
+          maxCellH = (availH - 0.5) / (rows * (1 + furiganaRatio));
         }
 
         const fitSize = Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10;
@@ -925,14 +929,14 @@
 
       document.getElementById('colsCountInput').oninput = (e) => {
         const val = parseInt(e.target.value, 10);
-        if (!isNaN(val) && val >= 1 && val <= 80) {
+        if (!isNaN(val) && val >= 2 && val <= 80) {
           state.colsCount = val;
           renderSheet();
         }
       };
       document.getElementById('rowsCountInput').oninput = (e) => {
         const val = parseInt(e.target.value, 10);
-        if (!isNaN(val) && val >= 1 && val <= 100) {
+        if (!isNaN(val) && val >= 2 && val <= 100) {
           state.rowsCount = val;
           renderSheet();
         }

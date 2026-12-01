@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/sekigae/" />
   <title>スマート席替えメーカー｜配慮席固定・iPadタッチ操作・スロット演出・Excel出力対応【センセイボックス】</title>
   <meta name="description" content="先生が決めた配慮席を固定したまま、児童用発表画面でドキドキの席替え抽選演出ができる無料Webアプリ。iPadでのタッチ入れ替え・指ドラッグ、通路設定、黒板上下切替、Excel（.xlsx）保存・印刷に対応。個人情報の外部送信ゼロ。">
@@ -61,6 +61,7 @@
     @keyframes popIn { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
     .anim-pop { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
   </style>
+  <style id="dynamicPageStyle"></style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased select-none">
 
@@ -129,7 +130,7 @@
 
       <div class="bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl text-[11px] text-slate-600 flex items-center gap-2">
         <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-        <span><strong>安心・安全:</strong> 入力されたお名前は外部サーバーへ送信・保存されません。気になる場合は「出席番号」や「ひらがな表記」でのご利用をおすすめします。</span>
+        <span><strong>安心・安全:</strong> 入力されたお名前が外部サーバーへ送信されることはありません（この端末のブラウザ内にのみ保存されます）。気になる場合は「出席番号」や「ひらがな表記」でのご利用をおすすめします。</span>
       </div>
     </div>
 
@@ -371,6 +372,7 @@
         if (e.target.closest('button')) return;
         // マウスの右クリック等は無視
         if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (pointerDrag.active) return;
 
         pointerDrag.active = true;
         pointerDrag.isDragging = false;
@@ -499,15 +501,19 @@
     class SoundEngine {
       constructor() { this.ctx = null; }
       init() {
-        if (!this.ctx) {
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AudioContext();
-        }
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+        } catch (e) { /* 音が出なくても動作は続ける */ }
       }
       playTick() {
         if (!state.soundEnabled) return;
         this.init();
+        if (!this.ctx) return;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'triangle';
@@ -522,6 +528,7 @@
       playFanfare() {
         if (!state.soundEnabled) return;
         this.init();
+        if (!this.ctx) return;
         [261.63, 329.63, 392.00, 523.25].forEach((freq, idx) => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -539,6 +546,7 @@
     const sound = new SoundEngine();
 
     function saveToStorage() {
+      try {
       localStorage.setItem('sekigae_app_state', JSON.stringify({
         rows: state.rows,
         cols: state.cols,
@@ -547,6 +555,7 @@
         seats: state.seats,
         animDuration: state.animDuration,
       }));
+      } catch (e) { /* 保存できない環境でも操作は続ける */ }
     }
 
     function loadFromStorage() {
@@ -554,12 +563,14 @@
       if (raw) {
         try {
           const d = JSON.parse(raw);
-          state.rows = d.rows || 5;
-          state.cols = d.cols || 6;
-          state.podiumPos = d.podiumPos || 'top';
-          state.roster = d.roster || [];
-          state.animDuration = d.animDuration || 4000;
-          state.seats = d.seats && d.seats.length > 0 ? d.seats : generateSeats(state.rows, state.cols);
+          const clampInt = (v, min, max, def) => { const n = parseInt(v, 10); return isNaN(n) ? def : Math.min(max, Math.max(min, n)); };
+          state.rows = clampInt(d.rows, 2, 10, 5);
+          state.cols = clampInt(d.cols, 2, 10, 6);
+          state.podiumPos = d.podiumPos === 'bottom' ? 'bottom' : 'top';
+          state.roster = Array.isArray(d.roster) ? d.roster.filter(n => typeof n === 'string') : [];
+          state.animDuration = [2000, 4000, 7000].includes(d.animDuration) ? d.animDuration : 4000;
+          const seatsValid = Array.isArray(d.seats) && d.seats.length === state.rows * state.cols && d.seats.every(sv => sv && Number.isInteger(sv.r) && Number.isInteger(sv.c) && sv.r >= 0 && sv.r < state.rows && sv.c >= 0 && sv.c < state.cols && typeof sv.studentName === 'string');
+          state.seats = seatsValid ? d.seats.map(sv => ({ ...sv, isLocked: !!sv.isLocked, isAisle: !!sv.isAisle, isRevealed: sv.isRevealed !== false })) : generateSeats(state.rows, state.cols);
         } catch (e) {
           state.seats = generateSeats(state.rows, state.cols);
         }
@@ -580,6 +591,7 @@
     }
 
     function resizeGrid(newRows, newCols) {
+      const droppedNames = state.seats.filter(sv => sv.studentName && (sv.r >= newRows || sv.c >= newCols)).map(sv => sv.studentName);
       const map = new Map();
       state.seats.forEach(s => map.set(`${s.r}-${s.c}`, s));
       const newSeats = [];
@@ -598,11 +610,12 @@
       document.getElementById('colsDisplay').textContent = newCols;
       renderGrid();
       saveToStorage();
+      if (droppedNames.length > 0) showToast(`サイズ変更で ${droppedNames.length} 名の席が削除されました`, 'error');
     }
 
     function commitInputToRoster() {
       const val = document.getElementById('rosterInput').value;
-      const list = val.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+      const list = val.split('\n').flatMap(line => line.split(/[\t,、]/)).map(s => s.trim()).filter(s => s.length > 0);
       if (list.length === 0) {
         showToast('入力欄に名前がありません', 'error');
         return;
@@ -610,7 +623,8 @@
       state.roster = list;
       renderRosterTags();
       saveToStorage();
-      showToast(`${list.length}名分の名簿を反映しました！`);
+      const dupCount = list.length - new Set(list).size;
+      showToast(dupCount > 0 ? `${list.length}名分の名簿を反映しました！（同じ名前が ${dupCount} 件あります）` : `${list.length}名分の名簿を反映しました！`);
     }
 
     function renderRosterTags() {
@@ -732,7 +746,13 @@
       showToast(`Excelファイル (${fileName}) を保存しました！`);
     }
 
+    function syncPrintPageRule() {
+      const el = document.getElementById('dynamicPageStyle');
+      if (el) el.textContent = `@page { size: A4 ${state.cols >= state.rows ? 'landscape' : 'portrait'}; margin: 10mm; }`;
+    }
+
     function renderGrid() {
+      syncPrintPageRule();
       const container = document.getElementById('gridContainer');
       container.innerHTML = '';
       container.style.gridTemplateColumns = `repeat(${state.cols}, minmax(0, 1fr))`;
@@ -743,7 +763,8 @@
 
       updateSwapGuideBanner();
 
-      state.seats.forEach(seat => {
+      const displaySeats = state.podiumPos === 'bottom' ? [...state.seats].reverse() : state.seats;
+      displaySeats.forEach(seat => {
         const el = document.createElement('div');
         el.dataset.id = seat.id;
 
@@ -798,8 +819,10 @@
           header.querySelector('.aisle-btn').onclick = (e) => {
             e.stopPropagation();
             if (state.selectedSeatId === seat.id) state.selectedSeatId = null;
+            if (seat.studentName && !confirm(`「${seat.studentName}」の席を通路にしますか？（名前は消えます）`)) return;
             seat.isAisle = true;
             seat.studentName = '';
+            seat.isLocked = false;
             renderGrid();
             saveToStorage();
           };
@@ -829,6 +852,10 @@
     function swapSeats(idA, idB) {
       const a = state.seats.find(s => s.id === idA);
       const b = state.seats.find(s => s.id === idB);
+      if (a && b && (a.isLocked || b.isLocked)) {
+        showToast('固定席（配慮席）は入れ替えできません', 'error');
+        return;
+      }
       if (a && b) {
         const tmp = a.studentName;
         a.studentName = b.studentName;
@@ -881,12 +908,22 @@
     function showToast(msg, type = 'success') {
       const toast = document.getElementById('toastMessage');
       document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('bg-slate-900', 'bg-rose-600');
+      toast.classList.add(type === 'error' ? 'bg-rose-600' : 'bg-slate-900');
       toast.classList.remove('opacity-0', 'translate-y-3');
       toast.classList.add('opacity-100', 'translate-y-0');
       setTimeout(() => {
         toast.classList.remove('opacity-100', 'translate-y-0');
         toast.classList.add('opacity-0', 'translate-y-3');
       }, 2500);
+    }
+
+    function syncPodiumDurationUI() {
+      document.getElementById('podiumPosText').textContent = state.podiumPos === 'top' ? '黒板: 前方(上側)' : '黒板: 前方(下・児童目線)';
+      document.querySelectorAll('.dur-btn').forEach(b => {
+        const active = parseInt(b.dataset.duration, 10) === state.animDuration;
+        b.className = active ? 'dur-btn px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-sm transition' : 'dur-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      });
     }
 
     function setupEventListeners() {
@@ -965,8 +1002,11 @@
           localStorage.removeItem('sekigae_app_state');
           state.roster = [];
           state.selectedSeatId = null;
+          state.podiumPos = 'top';
+          state.animDuration = 4000;
           state.seats = generateSeats(state.rows, state.cols);
           document.getElementById('rosterInput').value = '';
+          syncPodiumDurationUI();
           renderRosterTags();
           renderGrid();
           showToast('初期化しました');
@@ -1003,6 +1043,7 @@
       renderRosterTags();
       renderGrid();
       setupEventListeners();
+      syncPodiumDurationUI();
       if (window.lucide) lucide.createIcons();
     });
   </script>
