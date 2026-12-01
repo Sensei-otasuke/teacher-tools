@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/calcgrid/" />
+<title>ます計算プリントメーカー｜たし算・ひき算・かけ算・わり算の百ます計算プリント作成</title>
+<meta name="description" content="小学校の先生向け無料Webツール。3×3から15×15までのます計算（百ます計算）プリントをブラウザだけで作成。たし算・ひき算・かけ算・わり算（余りなし自動調整）対応。問題と答えを別ページで印刷、Word・Excel書き出しも可能。">
+<meta name="keywords" content="ます計算 プリント, 百ます計算 作成, 小学校 算数 プリント, 計算ドリル 無料, わり算 ます計算, センセイボックス">
+<meta name="robots" content="index, follow">
+
+<meta property="og:title" content="ます計算プリントメーカー｜百ます計算プリントを簡単作成">
+<meta property="og:description" content="学年プリセットを選ぶだけでたし算・ひき算・かけ算・わり算のます計算プリントを即作成。問題と答えを2ページ構成でそのまま印刷・Word・Excel出力できます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/calcgrid/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<meta property="og:site_name" content="センセイボックス">
+
+<script type="application/ld+json">
+{
+"@context": "https://schema.org",
+"@type": "WebApplication",
+"name": "ます計算プリントメーカー",
+"url": "https://sensei-otasuke.github.io/teacher-tools/calcgrid/",
+"description": "3×3から15×15までのます計算プリントを作成し、問題と答えを別ページ・別シートで印刷やWord・Excel出力できる教員向け無料Webツール。",
+"applicationCategory": "EducationalApplication",
+"operatingSystem": "All",
+"offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY"}
+}
+</script>
+<link rel="icon" href="../logo.png" type="image/png">
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<!-- Lucide Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- docx 生成ライブラリ -->
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<!-- SheetJS (Excel.xlsx 生成ライブラリ) -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+<style id="dynamicPrintPageStyle">
+@page { size: A4 portrait; margin: 12mm;}
+</style>
+
+<style>
+body { font-family: 'M PLUS Rounded 1c', sans-serif;}
+.font-num { font-family: 'Chivo Mono', 'M PLUS Rounded 1c', monospace;}
+
+/* ます計算グリッドの共通スタイル */
+.calc-table {
+border-collapse: collapse;
+table-layout: fixed;
+margin: 0 auto;
+}
+.calc-table th,
+.calc-table td {
+border: 1.5px solid #334155;
+text-align: center;
+vertical-align: middle;
+padding: 0;
+user-select: none;
+}
+.calc-table th.corner-cell {
+background-color: #f1f5f9;
+font-weight: 900;
+color: #0f172a;
+}
+.calc-table th.top-head,
+.calc-table th.left-head {
+background-color: #f8fafc;
+font-weight: 800;
+color: #0f172a;
+}
+.calc-table td.ans-cell {
+background-color: #ffffff;
+font-weight: 800;
+}
+.calc-table td.ans-cell.show-ans {
+color: #dc2626;
+}
+.calc-table td.ans-cell.invalid-cell {
+background-color: #fee2e2!important;
+color: #b91c1c!important;
+box-shadow: inset 0 0 0 2px #ef4444;
+}
+
+/* 印刷専用スタイル（1ページ目＝問題、2ページ目＝答え） */
+#printOnlySheets {
+display: none;
+}
+
+@media print {
+html, body {
+background: #ffffff!important;
+color: #000000!important;
+margin: 0!important;
+padding: 0!important;
+height: auto!important;
+overflow: visible!important;
+}
+header, #screenMain, #toast,.seo-guide {
+display: none!important;
+}
+#printOnlySheets {
+display: block!important;
+width: 100%!important;
+}
+.print-sheet {
+width: 100%;
+box-sizing: border-box;
+page-break-inside: avoid;
+break-inside: avoid;
+}
+.print-sheet.page-break-after {
+page-break-after: always;
+break-after: page;
+}
+.print-table {
+border-collapse: collapse;
+table-layout: fixed;
+margin: 0 auto;
+}
+.print-table th,
+.print-table td {
+border: 1.4pt solid #000000!important;
+text-align: center;
+vertical-align: middle;
+padding: 0;
+color: #000000!important;
+}
+.print-table th {
+background-color: #f1f5f9!important;
+-webkit-print-color-adjust: exact;
+print-color-adjust: exact;
+font-weight: 900;
+}
+.print-table td.print-ans {
+color: #dc2626!important;
+-webkit-print-color-adjust: exact;
+print-color-adjust: exact;
+font-weight: 800;
+}
+}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
+
+<!-- ヘッダー -->
+<header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-2xs">
+<div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="センセイボックスのトップへ戻る">
+<i data-lucide="arrow-left" class="w-5 h-5"></i>
+</a>
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-xl shrink-0">
+🧮
+</div>
+<div class="min-w-0">
+<h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
+ます計算プリントメーカー
+</h1>
+<p class="text-[11px] text-slate-500 font-bold hidden sm:block">問題と答えを別ページで印刷・Word・Excel出力できる教室用プリント作成</p>
+</div>
+</div>
+</div>
+
+<div class="flex items-center gap-2 shrink-0">
+<a href="#howToUseSection" class="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-black transition flex items-center gap-1.5 whitespace-nowrap">
+<i data-lucide="help-circle" class="w-4 h-4 text-amber-600"></i>
+<span>使い方</span>
+</a>
+<span class="hidden md:inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full whitespace-nowrap">
+<i data-lucide="shield-check" class="w-4 h-4"></i>
+<span>外部送信なしで安心</span>
+</span>
+</div>
+</div>
+</header>
+
+<!-- 画面操作・プレビューエリア（印刷時は非表示） -->
+<div id="screenMain" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+<!-- 上部：学年プリセット（最初に選ぶだけ） -->
+<section class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+<span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-num">1</span>
+<span>まずは学年・種類を選ぶ（押すだけで設定が入ります）</span>
+</h2>
+<span class="text-xs font-bold text-slate-400">あとから下でも自由に変えられます</span>
+</div>
+
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+<button type="button" data-preset="g1_add" class="preset-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 text-slate-800 font-black text-sm sm:text-base transition text-center shadow-2xs">
+1年 たし算
+</button>
+<button type="button" data-preset="g1_sub" class="preset-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 text-slate-800 font-black text-sm sm:text-base transition text-center shadow-2xs">
+1年 ひき算
+</button>
+<button type="button" data-preset="g2_mul" class="preset-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 text-slate-800 font-black text-sm sm:text-base transition text-center shadow-2xs">
+2年 かけ算（九九）
+</button>
+<button type="button" data-preset="g3_div" class="preset-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 text-slate-800 font-black text-sm sm:text-base transition text-center shadow-2xs">
+3年 わり算
+</button>
+<button type="button" data-preset="free" class="preset-btn col-span-2 sm:col-span-1 py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-violet-500 hover:bg-violet-50 text-slate-800 font-black text-sm sm:text-base transition text-center shadow-2xs">
+自由に作る
+</button>
+</div>
+</section>
+
+    <!-- 中央2カラム：左＝基本設定・くわしく設定 / 右＝プリント画面・印刷・出力 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左カラム：設定パネル (5カラム) -->
+      <div class="lg:col-span-5 space-y-4">
+
+        <!-- 基本設定カード -->
+        <section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs space-y-5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-num">2</span>
+              <span>基本の設定</span>
+            </h2>
+
+            <!-- 計算の向きの小さな図解 -->
+            <div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-[11px] font-black text-amber-950 flex items-center gap-2" title="計算の向き">
+              <table class="border-collapse text-[10px] font-num bg-white">
+                <tr>
+                  <td id="miniDiagramOp" class="border border-slate-400 w-4 h-4 text-center bg-slate-100">＋</td>
+                  <td class="border border-slate-400 w-5 h-4 text-center text-sky-700">上</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-400 w-4 h-4 text-center text-emerald-700">左</td>
+                  <td class="border border-slate-400 w-5 h-4 text-center text-rose-600">答</td>
+                </tr>
+              </table>
+              <span id="directionHintText" class="leading-tight">答え ＝ 左 ○ 上</span>
+            </div>
+          </div>
+
+          <!-- 計算の種類（記号＋ことば） -->
+          <div class="space-y-2">
+            <label class="block text-sm font-black text-slate-800">計算の種類</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-op="add" class="op-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-black text-base flex items-center justify-center gap-2 transition">
+                <span class="text-xl font-num">＋</span>
+                <span>たし算</span>
+              </button>
+              <button type="button" data-op="sub" class="op-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-black text-base flex items-center justify-center gap-2 transition">
+                <span class="text-xl font-num">−</span>
+                <span>ひき算</span>
+              </button>
+              <button type="button" data-op="mul" class="op-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-black text-base flex items-center justify-center gap-2 transition">
+                <span class="text-xl font-num">×</span>
+                <span>かけ算</span>
+              </button>
+              <button type="button" data-op="div" class="op-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-black text-base flex items-center justify-center gap-2 transition">
+                <span class="text-xl font-num">÷</span>
+                <span>わり算</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- マスの数（3×3〜15×15） -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-sm font-black text-slate-800">マスの数（3×3〜15×15）</label>
+              <span id="gridSizeLabel" class="text-base font-black text-sky-700 bg-sky-50 border border-sky-200 px-3 py-0.5 rounded-xl font-num">10 × 10 ます</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-size="5" class="size-quick-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-50 font-black text-sm sm:text-base transition">
+                5ます
+              </button>
+              <button type="button" data-size="10" class="size-quick-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-50 font-black text-sm sm:text-base transition">
+                10ます
+              </button>
+              <button type="button" data-size="15" class="size-quick-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-50 font-black text-sm sm:text-base transition">
+                15ます
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-1">
+              <button id="sizeMinusBtn" type="button" class="flex-1 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-100 active:scale-98 font-black text-lg text-slate-800 transition flex items-center justify-center gap-1">
+                <span>−</span>
+                <span class="text-xs font-bold">1へらす</span>
+              </button>
+              <button id="sizePlusBtn" type="button" class="flex-1 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-100 active:scale-98 font-black text-lg text-slate-800 transition flex items-center justify-center gap-1">
+                <span>＋</span>
+                <span class="text-xs font-bold">1ふやす</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- はしの数字の決め方 -->
+          <div class="space-y-3 pt-1 border-t border-slate-100">
+            <label class="block text-sm font-black text-slate-800">はしの数字の決め方</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-nummode="auto" class="nummode-btn py-3 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-black text-sm sm:text-base transition">
+                おまかせ
+              </button>
+              <button type="button" data-nummode="manual" class="nummode-btn py-3 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 font-black text-sm sm:text-base transition">
+                自分で決める
+              </button>
+            </div>
+
+            <!-- 「おまかせ」時の操作エリア -->
+            <div id="autoNumberBox" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="space-y-1.5">
+                <span class="text-xs font-black text-slate-700 block">数字の大きさ</span>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-range="easy" class="range-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white font-black text-xs sm:text-sm transition">
+                    かんたん<br><span class="text-[11px] font-bold text-slate-500">1〜9</span>
+                  </button>
+                  <button type="button" data-range="normal" class="range-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white font-black text-xs sm:text-sm transition">
+                    ふつう<br><span class="text-[11px] font-bold text-slate-500">1〜20</span>
+                  </button>
+                  <button type="button" data-range="hard" class="range-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white font-black text-xs sm:text-sm transition">
+                    むずかしい<br><span class="text-[11px] font-bold text-slate-500">1〜50</span>
+                  </button>
+                </div>
+                <p id="divAutoNote" class="hidden text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5">
+                  ※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。
+                </p>
+              </div>
+
+              <button id="rerollBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-98 text-white font-black text-sm sm:text-base shadow-xs transition flex items-center justify-center gap-2">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                <span>別の数字にする</span>
+              </button>
+
+              <!-- かぶり自動許可時の一言メッセージ -->
+              <p id="dupAutoNotice" class="hidden text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                ※数字の種類よりマス数が多いため、同じ数字をかぶらせて作りました。
+              </p>
+            </div>
+
+            <!-- 「自分で決める」時の入力エリア -->
+            <div id="manualNumberBox" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div>
+                <label for="manualTopInput" class="block text-xs font-black text-slate-700 mb-1">
+                  上のはしの数字（スペースで区切って <span id="manualTopNeedCount" class="text-sky-700">10</span> 個）
+                </label>
+                <input id="manualTopInput" type="text" placeholder="例：3 7 1 9 4 8 2 6 5 10" class="w-full p-3 text-base font-num font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-sky-500 focus:outline-none">
+                <p id="manualTopMsg" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
+              </div>
+
+              <div>
+                <label for="manualLeftInput" class="block text-xs font-black text-slate-700 mb-1">
+                  左のはしの数字（スペースで区切って <span id="manualLeftNeedCount" class="text-sky-700">10</span> 個）
+                </label>
+                <input id="manualLeftInput" type="text" placeholder="例：2 5 8 1 4 9 3 7 6 10" class="w-full p-3 text-base font-num font-bold bg-white border-2 border-slate-300 rounded-xl focus:border-sky-500 focus:outline-none">
+                <p id="manualLeftMsg" class="hidden text-xs font-bold text-rose-600 mt-1"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- くわしく設定（折りたたみ式） -->
+        <section class="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-2xs">
+          <button id="toggleAdvancedBtn" type="button" class="w-full px-5 py-4 bg-white hover:bg-slate-50 flex items-center justify-between text-sm sm:text-base font-black text-slate-800 transition">
+            <span class="flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-600"></i>
+              <span>くわしく設定（見出し・ルール・かぶり）</span>
+            </span>
+            <i data-lucide="chevron-down" id="advancedChevron" class="w-5 h-5 text-slate-500 transition-transform duration-200"></i>
+          </button>
+
+          <div id="advancedPanel" class="hidden p-5 border-t border-slate-100 space-y-4 text-sm">
+            <!-- 同じ数字をかぶせない -->
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input id="noDuplicateCheck" type="checkbox" checked class="w-5 h-5 mt-0.5 accent-sky-600 rounded">
+              <div>
+                <span class="font-black text-slate-800 block">同じ数字をかぶせない（おまかせ時）</span>
+                <span class="text-xs text-slate-500 font-bold">上の列・左の列それぞれの中で同じ数字が出ないようにします</span>
+              </div>
+            </label>
+
+            <!-- ひき算のルール -->
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input id="noNegativeSubCheck" type="checkbox" checked class="w-5 h-5 mt-0.5 accent-sky-600 rounded">
+              <div>
+                <span class="font-black text-slate-800 block">ひき算で答えがマイナスにならないようにする</span>
+                <span class="text-xs text-slate-500 font-bold">左の数を上の数より大きく作ります（手入力時は赤くお知らせ）</span>
+              </div>
+            </label>
+
+            <!-- 印刷用ヘッダー設定 -->
+            <div class="pt-3 border-t border-slate-100 space-y-3">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input id="showHeaderCheck" type="checkbox" checked class="w-5 h-5 accent-sky-600 rounded">
+                <span class="font-black text-slate-800">プリント上部にタイトル・名前・日付・タイム欄をつける</span>
+              </label>
+
+              <div id="headerTitleInputWrap" class="pl-8 space-y-1">
+                <label for="printTitleInput" class="block text-xs font-black text-slate-600">プリントのタイトル（書き換えできます）</label>
+                <input id="printTitleInput" type="text" value="ます計算" placeholder="ます計算" class="w-full p-2.5 text-sm font-bold bg-slate-50 border-2 border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 focus:outline-none">
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 右カラム：プリント確認 ＆ 印刷・保存 (7カラム) -->
+      <div class="lg:col-span-7 space-y-4">
+        <section class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-2xs space-y-4">
+
+          <!-- プレビュー上部バー -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-sky-600 text-white text-xs flex items-center justify-center font-num">3</span>
+                <span>プリントの確認</span>
+              </h2>
+              <span id="paperOrientationBadge" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">
+                A4たて印刷
+              </span>
+            </div>
+
+            <!-- 答えを見る切替ボタン -->
+            <button id="toggleAnswerBtn" type="button" class="py-2.5 px-4 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-black text-sm transition flex items-center gap-1.5 shadow-2xs">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+              <span id="toggleAnswerLabel">答えを見る</span>
+            </button>
+          </div>
+
+          <!-- 検証アラートバー（割り切れないマス・マイナスになるマスがある場合） -->
+          <div id="validationAlertBar" class="hidden p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-300 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-rose-800 font-black text-sm">
+              <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0"></i>
+              <span id="validationAlertText">わり切れないマスがあります</span>
+            </div>
+            <button id="fixDivisionBtn" type="button" class="hidden py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-98 text-white font-black text-xs sm:text-sm shadow-xs transition">
+              わり切れるように直す
+            </button>
+          </div>
+
+          <!-- プリント用紙プレビュー枠 -->
+          <div class="bg-slate-100/80 border border-slate-200 rounded-2xl p-3 sm:p-5 overflow-x-auto">
+            <div id="previewPaperBox" class="bg-white border border-slate-300 shadow-xs rounded-xl p-4 sm:p-6 mx-auto max-w-full">
+              <!-- ヘッダープレビュー -->
+              <div id="previewHeaderArea" class="mb-4 space-y-2.5">
+                <div class="flex flex-wrap items-end justify-between gap-2 border-b-2 border-slate-800 pb-2">
+                  <h3 id="previewTitleDisplay" class="text-xl sm:text-2xl font-black text-slate-900 tracking-wide">ます計算</h3>
+                  <div class="text-xs sm:text-sm font-bold text-slate-800 flex flex-wrap items-center gap-3">
+                    <span>（　　）月（　　）日</span>
+                    <span>タイム（　　分　　秒）</span>
+                  </div>
+                </div>
+                <div class="flex justify-end text-xs sm:text-sm font-bold text-slate-800">
+                  <span>（　）年（　）組　名前（　　　　　　　　　　）</span>
+                </div>
+              </div>
+
+              <!-- グリッド描画先 -->
+              <div id="previewGridContainer" class="w-full overflow-x-auto"></div>
+            </div>
+          </div>
+
+          <!-- 出力アクションボタン群 -->
+          <div class="pt-2 space-y-3">
+            <!-- メイン：印刷する（PDF保存） -->
+            <button id="printBtn" type="button" class="w-full py-4 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-base sm:text-lg rounded-2xl shadow-md transition flex items-center justify-center gap-2.5">
+              <i data-lucide="printer" class="w-6 h-6"></i>
+              <span>印刷する（1枚目：問題 ／ 2枚目：答え）</span>
+            </button>
+
+            <!-- サブ：Word・Excel 書き出し -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="downloadDocxBtn" type="button" class="py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:scale-98 text-white font-black text-sm rounded-2xl shadow-2xs transition flex items-center justify-center gap-2">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>Word（.docx）で保存</span>
+              </button>
+              <button id="downloadXlsxBtn" type="button" class="py-3.5 px-4 bg-teal-600 hover:bg-teal-700 active:scale-98 text-white font-black text-sm rounded-2xl shadow-2xs transition flex items-center justify-center gap-2">
+                <i data-lucide="table" class="w-4 h-4"></i>
+                <span>Excel（.xlsx）で保存</span>
+              </button>
+            </div>
+
+            <!-- タイマーおすすめ表示（印刷ボタンの近く） -->
+            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex items-start gap-2.5 text-xs sm:text-sm">
+              <span class="text-lg leading-none mt-0.5">⏱️</span>
+              <p class="font-bold text-slate-700 leading-relaxed">
+                教室で時間を計って取り組むときは、センセイボックスの「<a href="https://sensei-otasuke.github.io/teacher-tools/timer/" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline hover:text-sky-900 font-black">大型タイマー</a>」がおすすめです。カウントアップもできます。
+              </p>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </div>
+
+    <!-- 使い方セクション（3ステップ） -->
+    <section id="howToUseSection" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-2xs space-y-4">
+      <h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+        <span class="text-xl">📖</span>
+        <span>使い方（3ステップ）</span>
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+          <span class="w-8 h-8 rounded-full bg-sky-600 text-white font-num font-black text-base flex items-center justify-center shrink-0">1</span>
+          <div>
+            <h3 class="font-black text-slate-900 text-sm sm:text-base">プリセットか計算の種類を選ぶ</h3>
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-1">上の学年ボタンを押すか、たし算・ひき算・かけ算・わり算とマスの数を選びます。</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+          <span class="w-8 h-8 rounded-full bg-sky-600 text-white font-num font-black text-base flex items-center justify-center shrink-0">2</span>
+          <div>
+            <h3 class="font-black text-slate-900 text-sm sm:text-base">はしの数字を決める</h3>
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-1">「おまかせ」なら自動で問題ができます。「別の数字にする」で何度でも作り直せます。</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">
+          <span class="w-8 h-8 rounded-full bg-sky-600 text-white font-num font-black text-base flex items-center justify-center shrink-0">3</span>
+          <div>
+            <h3 class="font-black text-slate-900 text-sm sm:text-base">印刷する</h3>
+            <p class="text-xs sm:text-sm text-slate-600 font-bold mt-1">「印刷する」を押すと、1ページ目に問題、2ページ目に答えがA4サイズで出てきます。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- タイマーのおすすめ表示（使い方セクション内） -->
+      <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 flex items-start gap-3 text-xs sm:text-sm">
+        <span class="text-xl leading-none mt-0.5">⏱️</span>
+        <p class="font-bold text-slate-800 leading-relaxed">
+          教室で時間を計って取り組むときは、センセイボックスの「<a href="https://sensei-otasuke.github.io/teacher-tools/timer/" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline hover:text-sky-900 font-black">大型タイマー</a>」がおすすめです。カウントアップもできます。
+        </p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 印刷専用コンテナ（1ページ目＝問題、2ページ目＝答え） -->
+  <div id="printOnlySheets"></div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-bold px-5 py-3 rounded-2xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">完了しました</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 状態管理 ＆ ブラウザ保存（localStorage）
+    // ==========================================
+    const STORAGE_KEY = 'senseibox_calcgrid_settings_v1';
+
+    const OP_SYMBOLS = { add: '＋', sub: '−', mul: '×', div: '÷' };
+    const OP_NAMES = { add: 'たし算', sub: 'ひき算', mul: 'かけ算', div: 'わり算' };
+    const RANGE_MAX = { easy: 9, normal: 20, hard: 50 };
+
+    const defaultState = {
+      preset: 'g1_add',
+      op: 'add',
+      size: 10,
+      numMode: 'auto',      // 'auto' | 'manual'
+      range: 'easy',        // 'easy' | 'normal' | 'hard'
+      noDuplicate: true,
+      noNegativeSub: true,
+      divKuku: false,       // 3年わり算プリセット専用：九九の範囲（最大81÷9）で作る
+      showHeader: true,
+      printTitle: 'ます計算',
+      topNums: [],
+      leftNums: [],
+      manualTopRaw: '',
+      manualLeftRaw: ''
+    };
+
+    let state = { ...defaultState };
+    let showAnswersOnScreen = false;
+    let autoDupForced = false;
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...defaultState, ...parsed };
+          // 安全範囲の補正
+          state.size = Math.min(15, Math.max(3, parseInt(state.size, 10) || 10));
+          if (!['add', 'sub', 'mul', 'div'].includes(state.op)) state.op = 'add';
+          if (!['auto', 'manual'].includes(state.numMode)) state.numMode = 'auto';
+          if (!['easy', 'normal', 'hard'].includes(state.range)) state.range = 'easy';
+        }
+      } catch (e) {
+        state = { ...defaultState };
+      }
+    }
+
+    function saveSettings() {
+      try {
+        // 個人情報（児童名など）は一切含めない設定値のみ保存
+        const toSave = {
+          preset: state.preset,
+          op: state.op,
+          size: state.size,
+          numMode: state.numMode,
+          range: state.range,
+          noDuplicate: state.noDuplicate,
+          noNegativeSub: state.noNegativeSub,
+          divKuku: state.divKuku,
+          showHeader: state.showHeader,
+          printTitle: state.printTitle,
+          topNums: state.topNums,
+          leftNums: state.leftNums,
+          manualTopRaw: state.manualTopRaw,
+          manualLeftRaw: state.manualLeftRaw
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 2. 数学ヘルパー（乱数・最小公倍数・おまかせ問題生成）
+    // ==========================================
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function gcd(a, b) {
+      let x = Math.abs(a);
+      let y = Math.abs(b);
+      while (y !== 0) {
+        const t = y;
+        y = x % y;
+        x = t;
+      }
+      return x || 1;
+    }
+
+    function lcm(a, b) {
+      if (!a || !b) return 1;
+      return Math.abs(a * b) / gcd(a, b);
+    }
+
+    function arrayLcm(arr) {
+      return arr.reduce((acc, v) => lcm(acc, v), 1);
+    }
+
+    /**
+     * 指定個数だけ [min, max] の整数配列を作る（かぶり防止オプション付き）
+     */
+    function pickNumbers(count, min, max, noDuplicate) {
+      const pool = [];
+      for (let v = min; v <= max; v++) pool.push(v);
+
+      let dupUsed = false;
+      if (noDuplicate && pool.length >= count) {
+        // Fisher-Yates シャッフルで重複なし抽出
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return { nums: pool.slice(0, count), dupUsed: false };
+      } else {
+        if (noDuplicate && pool.length < count) dupUsed = true;
+        const nums = [];
+        for (let i = 0; i < count; i++) {
+          nums.push(randInt(min, max));
+        }
+        return { nums, dupUsed };
+      }
+    }
+
+    /**
+     * 3年わり算プリセット専用：九九の範囲に収まる「わる数」と「わられる数」の組み合わせ。
+     * どの組み合わせでも、全マスが「わられる数 ÷ わる数 ＝ 9以下の答え」になり、わられる数は最大54（81÷9の範囲内）。
+     */
+    const KUKU_FAMILIES = [
+      { tops: [2, 3, 6], lefts: [6, 12, 18] },
+      { tops: [2, 4], lefts: [4, 8, 12, 16] },
+      { tops: [3, 6], lefts: [6, 12, 18, 24] },
+      { tops: [4, 8], lefts: [8, 16, 24, 32] },
+      { tops: [3, 9], lefts: [9, 18, 27] },
+      { tops: [6, 9], lefts: [18, 36, 54] },
+      { tops: [4, 6], lefts: [12, 24, 36] },
+      { tops: [2, 4, 8], lefts: [8, 16] },
+      { tops: [3, 4, 6], lefts: [12, 24] },
+      { tops: [6, 8], lefts: [24, 48] }
+    ];
+
+    function fillByCycling(values, count) {
+      const shuffled = [...values];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const out = [];
+      for (let i = 0; i < count; i++) out.push(shuffled[i % shuffled.length]);
+      return out;
+    }
+
+    function generateKukuDivision() {
+      const n = state.size;
+      const fam = KUKU_FAMILIES[randInt(0, KUKU_FAMILIES.length - 1)];
+      state.topNums = fillByCycling(fam.tops, n);
+      state.leftNums = fillByCycling(fam.lefts, n);
+      // このモードでは同じ数字の繰り返しが前提なので、かぶり通知は出さない
+      autoDupForced = false;
+    }
+
+    /**
+     * おまかせモードで上のはし・左のはしの数字を生成する
+     */
+    function generateAutoNumbers() {
+      const n = state.size;
+      const maxVal = RANGE_MAX[state.range] || 9;
+      autoDupForced = false;
+
+      if (state.op === 'div' && state.divKuku) {
+        generateKukuDivision();
+        return;
+      }
+
+      if (state.op === 'div') {
+        // わり算：先にわる数（上の数）を1〜9で決める。最小公倍数 L が小さい組み合わせを優先する
+        // （L が大きいと「わられる数」が大きくなりすぎて低学年に合わないため、36以下を目標にする）
+        let topNums = [];
+        let L = 1;
+        let dupT = false;
+        let bestNums = null;
+        let bestL = Infinity;
+        let bestDup = false;
+
+        for (let attempt = 0; attempt < 300; attempt++) {
+          const picked = pickNumbers(n, 1, 9, state.noDuplicate);
+          const candidateL = arrayLcm(picked.nums);
+          if (candidateL < bestL) {
+            bestL = candidateL;
+            bestNums = picked.nums;
+            bestDup = picked.dupUsed;
+          }
+          if (candidateL <= 36) break;
+        }
+        if (bestNums) {
+          topNums = bestNums;
+          L = bestL;
+          dupT = bestDup;
+        }
+        // 万一300回で収まらない場合は1〜6の約数グループから安全に生成
+        if (topNums.length === 0) {
+          const safeDivisors = [1, 2, 3, 4, 6];
+          topNums = Array.from({ length: n }, (_, i) => safeDivisors[i % safeDivisors.length]);
+          L = arrayLcm(topNums);
+          dupT = state.noDuplicate && n > safeDivisors.length;
+        }
+
+        // かんたんでは「わられる数」を81までに収める（最大でも81÷9の大きさ）
+        if (state.range === 'easy' && L > 81) {
+          const safeDivisors = [1, 2, 3, 4, 6];
+          topNums = Array.from({ length: n }, (_, i) => safeDivisors[i % safeDivisors.length]);
+          L = arrayLcm(topNums);
+          dupT = state.noDuplicate && n > safeDivisors.length;
+        }
+        const qCap = state.range === 'easy' ? Math.max(1, Math.min(5, Math.floor(81 / L))) : 5;
+
+        // 左の「わられる数」は L × q（q は 1〜qCap）で作る
+        const qPicked = pickNumbers(n, 1, qCap, state.noDuplicate);
+        const leftNums = qPicked.nums.map(q => L * q);
+
+        autoDupForced = dupT || qPicked.dupUsed;
+        state.topNums = topNums;
+        state.leftNums = leftNums;
+        return;
+      }
+
+      if (state.op === 'sub' && state.noNegativeSub) {
+        // ひき算（マイナスなし）：上の数を決めてから、左の数を上の最大値以上になるよう生成
+        const topPicked = pickNumbers(n, 1, Math.max(2, maxVal - 1), state.noDuplicate);
+        const maxTop = Math.max(...topPicked.nums);
+        const leftMin = maxTop;
+        const leftMax = Math.max(maxVal, leftMin + n);
+        const leftPicked = pickNumbers(n, leftMin, leftMax, state.noDuplicate);
+
+        autoDupForced = topPicked.dupUsed || leftPicked.dupUsed;
+        state.topNums = topPicked.nums;
+        state.leftNums = leftPicked.nums;
+        return;
+      }
+
+      // たし算・かけ算・（マイナス許可のひき算）
+      const topPicked = pickNumbers(n, 1, maxVal, state.noDuplicate);
+      const leftPicked = pickNumbers(n, 1, maxVal, state.noDuplicate);
+      autoDupForced = topPicked.dupUsed || leftPicked.dupUsed;
+      state.topNums = topPicked.nums;
+      state.leftNums = leftPicked.nums;
+    }
+
+    // ==========================================
+    // 3. 手入力パース・セル計算・検証ロジック
+    // ==========================================
+    function parseManualNumberString(raw, expectedCount) {
+      // 全角数字・全角スペースも半角にそろえて優しく受け入れる
+      const normalized = (raw || '')
+        .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/[　,、]+/g, ' ')
+        .trim();
+
+      if (!normalized) {
+        return { valid: false, nums: [], message: `数字を入れてください（${expectedCount}個）` };
+      }
+
+      const tokens = normalized.split(/\s+/);
+      const nums = [];
+      for (const tk of tokens) {
+        if (!/^\d+$/.test(tk)) {
+          return { valid: false, nums: [], message: `数字以外（「${tk}」）が入っています。数字を入れてください` };
+        }
+        const val = parseInt(tk, 10);
+        if (val <= 0) {
+          return { valid: false, nums: [], message: `1以上の数字を入れてください` };
+        }
+        nums.push(val);
+      }
+
+      if (nums.length !== expectedCount) {
+        return {
+          valid: false,
+          nums,
+          message: `いま ${nums.length} 個入っています。${expectedCount} 個にしてください`
+        };
+      }
+
+      return { valid: true, nums, message: '' };
+    }
+
+    /**
+     * 1マス分の計算と妥当性チェック
+     */
+    function evaluateCell(leftVal, topVal) {
+      if (leftVal == null || topVal == null) {
+        return { answerText: '', isInvalid: false };
+      }
+      switch (state.op) {
+        case 'add':
+          return { answerText: String(leftVal + topVal), isInvalid: false };
+        case 'sub': {
+          const diff = leftVal - topVal;
+          const isNeg = state.noNegativeSub && diff < 0;
+          return { answerText: String(diff), isInvalid: isNeg };
+        }
+        case 'mul':
+          return { answerText: String(leftVal * topVal), isInvalid: false };
+        case 'div': {
+          if (topVal === 0 || leftVal % topVal !== 0) {
+            const q = Math.floor(leftVal / topVal);
+            const r = leftVal % topVal;
+            return { answerText: `${q}…${r}`, isInvalid: true };
+          }
+          return { answerText: String(leftVal / topVal), isInvalid: false };
+        }
+        default:
+          return { answerText: '', isInvalid: false };
+      }
+    }
+
+    /**
+     * わり算手入力時：各行のわられる数を、上のわる数全体の最小公倍数 L の倍数のうち最も近い数に直す
+     */
+    function fixDivisionNumbersToDivisible() {
+      const n = state.size;
+      const topRes = parseManualNumberString(state.manualTopRaw, n);
+      const leftRes = parseManualNumberString(state.manualLeftRaw, n);
+
+      if (!topRes.valid || topRes.nums.length === 0) {
+        showToast('先に上の「わる数」に正しい数字を入れてください');
+        return;
+      }
+
+      const L = arrayLcm(topRes.nums);
+      const sourceLeft = leftRes.nums.length > 0 ? leftRes.nums : Array.from({ length: n }, (_, i) => L * (i + 1));
+
+      const fixedLeft = [];
+      for (let i = 0; i < n; i++) {
+        const orig = sourceLeft[i] || L;
+        // L の倍数のうち orig に最も近い正の整数を求める
+        const k = Math.max(1, Math.round(orig / L));
+        fixedLeft.push(L * k);
+      }
+
+      state.leftNums = fixedLeft;
+      state.manualLeftRaw = fixedLeft.join(' ');
+      document.getElementById('manualLeftInput').value = state.manualLeftRaw;
+      saveSettings();
+      renderAll();
+      showToast('すべてのマスがわり切れる数字に直しました！');
+    }
+
+// ==========================================
+// 4. 画面UIの更新・グリッド描画・印刷シート構築
+// ==========================================
+function syncUiControls() {
+// プリセットボタンの強調
+document.querySelectorAll('.preset-btn').forEach(btn => {
+const active = btn.dataset.preset === state.preset;
+btn.className = active
+? 'preset-btn py-3.5 px-3 rounded-2xl border-2 border-sky-600 bg-sky-600 text-white font-black text-sm sm:text-base transition text-center shadow-xs'
+: 'preset-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 text-slate-800 font-black text-sm sm:text-base transition text-center shadow-2xs';
+});
+
+// 計算の種類ボタン
+document.querySelectorAll('.op-btn').forEach(btn => {
+const active = btn.dataset.op === state.op;
+btn.className = active
+? 'op-btn py-3.5 px-3 rounded-2xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-black text-base flex items-center justify-center gap-2 transition shadow-2xs'
+: 'op-btn py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-black text-base flex items-center justify-center gap-2 transition';
+});
+
+// 計算の向き図解
+const sym = OP_SYMBOLS[state.op];
+document.getElementById('miniDiagramOp').textContent = sym;
+document.getElementById('directionHintText').textContent = state.op === 'div'
+? '答え ＝ 左(わられる) ÷ 上(わる)'
+: `答え ＝ 左 ${sym} 上`;
+
+// マスの数表示
+document.getElementById('gridSizeLabel').textContent = `${state.size} × ${state.size} ます`;
+document.querySelectorAll('.size-quick-btn').forEach(btn => {
+const active = parseInt(btn.dataset.size, 10) === state.size;
+btn.className = active
+? 'size-quick-btn py-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-black text-sm sm:text-base transition'
+: 'size-quick-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-black text-sm sm:text-base transition';
+});
+document.getElementById('sizeMinusBtn').disabled = state.size <= 3;
+document.getElementById('sizePlusBtn').disabled = state.size >= 15;
+
+// 数字の決め方
+document.querySelectorAll('.nummode-btn').forEach(btn => {
+const active = btn.dataset.nummode === state.numMode;
+btn.className = active
+? 'nummode-btn py-3 px-3 rounded-2xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-black text-sm sm:text-base transition'
+: 'nummode-btn py-3 px-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-black text-sm sm:text-base transition';
+});
+
+document.getElementById('autoNumberBox').classList.toggle('hidden', state.numMode!== 'auto');
+document.getElementById('manualNumberBox').classList.toggle('hidden', state.numMode!== 'manual');
+
+// 数字の大きさボタン
+document.querySelectorAll('.range-btn').forEach(btn => {
+const active = btn.dataset.range === state.range;
+btn.className = active
+? 'range-btn py-2.5 px-2 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-black text-xs sm:text-sm transition'
+: 'range-btn py-2.5 px-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-black text-xs sm:text-sm transition';
+});
+
+document.getElementById('divAutoNote').classList.toggle('hidden', state.op!== 'div');
+document.getElementById('divAutoNote').textContent = (state.op === 'div' && state.divKuku)
+  ? '※3年わり算では、九九の範囲（最大81÷9）で答えられる数を作ります。同じ数字がくり返し出ます。'
+  : (state.range === 'easy'
+      ? '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。かんたんでは「わられる数」は81までです。'
+      : '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。');
+document.getElementById('dupAutoNotice').classList.toggle('hidden',!(state.numMode === 'auto' && autoDupForced));
+
+// 手入力欄の必要個数表示
+document.getElementById('manualTopNeedCount').textContent = state.size;
+document.getElementById('manualLeftNeedCount').textContent = state.size;
+
+// くわしく設定のチェック状態
+document.getElementById('noDuplicateCheck').checked = state.noDuplicate;
+document.getElementById('noNegativeSubCheck').checked = state.noNegativeSub;
+document.getElementById('showHeaderCheck').checked = state.showHeader;
+document.getElementById('printTitleInput').value = state.printTitle;
+document.getElementById('headerTitleInputWrap').classList.toggle('hidden',!state.showHeader);
+
+// ヘッダープレビュー
+document.getElementById('previewHeaderArea').classList.toggle('hidden',!state.showHeader);
+document.getElementById('previewTitleDisplay').textContent = state.printTitle.trim() || 'ます計算';
+
+// 用紙向き：正方形のグリッドは縦向きA4の方が1マスを大きく取れるため、常に縦向き
+document.getElementById('paperOrientationBadge').textContent = 'A4たて印刷';
+document.getElementById('dynamicPrintPageStyle').textContent = '@page { size: A4 portrait; margin: 12mm;}';
+
+// 答え表示ボタン
+const ansBtn = document.getElementById('toggleAnswerBtn');
+const ansLabel = document.getElementById('toggleAnswerLabel');
+if (showAnswersOnScreen) {
+ansBtn.className = 'py-2.5 px-4 rounded-xl border-2 border-rose-600 bg-rose-600 text-white font-black text-sm transition flex items-center gap-1.5 shadow-2xs';
+ansLabel.textContent = '問題にもどす';
+} else {
+ansBtn.className = 'py-2.5 px-4 rounded-xl border-2 border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-black text-sm transition flex items-center gap-1.5 shadow-2xs';
+ansLabel.textContent = '答えを見る';
+}
+}
+
+function renderAll() {
+const n = state.size;
+let activeTop = [];
+let activeLeft = [];
+const topMsgEl = document.getElementById('manualTopMsg');
+const leftMsgEl = document.getElementById('manualLeftMsg');
+
+if (state.numMode === 'manual') {
+const topParsed = parseManualNumberString(state.manualTopRaw, n);
+const leftParsed = parseManualNumberString(state.manualLeftRaw, n);
+
+if (!topParsed.valid) {
+topMsgEl.textContent = topParsed.message;
+topMsgEl.classList.remove('hidden');
+} else {
+topMsgEl.classList.add('hidden');
+}
+
+if (!leftParsed.valid) {
+leftMsgEl.textContent = leftParsed.message;
+leftMsgEl.classList.remove('hidden');
+} else {
+leftMsgEl.classList.add('hidden');
+}
+
+// 入力途中でも壊れないよう、入った分だけ表示し足りない分は空欄にする
+activeTop = Array.from({ length: n}, (_, i) => topParsed.nums[i]?? null);
+activeLeft = Array.from({ length: n}, (_, i) => leftParsed.nums[i]?? null);
+if (topParsed.valid) state.topNums = topParsed.nums;
+if (leftParsed.valid) state.leftNums = leftParsed.nums;
+} else {
+topMsgEl.classList.add('hidden');
+leftMsgEl.classList.add('hidden');
+if (state.topNums.length!== n || state.leftNums.length!== n) {
+generateAutoNumbers();
+}
+activeTop = state.topNums;
+activeLeft = state.leftNums;
+}
+
+syncUiControls();
+
+// グリッド構築と不正セル検出
+let hasInvalidDivision = false;
+let hasNegativeSub = false;
+
+const sym = OP_SYMBOLS[state.op];
+// マス数に応じた画面上のセルサイズ・文字サイズ
+const cellPx = n <= 5? 56: (n <= 10? 42: 32);
+const fontClass = n <= 5? 'text-xl': (n <= 10? 'text-base': 'text-xs');
+
+const table = document.createElement('table');
+table.className = `calc-table font-num ${fontClass}`;
+table.style.width = `${cellPx * (n + 1)}px`;
+
+const thead = document.createElement('thead');
+const headRow = document.createElement('tr');
+headRow.style.height = `${cellPx}px`;
+
+const cornerTh = document.createElement('th');
+cornerTh.className = 'corner-cell';
+cornerTh.style.width = `${cellPx}px`;
+cornerTh.textContent = sym;
+headRow.appendChild(cornerTh);
+
+for (let c = 0; c < n; c++) {
+const th = document.createElement('th');
+th.className = 'top-head';
+th.style.width = `${cellPx}px`;
+th.textContent = activeTop[c]!== null? activeTop[c]: '';
+headRow.appendChild(th);
+}
+thead.appendChild(headRow);
+table.appendChild(thead);
+
+const tbody = document.createElement('tbody');
+for (let r = 0; r < n; r++) {
+const tr = document.createElement('tr');
+tr.style.height = `${cellPx}px`;
+
+const leftTh = document.createElement('th');
+leftTh.className = 'left-head';
+leftTh.textContent = activeLeft[r]!== null? activeLeft[r]: '';
+tr.appendChild(leftTh);
+
+for (let c = 0; c < n; c++) {
+const td = document.createElement('td');
+td.className = 'ans-cell';
+const evalRes = evaluateCell(activeLeft[r], activeTop[c]);
+
+if (evalRes.isInvalid) {
+td.classList.add('invalid-cell');
+if (state.op === 'div') hasInvalidDivision = true;
+if (state.op === 'sub') hasNegativeSub = true;
+}
+
+if (showAnswersOnScreen) {
+td.classList.add('show-ans');
+td.textContent = evalRes.answerText;
+} else if (evalRes.isInvalid) {
+// 問題表示中でも「ここが条件に合わない」ことが一目で分かるよう赤マス表示
+td.textContent = '？';
+}
+tr.appendChild(td);
+}
+tbody.appendChild(tr);
+}
+table.appendChild(tbody);
+
+const container = document.getElementById('previewGridContainer');
+container.innerHTML = '';
+container.appendChild(table);
+
+// アラートバー表示制御
+const alertBar = document.getElementById('validationAlertBar');
+const alertText = document.getElementById('validationAlertText');
+const fixDivBtn = document.getElementById('fixDivisionBtn');
+
+if (hasInvalidDivision) {
+alertBar.classList.remove('hidden');
+alertText.textContent = 'わり切れないマスがあります（赤いマス）';
+fixDivBtn.classList.remove('hidden');
+} else if (hasNegativeSub) {
+alertBar.classList.remove('hidden');
+alertText.textContent = '答えがマイナスになるマスがあります（赤いマス）';
+fixDivBtn.classList.add('hidden');
+} else {
+alertBar.classList.add('hidden');
+fixDivBtn.classList.add('hidden');
+}
+
+// 印刷用2ページシートも最新状態に更新
+buildPrintSheets(activeTop, activeLeft);
+}
+
+/**
+* 印刷専用HTML（1ページ目＝問題、2ページ目＝答え）をA4実寸割付で生成する
+*/
+function buildPrintSheets(topNums, leftNums) {
+const n = state.size;
+const sym = OP_SYMBOLS[state.op];
+const titleText = state.printTitle.trim() || 'ます計算';
+
+// A4縦（余白12mm）の印刷可能領域いっぱいに割り付ける：幅186mm × 高さ273mm（見出しがある場合は高さから18mm差し引く）
+const availWidthMm = 186;
+const availHeightMm = state.showHeader? 255: 273;
+const cellMm = Math.floor(Math.min(availWidthMm / (n + 1), availHeightMm / (n + 1)) * 10) / 10;
+const fontPt = Math.max(8, Math.min(20, Math.floor(cellMm * 1.15)));
+
+const makeSheetHtml = (isAnswerPage) => {
+const labelBadge = isAnswerPage? '': '';
+const headerHtml = state.showHeader
+? `
+<div style="margin-bottom: 4mm;">
+<div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom: 1.5pt solid #000; padding-bottom: 1.5mm; margin-bottom: 2mm;">
+<div style="font-size: 16pt; font-weight: 900;">${escapeHtml(titleText)} <span style="color:#dc2626;">${labelBadge}</span></div>
+<div style="font-size: 10.5pt; font-weight: 700;">（　　）月（　　）日　　タイム（　　分　　秒）</div>
+</div>
+<div style="text-align:right; font-size: 10.5pt; font-weight: 700;">
+（　）年（　）組　名前（　　　　　　　　　　　）
+</div>
+</div>
+`
+: (isAnswerPage? `<div style="text-align:right; font-size: 12pt; font-weight: 900; color:#dc2626; margin-bottom: 2mm;"></div>`: '');
+
+let rowsHtml = `<tr style="height:${cellMm}mm;">`;
+rowsHtml += `<th style="width:${cellMm}mm; font-size:${fontPt}pt;">${sym}</th>`;
+for (let c = 0; c < n; c++) {
+rowsHtml += `<th style="width:${cellMm}mm; font-size:${fontPt}pt;">${topNums[c]?? ''}</th>`;
+}
+rowsHtml += `</tr>`;
+
+for (let r = 0; r < n; r++) {
+rowsHtml += `<tr style="height:${cellMm}mm;">`;
+rowsHtml += `<th style="width:${cellMm}mm; font-size:${fontPt}pt;">${leftNums[r]?? ''}</th>`;
+for (let c = 0; c < n; c++) {
+const ev = evaluateCell(leftNums[r], topNums[c]);
+const cellText = isAnswerPage? escapeHtml(ev.answerText): '';
+const cls = isAnswerPage? ' class="print-ans"': '';
+rowsHtml += `<td${cls} style="width:${cellMm}mm; font-size:${fontPt}pt;">${cellText}</td>`;
+}
+rowsHtml += `</tr>`;
+}
+
+return `
+<div class="print-sheet ${isAnswerPage? '': 'page-break-after'}">
+${headerHtml}
+<table class="print-table" style="width:${cellMm * (n + 1)}mm;">
+<tbody>${rowsHtml}</tbody>
+</table>
+</div>
+`;
+};
+
+document.getElementById('printOnlySheets').innerHTML = makeSheetHtml(false) + makeSheetHtml(true);
+}
+
+function escapeHtml(str) {
+return String(str?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[m]));
+}
+
+// ==========================================
+// 5. Word (.docx) ＆ Excel (.xlsx) 書き出し
+// ==========================================
+function getCurrentActiveArrays() {
+const n = state.size;
+if (state.numMode === 'manual') {
+const t = parseManualNumberString(state.manualTopRaw, n).nums;
+const l = parseManualNumberString(state.manualLeftRaw, n).nums;
+return {
+top: Array.from({ length: n}, (_, i) => t[i]?? null),
+left: Array.from({ length: n}, (_, i) => l[i]?? null)
+};
+}
+return { top: state.topNums, left: state.leftNums};
+}
+
+document.getElementById('downloadDocxBtn').onclick = async () => {
+if (!window.docx) {
+showToast('Word作成機能の読み込み中です。少し待ってからもう一度押してください');
+return;
+}
+const { Document, Packer, Paragraph, Table, TableRow, TableCell, WidthType, AlignmentType, TextRun, PageBreak, BorderStyle, VerticalAlign} = window.docx;
+const { top, left} = getCurrentActiveArrays();
+const n = state.size;
+const sym = OP_SYMBOLS[state.op];
+const titleText = state.printTitle.trim() || 'ます計算';
+const isLandscape = false; // 縦向きA4に統一（正方形グリッドは縦の方が大きくなる）
+
+const borderSpec = { style: BorderStyle.SINGLE, size: 12, color: '000000'};
+const cellBorders = { top: borderSpec, bottom: borderSpec, left: borderSpec, right: borderSpec};
+
+// ページ幅(dxa: 1mm ≒ 56.7dxa)から均等セル幅を計算
+const totalDxa = 10500; // A4縦・余白680dxa×2 の印刷可能幅いっぱい
+const cellDxa = Math.floor(totalDxa / (n + 1));
+const maxRowDxa = Math.floor((15478 - 1300) / (n + 1)); // 見出し分を差し引いた高さ上限
+const rowHeightDxa = Math.max(300, Math.min(cellDxa, maxRowDxa));
+const fontHalfPt = n <= 5? 32: (n <= 10? 24: 18);
+
+const createGridTable = (isAnswer) => {
+const rows = [];
+
+// 1行目（演算記号 ＋ 上のはし）
+const headerCells = [
+new TableCell({
+width: { size: cellDxa, type: WidthType.DXA},
+borders: cellBorders,
+verticalAlign: VerticalAlign.CENTER,
+shading: { fill: 'F1F5F9'},
+children: [new Paragraph({
+alignment: AlignmentType.CENTER,
+children: [new TextRun({ text: sym, bold: true, size: fontHalfPt, font: 'Yu Gothic'})]
+})]
+})
+];
+
+for (let c = 0; c < n; c++) {
+headerCells.push(new TableCell({
+width: { size: cellDxa, type: WidthType.DXA},
+borders: cellBorders,
+verticalAlign: VerticalAlign.CENTER,
+shading: { fill: 'F1F5F9'},
+children: [new Paragraph({
+alignment: AlignmentType.CENTER,
+children: [new TextRun({ text: top[c]!== null? String(top[c]): '', bold: true, size: fontHalfPt, font: 'Yu Gothic'})]
+})]
+}));
+}
+rows.push(new TableRow({ height: { value: rowHeightDxa, rule: 'atLeast'}, children: headerCells}));
+
+// 2行目以降
+for (let r = 0; r < n; r++) {
+const rowCells = [
+new TableCell({
+width: { size: cellDxa, type: WidthType.DXA},
+borders: cellBorders,
+verticalAlign: VerticalAlign.CENTER,
+shading: { fill: 'F1F5F9'},
+children: [new Paragraph({
+alignment: AlignmentType.CENTER,
+children: [new TextRun({ text: left[r]!== null? String(left[r]): '', bold: true, size: fontHalfPt, font: 'Yu Gothic'})]
+})]
+})
+];
+
+for (let c = 0; c < n; c++) {
+const ev = evaluateCell(left[r], top[c]);
+const txt = isAnswer? ev.answerText: '';
+rowCells.push(new TableCell({
+width: { size: cellDxa, type: WidthType.DXA},
+borders: cellBorders,
+verticalAlign: VerticalAlign.CENTER,
+children: [new Paragraph({
+alignment: AlignmentType.CENTER,
+children: [new TextRun({
+text: txt,
+bold: true,
+color: isAnswer? 'DC2626': '000000',
+size: fontHalfPt,
+font: 'Yu Gothic'
+})]
+})]
+}));
+}
+rows.push(new TableRow({ height: { value: rowHeightDxa, rule: 'atLeast'}, children: rowCells}));
+}
+
+return new Table({
+alignment: AlignmentType.CENTER,
+rows
+});
+};
+
+const makeHeaderParagraphs = (isAnswer) => {
+if (!state.showHeader) {
+return isAnswer
+? [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: '', bold: true, color: 'DC2626', size: 24, font: 'Yu Gothic'})]})]
+: [];
+}
+return [
+new Paragraph({
+spacing: { after: 80},
+children: [
+new TextRun({ text: `${titleText} `, bold: true, size: 32, font: 'Yu Gothic'}),
+...(isAnswer? [new TextRun({ text: ' ', bold: true, color: 'DC2626', size: 28, font: 'Yu Gothic'})]: []),
+new TextRun({ text: ' （ ）月（ ）日 タイム（ 分 秒）', size: 21, font: 'Yu Gothic'})
+]
+}),
+new Paragraph({
+alignment: AlignmentType.RIGHT,
+spacing: { after: 140},
+children: [
+new TextRun({ text: '（ ）年（ ）組 名前（ ）', size: 21, font: 'Yu Gothic'})
+]
+})
+];
+};
+
+const docChildren = [
+...makeHeaderParagraphs(false),
+createGridTable(false),
+new Paragraph({ children: [new PageBreak()]}),
+...makeHeaderParagraphs(true),
+createGridTable(true)
+];
+
+const doc = new Document({
+sections: [{
+properties: {
+page: {
+size: isLandscape
+? { width: 16838, height: 11906, orientation: 'landscape'}
+: { width: 11906, height: 16838, orientation: 'portrait'},
+margin: { top: 680, right: 680, bottom: 680, left: 680}
+}
+},
+children: docChildren
+}]
+});
+
+const blob = await Packer.toBlob(doc);
+triggerDownload(blob, `${titleText}_${n}ます_${OP_NAMES[state.op]}.docx`);
+showToast('問題と答えを分けたWordファイルを保存しました！');
+};
+
+document.getElementById('downloadXlsxBtn').onclick = () => {
+if (!window.XLSX) {
+showToast('Excel作成機能の読み込み中です。少し待ってからもう一度押してください');
+return;
+}
+const { top, left} = getCurrentActiveArrays();
+const n = state.size;
+const sym = OP_SYMBOLS[state.op];
+const titleText = state.printTitle.trim() || 'ます計算';
+
+const buildSheetAoA = (isAnswer) => {
+const aoa = [];
+if (state.showHeader) {
+aoa.push([`${titleText}${isAnswer? '': ''}`, '', '（　）月（　）日', 'タイム（　分　秒）']);
+aoa.push(['（　）年（　）組', '名前（　　　　　　　）']);
+aoa.push([]);
+}
+aoa.push([sym,...top.map(v => v?? '')]);
+for (let r = 0; r < n; r++) {
+const row = [left[r]?? ''];
+for (let c = 0; c < n; c++) {
+if (!isAnswer) {
+row.push('');
+} else {
+const ev = evaluateCell(left[r], top[c]);
+const numVal = Number(ev.answerText);
+row.push(!Number.isNaN(numVal) && ev.answerText!== ''? numVal: ev.answerText);
+}
+}
+aoa.push(row);
+}
+return aoa;
+};
+
+const wb = XLSX.utils.book_new();
+const wsProblem = XLSX.utils.aoa_to_sheet(buildSheetAoA(false));
+const wsAnswer = XLSX.utils.aoa_to_sheet(buildSheetAoA(true));
+
+// マスの大きさ（A4縦の幅186mmに合わせた1マスの目標mm）から列幅・行高を決める
+const targetMm = Math.min(18, 186 / (n + 1));
+const colW = Math.max(4, Math.round((targetMm / 1.9) * 10) / 10);
+const rowHpt = Math.round(targetMm * 2.83);
+const colWidths = Array.from({ length: n + 1}, () => ({ wch: colW}));
+const headerRowCount = state.showHeader? 3: 0;
+const rowHeights = Array.from({ length: headerRowCount + n + 1}, (_, i) => i < headerRowCount? { hpt: 15}: { hpt: rowHpt});
+for (const ws of [wsProblem, wsAnswer]) {
+ws['!cols'] = colWidths;
+ws['!rows'] = rowHeights;
+ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToPage: true};
+ws['!sheetProperties'] = { pageSetUpPr: { fitToPage: true}};
+ws['!pageMargins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2};
+}
+
+XLSX.utils.book_append_sheet(wb, wsProblem, '問題');
+XLSX.utils.book_append_sheet(wb, wsAnswer, '答え');
+
+XLSX.writeFile(wb, `${titleText}_${n}ます_${OP_NAMES[state.op]}.xlsx`);
+showToast('「問題」「答え」の2シートに分けたExcelを保存しました！');
+};
+
+function triggerDownload(blob, filename) {
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = filename;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+}
+
+function showToast(msg) {
+const toast = document.getElementById('toast');
+document.getElementById('toastText').textContent = msg;
+toast.classList.remove('opacity-0');
+setTimeout(() => toast.classList.add('opacity-0'), 3200);
+}
+
+    // ==========================================
+    // 6. イベントバインディング ＆ プリセット適用
+    // ==========================================
+    function applyPreset(presetKey) {
+      state.preset = presetKey;
+      state.divKuku = presetKey === 'g3_div';
+      showAnswersOnScreen = false;
+
+      if (presetKey === 'g1_add') {
+        state.op = 'add';
+        state.size = 10;
+        state.numMode = 'auto';
+        state.range = 'easy';
+        state.noDuplicate = true;
+        state.printTitle = '1ねん たし算ます計算';
+        generateAutoNumbers();
+      } else if (presetKey === 'g1_sub') {
+        state.op = 'sub';
+        state.size = 10;
+        state.numMode = 'auto';
+        state.range = 'easy';
+        state.noDuplicate = true;
+        state.noNegativeSub = true;
+        state.printTitle = '1ねん ひき算ます計算';
+        generateAutoNumbers();
+      } else if (presetKey === 'g2_mul') {
+        state.op = 'mul';
+        state.size = 10;
+        state.numMode = 'auto';
+        state.range = 'easy';
+        state.noDuplicate = true;
+        state.printTitle = '2年 かけ算（九九）ます計算';
+        generateAutoNumbers();
+      } else if (presetKey === 'g3_div') {
+        state.op = 'div';
+        state.size = 5;
+        state.numMode = 'auto';
+        state.range = 'easy';
+        state.noDuplicate = true;
+        state.printTitle = '3年 わり算ます計算';
+        generateAutoNumbers();
+      } else if (presetKey === 'free') {
+        state.printTitle = 'ます計算';
+        if (state.numMode === 'auto') generateAutoNumbers();
+      }
+
+      saveSettings();
+      renderAll();
+    }
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.onclick = () => applyPreset(btn.dataset.preset);
+    });
+
+    document.querySelectorAll('.op-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.op = btn.dataset.op;
+        state.preset = 'free';
+        state.divKuku = false;
+        if (state.numMode === 'auto') generateAutoNumbers();
+        saveSettings();
+        renderAll();
+      };
+    });
+
+    function changeGridSize(newSize) {
+      const clamped = Math.min(15, Math.max(3, newSize));
+      if (clamped === state.size) return;
+      state.size = clamped;
+      state.preset = 'free';
+      state.divKuku = false;
+      if (state.numMode === 'auto') generateAutoNumbers();
+      saveSettings();
+      renderAll();
+    }
+
+    document.querySelectorAll('.size-quick-btn').forEach(btn => {
+      btn.onclick = () => changeGridSize(parseInt(btn.dataset.size, 10));
+    });
+    document.getElementById('sizeMinusBtn').onclick = () => changeGridSize(state.size - 1);
+    document.getElementById('sizePlusBtn').onclick = () => changeGridSize(state.size + 1);
+
+    document.querySelectorAll('.nummode-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.numMode = btn.dataset.nummode;
+        if (state.numMode === 'manual') {
+          // 切り替えた直後に現在のおまかせ数字を入力欄の初期値として入れておく
+          if (!state.manualTopRaw && state.topNums.length > 0) {
+            state.manualTopRaw = state.topNums.join(' ');
+          }
+          if (!state.manualLeftRaw && state.leftNums.length > 0) {
+            state.manualLeftRaw = state.leftNums.join(' ');
+          }
+          document.getElementById('manualTopInput').value = state.manualTopRaw;
+          document.getElementById('manualLeftInput').value = state.manualLeftRaw;
+        } else {
+          generateAutoNumbers();
+        }
+        saveSettings();
+        renderAll();
+      };
+    });
+
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.onclick = () => {
+        state.range = btn.dataset.range;
+        state.preset = 'free';
+        state.divKuku = false;
+        generateAutoNumbers();
+        saveSettings();
+        renderAll();
+      };
+    });
+
+    document.getElementById('rerollBtn').onclick = () => {
+      generateAutoNumbers();
+      saveSettings();
+      renderAll();
+      showToast('新しい数字に入れ替えました');
+    };
+
+    document.getElementById('manualTopInput').addEventListener('input', (e) => {
+      state.manualTopRaw = e.target.value;
+      saveSettings();
+      renderAll();
+    });
+
+    document.getElementById('manualLeftInput').addEventListener('input', (e) => {
+      state.manualLeftRaw = e.target.value;
+      saveSettings();
+      renderAll();
+    });
+
+    document.getElementById('fixDivisionBtn').onclick = fixDivisionNumbersToDivisible;
+
+    document.getElementById('noDuplicateCheck').onchange = (e) => {
+      state.noDuplicate = e.target.checked;
+      if (state.numMode === 'auto') generateAutoNumbers();
+      saveSettings();
+      renderAll();
+    };
+
+    document.getElementById('noNegativeSubCheck').onchange = (e) => {
+      state.noNegativeSub = e.target.checked;
+      if (state.numMode === 'auto' && state.op === 'sub') generateAutoNumbers();
+      saveSettings();
+      renderAll();
+    };
+
+    document.getElementById('showHeaderCheck').onchange = (e) => {
+      state.showHeader = e.target.checked;
+      saveSettings();
+      renderAll();
+    };
+
+    document.getElementById('printTitleInput').addEventListener('input', (e) => {
+      state.printTitle = e.target.value;
+      saveSettings();
+      renderAll();
+    });
+
+    document.getElementById('toggleAdvancedBtn').onclick = () => {
+      const isHidden = document.getElementById('advancedPanel').classList.toggle('hidden');
+      document.getElementById('advancedChevron').style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+    };
+
+    document.getElementById('toggleAnswerBtn').onclick = () => {
+      showAnswersOnScreen = !showAnswersOnScreen;
+      renderAll();
+    };
+
+    document.getElementById('printBtn').onclick = () => {
+      window.print();
+    };
+
+    // 初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettings();
+      if (state.numMode === 'manual') {
+        document.getElementById('manualTopInput').value = state.manualTopRaw;
+        document.getElementById('manualLeftInput').value = state.manualLeftRaw;
+      } else if (state.topNums.length !== state.size || state.leftNums.length !== state.size) {
+        generateAutoNumbers();
+      }
+      saveSettings();
+      renderAll();
+      lucide.createIcons();
+    });
+  </script>
+
+  <style>@media print{.seo-guide{display:none!important}}</style>
+  <section class="seo-guide" style="max-width:880px;margin:40px auto 0;padding:28px 24px 40px;border-top:2px solid #e2e8f0;line-height:1.9;color:#334155;font-size:15px;">
+    <h2 style="font-size:20px;font-weight:800;color:#0f172a;margin:0 0 12px;">ます計算プリントメーカーについて</h2>
+    <p>ます計算プリントメーカーは、小学校の算数授業や朝学習で使える3×3〜15×15マスの計算プリント（百ます計算形式）をブラウザ上だけで作成できる無料Webツールです。たし算・ひき算・かけ算（九九）・わり算に対応しており、わり算では余りが出ない組み合わせを自動で生成します。</p>
+    <p style="margin-top:12px;">作成したプリントは「印刷する」ボタンから1ページ目に問題、2ページ目に答えの2ページ構成でA4用紙に実寸印刷できるほか、Word（.docx）やExcel（.xlsx：問題・答えの2シート）としてもダウンロードできます。入力データが外部サーバーに送信されることはありません。</p>
+  </section>
+</body>
+</html>
