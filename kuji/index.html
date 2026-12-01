@@ -924,6 +924,20 @@
       };
 
       // 児童名簿入力・記憶
+      let historyNoticeTimer = null;
+      function showHistoryResetNotice() {
+        let el = document.getElementById('historyResetNotice');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'historyResetNotice';
+          el.className = 'fixed left-1/2 bottom-6 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl';
+          document.body.appendChild(el);
+        }
+        el.textContent = '名簿を変更したので、当選履歴をリセットしました';
+        el.style.display = 'block';
+        if (historyNoticeTimer) clearTimeout(historyNoticeTimer);
+        historyNoticeTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+      }
       document.getElementById('rosterTextarea').addEventListener('input', (e) => {
         storageSet(ROSTER_STORAGE_KEY, e.target.value);
         // 欠席マークは保持する（編集のたびに消えると欠席者が当選してしまうため）。
@@ -931,10 +945,11 @@
         const lineCount = e.target.value.split('\n').map(t => t.trim()).filter(Boolean).length;
         [...absentRosterIndices].forEach(idx => { if (idx >= lineCount) absentRosterIndices.delete(idx); });
         // 名簿が変わると当選ID（行位置つき）がずれて二度当選しうるため、当選履歴はリセットする
-        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
+        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); showHistoryResetNotice(); }
         renderRosterCheckList();
       });
       document.getElementById('sampleRosterBtn').onclick = () => {
+        if (document.getElementById('rosterTextarea').value.trim() && !confirm('今の名簿を見本の名前で上書きしますか？')) return;
         const sample = "あおき はると\nいとう めい\nうえだ れん\nえぐち ひなた\nおおた そうた\nかとう あおい\nきむら ゆうと\nくぼた さくら";
         document.getElementById('rosterTextarea').value = sample;
         storageSet(ROSTER_STORAGE_KEY, sample);
@@ -962,7 +977,7 @@
       document.getElementById('customTextarea').addEventListener('input', (e) => {
         storageSet(CUSTOM_STORAGE_KEY, e.target.value);
         updateRemainingCounts();
-        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
+        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); showHistoryResetNotice(); }
       });
 
       // グループ数ボタン

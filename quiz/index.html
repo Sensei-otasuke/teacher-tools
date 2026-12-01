@@ -2,15 +2,15 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/quiz/" />
-  <title>早押しクイズツール｜QRコードでタブレット連携・ミリ秒単位の順位判定【センセイボックス】</title>
-  <meta name="description" content="黒板に映したQRコードを児童のタブレットやiPad・スマホで読み込むだけで早押しクイズ大会ができる無料Webツール。誰が一番早く押したかをミリ秒単位で正確に判定しランキング表示。アプリインストール・登録不要。">
+  <title>早押しクイズツール｜QRコードでタブレット連携・押した順番の順位判定【センセイボックス】</title>
+  <meta name="description" content="黒板に映したQRコードを児童のタブレットやiPad・スマホで読み込むだけで早押しクイズ大会ができる無料Webツール。誰が一番早く押したかを判定しランキング表示。アプリインストール・登録不要。">
   <meta name="keywords" content="早押しクイズ アプリ 無料, 早押しボタン ブラウザ, タブレット 早押し クイズ, iPad 早押し 判定, お楽しみ会 クイズ ツール, QRコード 早押し, センセイボックス">
   <meta name="robots" content="index, follow">
 
-  <meta property="og:title" content="早押しクイズツール｜QRコードでタブレット連携・ミリ秒順位判定">
-  <meta property="og:description" content="QRコードを読み込むだけでタブレットが早押しボタンに！誰が一番早かったかをミリ秒単位で判定・ランキング表示。">
+  <meta property="og:title" content="早押しクイズツール｜QRコードでタブレット連携・順位判定">
+  <meta property="og:description" content="QRコードを読み込むだけでタブレットが早押しボタンに！誰が一番早かったかを判定・ランキング表示。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/quiz/">
   <meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
@@ -22,7 +22,7 @@
     "@type": "WebApplication",
     "name": "早押しクイズツール",
     "url": "https://sensei-otasuke.github.io/teacher-tools/quiz/",
-    "description": "QRコードでタブレットやiPadと連携し、早押しの順番をミリ秒単位で判定・ランキング表示する無料Webツール。",
+    "description": "QRコードでタブレットやiPadと連携し、早押しの順番を判定・ランキング表示する無料Webツール。",
     "applicationCategory": "EducationalApplication",
     "operatingSystem": "All",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "JPY" }
@@ -89,7 +89,7 @@
             <span class="text-2xl">🚨</span>
             <h1 class="text-lg sm:text-xl font-black text-white tracking-wider flex items-center gap-2">
               <span>早押しクイズツール</span>
-              <span class="text-[11px] font-mono-tech text-amber-400 bg-amber-950/80 border border-amber-800 px-2 py-0.5 rounded-full">親機 (黒板画面)</span>
+              <span class="text-[11px] font-mono-tech text-amber-400 bg-amber-950/80 border border-amber-800 px-2 py-0.5 rounded-full">先生の画面（黒板表示）</span>
             </h1>
           </div>
         </div>
@@ -116,7 +116,7 @@
       
       <!-- 左側：参加案内・QRコード -->
       <div class="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col items-center text-center shadow-xl">
-        <h2 class="text-xs font-mono-tech font-bold text-indigo-400 tracking-wider mb-2">SCAN TO JOIN</h2>
+        <h2 class="text-xs font-mono-tech font-bold text-indigo-400 tracking-wider mb-2">参加はこちら（SCAN TO JOIN）</h2>
         <p class="text-sm font-extrabold text-slate-200 mb-4">タブレットでQRを読み込んで参加！</p>
         
         <!-- QRコード描画エリア -->
@@ -134,6 +134,7 @@
             <span>参加URLをコピー</span>
           </button>
         </div>
+        <p class="mt-3 text-[11px] text-slate-400 leading-relaxed text-left w-full">名前などの情報は、先生の画面と児童の端末の間で直接やり取りされます。センセイボックスのサーバーに保存されることはありません。</p>
 
         <div class="mt-4 text-[11px] text-slate-500 text-left w-full space-y-1.5 bg-slate-950/40 p-3 rounded-xl border border-slate-900">
           <p class="font-bold text-slate-400 flex items-center gap-1">
@@ -189,6 +190,7 @@
 
       <div class="space-y-3">
         <input id="playerNameInput" type="text" maxlength="12" placeholder="例: たろう / 1はん" class="w-full text-center text-lg font-black p-3.5 bg-slate-950 border-2 border-indigo-500/50 rounded-2xl focus:border-indigo-400 focus:outline-none text-white tracking-wider">
+        <p class="text-[11px] text-slate-400 font-bold">この名前が、黒板の画面に大きく表示されます</p>
         <button id="joinGameBtn" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white font-black text-lg rounded-2xl shadow-lg transition">
           決定してスタート！
         </button>
@@ -313,14 +315,22 @@
     // ==========================================
     // 先生（ホスト）の処理
     // ==========================================
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     function initHostMode() {
       document.getElementById('hostApp').classList.remove('hidden');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
 
-      const roomId = 'sb-' + Math.random().toString(36).substring(2, 6);
+      const roomId = 'sb-' + Math.random().toString(36).substring(2, 10);
       document.getElementById('roomCodeDisplay').textContent = roomId;
 
       const joinUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
+      if (!window.QRCode || !window.Peer) {
+        document.getElementById('qrcodeBox').innerHTML = '<div class="text-slate-500 text-xs font-bold leading-relaxed p-2">通信用の部品を読み込めませんでした。<br>学校のネットワークで制限されている可能性があります。<br>ネットワーク管理者にご相談ください。</div>';
+        return;
+      }
       new QRCode(document.getElementById('qrcodeBox'), {
         text: joinUrl,
         width: 170,
@@ -331,8 +341,10 @@
       });
 
       document.getElementById('copyUrlBtn').onclick = () => {
-        navigator.clipboard.writeText(joinUrl);
-        alert('参加用URLをコピーしました！');
+        if (!navigator.clipboard) { prompt('このURLを児童に伝えてください', joinUrl); return; }
+        navigator.clipboard.writeText(joinUrl)
+          .then(() => alert('参加用URLをコピーしました！'))
+          .catch(() => prompt('コピーできませんでした。このURLを児童に伝えてください', joinUrl));
       };
 
       const peer = new Peer(roomId);
@@ -344,6 +356,11 @@
       const actionBtn = document.getElementById('hostActionBtn');
       const actionBtnText = document.getElementById('hostActionBtnText');
       const statusIndicator = document.getElementById('statusIndicator');
+
+      peer.on('error', (err) => {
+        console.error('Peer error:', err);
+        statusIndicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span>接続サーバーに繋がりませんでした。学校のネットワークで外部通信が制限されている可能性があります';
+      });
 
       peer.on('connection', (conn) => {
         conn.on('open', () => {
@@ -367,6 +384,7 @@
 
       // 早押しスタート処理
       function startQuestion() {
+        if (connections.size === 0 && !confirm('まだ誰も参加していません。このままスタートしますか？')) return;
         sound.playStart();
         currentState = 'ACTIVE';
         buzzRankList = [];
@@ -377,14 +395,14 @@
         actionBtn.innerHTML = `<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>次の問題へリセット (Space)</span>`;
         statusIndicator.className = 'text-xs font-mono-tech px-3 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 flex items-center gap-1.5';
         statusIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>ACCEPTING (受付中)`;
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
 
         const container = document.getElementById('buzzerResultList');
         container.innerHTML = `
           <div id="emptyGuide" class="my-auto text-center text-slate-500 py-12">
             <span class="text-4xl block mb-2 animate-bounce">🛎️</span>
             <p class="font-bold text-sm text-emerald-400">早押し受付中！</p>
-            <p class="text-xs text-slate-400 mt-1">ボタンが押されると、ミリ秒単位でここに表示されます</p>
+            <p class="text-xs text-slate-400 mt-1">ボタンが押されると、押した順番にここに表示されます</p>
           </div>
         `;
 
@@ -402,7 +420,7 @@
         actionBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>早押しスタート！ (Space)</span>`;
         statusIndicator.className = 'text-xs font-mono-tech px-3 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5';
         statusIndicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-500"></span>STANDBY (待機中)`;
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
 
         const container = document.getElementById('buzzerResultList');
         container.innerHTML = `
@@ -455,7 +473,7 @@
               <span class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-amber-400 text-slate-950 font-black text-xl sm:text-2xl flex items-center justify-center shadow-md">1</span>
               <div>
                 <div class="text-xs font-mono-tech text-amber-300 font-bold uppercase">1st Place (First!)</div>
-                <div class="text-xl sm:text-3xl font-black text-white">${latest.name}</div>
+                <div class="text-xl sm:text-3xl font-black text-white">${escapeHtml(latest.name)}</div>
               </div>
             </div>
             <div class="text-right">
@@ -468,7 +486,7 @@
           card.innerHTML = `
             <div class="flex items-center gap-3">
               <span class="w-8 h-8 rounded-lg bg-slate-700 text-slate-200 font-black text-sm flex items-center justify-center">${latest.rank}</span>
-              <div class="text-base sm:text-xl font-bold text-slate-200">${latest.name}</div>
+              <div class="text-base sm:text-xl font-bold text-slate-200">${escapeHtml(latest.name)}</div>
             </div>
             <div class="text-right">
               <div class="text-sm sm:text-base font-mono-tech font-bold text-slate-400">+${latest.time}s</div>
@@ -505,7 +523,7 @@
     // ==========================================
     function initClientMode(roomId) {
       document.getElementById('clientApp').classList.remove('hidden');
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
 
       const joinBox = document.getElementById('clientJoinBox');
       const buzzerBox = document.getElementById('clientBuzzerBox');
@@ -523,6 +541,14 @@
       connStatus.textContent = '先生の黒板に接続中...';
 
       const peer = new Peer();
+      peer.on('error', (err) => {
+        console.error('Peer error:', err);
+        if (err && err.type === 'peer-unavailable') {
+          connStatus.textContent = '先生の画面に接続できませんでした。QRコードをもう一度読み込んでください。';
+        } else {
+          connStatus.textContent = '接続でエラーが起きました。学校のネットワークで制限されている可能性があります。';
+        }
+      });
       let conn = null;
       let myName = '';
       let hasPushed = false;
@@ -582,7 +608,7 @@
         });
 
         conn.on('close', () => {
-          alert('先生との接続が切れました。ページを再読み込みしてください。');
+          connStatus.innerHTML = '先生との接続が切れました。 <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
         });
       });
 
@@ -624,6 +650,6 @@
       mainBtn.addEventListener('click', handleBuzz);
     }
   </script>
-<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">早押しクイズツールの使い方と特徴</h2><p>早押しクイズツールは、黒板に映したQRコードを児童のタブレットやiPadで読み込むだけで参加できる、無料の早押しクイズ大会ツールです。誰が一番早く押したかをミリ秒単位で判定し、ランキングで表示します。専用の早押しボタンやアプリのインストールは要りません。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>先生の画面（親機）を黒板や電子黒板に映し、参加用QRコードを表示します。</li><li>児童は自分のタブレットやiPad、スマホでQRコードを読み込んで参加します。</li><li>問題を出したら早押しスタート。押した順番がミリ秒単位で判定され、ランキングが表示されます。</li><li>学校で使う際は、黒板側の親機も予備の児童用端末で起動しておくと安定します。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>授業の振り返りクイズや単元のまとめの確認に</li><li>お楽しみ会や学級レクのクイズ大会に</li><li>班対抗の早押し大会で教室を盛り上げたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 専用の機械やアプリは必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザだけで動作し、参加はQRコードを読み込むだけです。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 順位は正確に判定されますか？</dt><dd style="margin:4px 0 0 0;">A. ミリ秒単位で押した時刻を記録し、その順番でランキング表示します。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録は必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。先生も児童も、アカウント登録なしで使えます。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
+<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">早押しクイズツールの使い方と特徴</h2><p>早押しクイズツールは、黒板に映したQRコードを児童のタブレットやiPadで読み込むだけで参加できる、無料の早押しクイズ大会ツールです。誰が一番早く押したかを判定し、ランキングで表示します。専用の早押しボタンやアプリのインストールは要りません。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>先生の画面を黒板や電子黒板に映し、参加用QRコードを表示します。</li><li>児童は自分のタブレットやiPad、スマホでQRコードを読み込んで参加します。</li><li>問題を出したら早押しスタート。押した順番が判定され、ランキングが表示されます。</li><li>学校で使う際は、黒板側の先生の画面も予備の端末で起動しておくと安定します。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>授業の振り返りクイズや単元のまとめの確認に</li><li>お楽しみ会や学級レクのクイズ大会に</li><li>班対抗の早押し大会で教室を盛り上げたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 専用の機械やアプリは必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザだけで動作し、参加はQRコードを読み込むだけです。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 順位は正確に判定されますか？</dt><dd style="margin:4px 0 0 0;">A. 押した順番を先生の画面が受信した順に記録し、ランキング表示します。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録は必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。先生も児童も、アカウント登録なしで使えます。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要です。このツールの名前などの情報は、先生の画面と児童の端末の間で直接やり取りされ、センセイボックスのサーバーに保存されることはありません。</p></section>
 </body>
 </html>

@@ -265,7 +265,7 @@
           </button>
           <button id="studentResetRevealBtn" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5" title="席を伏せて再チャレンジ">
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>伏せる (?)</span>
+            <span>席を伏せ直す</span>
           </button>
         </div>
       </div>
@@ -969,7 +969,11 @@
       document.getElementById('assignOrderBtn').onclick = () => assignRosterToSeats(false);
       document.getElementById('shuffleOnlyBtn').onclick = shuffleSeatsOnly;
 
-      document.getElementById('clearInputBtn').onclick = () => document.getElementById('rosterInput').value = '';
+      document.getElementById('clearInputBtn').onclick = () => {
+        const input = document.getElementById('rosterInput');
+        if (input.value.trim() && !confirm('入力中の名前が消えます。よろしいですか？')) return;
+        input.value = '';
+      };
       document.getElementById('clearListBtn').onclick = () => {
         if (confirm('登録済み名簿リストをすべて削除しますか？')) {
           state.roster = [];
@@ -979,7 +983,9 @@
       };
 
       document.getElementById('sampleBtn').onclick = () => {
-        document.getElementById('rosterInput').value = Array.from({ length: 30 }, (_, i) => `${i + 1}番`).join('\n');
+        const input = document.getElementById('rosterInput');
+        if (input.value.trim() && !confirm('入力中の名前が消えます。よろしいですか？')) return;
+        input.value = Array.from({ length: 30 }, (_, i) => `${i + 1}番`).join('\n');
       };
 
       document.querySelector('.col-inc').onclick = () => { if (state.cols < 10) resizeGrid(state.rows, state.cols + 1); };

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
  <link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/timer/" />
   <title>授業用大型タイマー｜カウントダウン・カウントアップ・学校チャイム音対応【センセイボックス】</title>
   <meta name="description" content="電子黒板や大型テレビで後ろの席からでも見やすい特大デジタルタイマー。カウントダウンとラップ順位記録つきカウントアップの切替、学校チャイム音、残り時間に応じた色変化、全画面表示に対応。登録不要・完全無料の先生向けWebツール。">
@@ -80,7 +80,7 @@
           <div>
             <h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2">
               <span>授業用大型タイマー</span>
-              <span class="hidden md:inline text-[10px] font-mono-tech font-bold bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-full">CD / CU 両対応</span>
+              <span class="hidden md:inline text-[10px] font-mono-tech font-bold bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-full">カウントダウン／カウントアップ対応</span>
             </h1>
           </div>
         </div>
@@ -115,13 +115,15 @@
         </select>
 
         <!-- 音テストボタン -->
-        <button id="testSoundBtn" class="p-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="アラーム音を試し鳴らし">
+        <button id="testSoundBtn" class="p-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 transition flex items-center gap-1.5" title="アラーム音を試し鳴らし">
           <i data-lucide="volume-2" class="w-4 h-4 text-sky-600"></i>
+          <span class="text-xs font-bold hidden sm:inline">音をためす</span>
         </button>
 
         <!-- 全画面ボタン -->
-        <button id="fullscreenBtn" class="p-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="全画面表示">
+        <button id="fullscreenBtn" class="p-2 rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-600 transition flex items-center gap-1.5" title="全画面表示">
           <i data-lucide="maximize" class="w-4 h-4"></i>
+          <span class="text-xs font-bold hidden sm:inline">全画面</span>
         </button>
       </div>
 
@@ -142,7 +144,7 @@
         </div>
 
         <span id="statusBadge" class="px-3.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-black text-xs tracking-wider">
-          COUNTDOWN READY
+          カウントダウン 準備OK
         </span>
       </div>
 
@@ -430,7 +432,7 @@
         startPauseText.textContent = '一時停止';
         startPauseIcon.setAttribute('data-lucide', 'pause');
         startPauseBtn.className = 'flex-1 py-4 sm:py-5 bg-amber-500 hover:bg-amber-600 active:scale-98 text-white font-black text-xl sm:text-2xl rounded-2xl shadow-lg transition flex items-center justify-center gap-2.5';
-        statusBadge.textContent = mode === 'countdown' ? 'COUNTDOWN RUNNING' : 'COUNTUP RUNNING';
+        statusBadge.textContent = mode === 'countdown' ? 'カウントダウン中' : 'カウントアップ中';
         statusBadge.className = mode === 'countdown'
           ? 'px-3.5 py-1 rounded-full bg-sky-600 text-white font-black text-xs tracking-wider animate-pulse'
           : 'px-3.5 py-1 rounded-full bg-emerald-600 text-white font-black text-xs tracking-wider animate-pulse';
@@ -441,12 +443,12 @@
           ? 'bg-sky-600 hover:bg-sky-700'
           : 'bg-emerald-600 hover:bg-emerald-700';
         startPauseBtn.className = `flex-1 py-4 sm:py-5 ${bgClass} active:scale-98 text-white font-black text-xl sm:text-2xl rounded-2xl shadow-lg transition flex items-center justify-center gap-2.5`;
-        statusBadge.textContent = mode === 'countdown' ? 'COUNTDOWN READY' : 'COUNTUP READY';
+        statusBadge.textContent = mode === 'countdown' ? 'カウントダウン 準備OK' : 'カウントアップ 準備OK';
         statusBadge.className = mode === 'countdown'
           ? 'px-3.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-black text-xs tracking-wider'
           : 'px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-black text-xs tracking-wider';
       }
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     // ==========================================
@@ -476,7 +478,7 @@
     }
 
     function onCountdownFinished() {
-      statusBadge.textContent = 'TIME UP!';
+      statusBadge.textContent = '時間です！';
       statusBadge.className = 'px-3.5 py-1 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider';
       timerStageCard.classList.remove('finish-flash');
       void timerStageCard.offsetWidth;
@@ -513,7 +515,6 @@
         remainingMs = initialDurationMs;
       } else {
         elapsedMs = 0;
-        clearLaps();
       }
       updateDisplay();
       updateStartPauseButtonUI();
@@ -524,6 +525,7 @@
     // ==========================================
     function switchMode(newMode) {
       if (mode === newMode) return;
+      if ((isRunning || elapsedMs > 0 || lapRecords.length > 0) && !confirm('切り替えると、今の計測がリセットされます。よろしいですか？')) return;
       isRunning = false;
       cancelAnimationFrame(rafId);
       timerStageCard.classList.remove('finish-flash');
@@ -595,6 +597,7 @@
     // 8. プリセット・時間調整・現在時刻時計・キーボード操作
     // ==========================================
     function setPresetSeconds(sec) {
+      const wasRunning = isRunning;
       isRunning = false;
       cancelAnimationFrame(rafId);
       timerStageCard.classList.remove('finish-flash');
@@ -612,10 +615,18 @@
 
       updateDisplay();
       updateStartPauseButtonUI();
+      if (wasRunning) {
+        statusBadge.textContent = '止まりました。スタートを押してください';
+        setTimeout(() => updateStartPauseButtonUI(), 2000);
+      }
     }
 
     function adjustCountdownSeconds(deltaSec) {
       if (mode !== 'countdown') return;
+      if (remainingMs + deltaSec * 1000 < 5000) {
+        statusBadge.textContent = 'これ以上短くできません';
+        setTimeout(() => updateStartPauseButtonUI(), 1500);
+      }
       const newRemaining = Math.max(5000, remainingMs + deltaSec * 1000);
       remainingMs = newRemaining;
       if (!isRunning || remainingMs > initialDurationMs) {
@@ -635,7 +646,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
       updateDisplay();
       updateLiveClock();
       setInterval(updateLiveClock, 5000);
@@ -646,7 +657,7 @@
       startPauseBtn.onclick = toggleStartPause;
       resetBtn.onclick = resetTimer;
       lapBtn.onclick = recordLap;
-      document.getElementById('clearLapsBtn').onclick = clearLaps;
+      document.getElementById('clearLapsBtn').onclick = () => { if (confirm('タイム記録をすべて消します。よろしいですか？')) clearLaps(); };
 
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.onclick = () => setPresetSeconds(parseInt(btn.dataset.sec, 10));

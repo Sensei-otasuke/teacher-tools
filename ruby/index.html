@@ -195,7 +195,7 @@
       <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
       <span id="dictStatusText">ふりがな辞書を準備中です（数秒で完了します）...</span>
     </div>
-    <span id="dictStatusDetail" class="text-[11px] font-bold opacity-90">読み込み中：ふりがな辞書 … ／ PDF・Word・OCRの部品 …（ルビ用フォントは使うときだけ読み込みます）</span>
+    <span id="dictStatusDetail" class="text-[11px] font-bold opacity-90">読み込み中：ふりがな辞書 … ／ PDF・Word・画像読み取りの部品 …（ルビ用フォントは使うときだけ読み込みます）</span>
     <button id="dictRetryBtn" type="button" class="hidden mt-1 px-3 py-1 rounded-lg bg-white text-rose-700 text-[11px] font-black shadow-sm">再読み込みする</button>
   </div>
 
@@ -308,7 +308,7 @@
             <label class="flex items-start gap-2.5 cursor-pointer">
               <input id="skipLargeTitleCheck" type="checkbox" checked class="w-4 h-4 mt-0.5 accent-violet-600 rounded">
               <div>
-                <span class="font-black text-slate-800 block">大きな見出し（18pt以上）にはふらない</span>
+                <span class="font-black text-slate-800 block">大きな見出し（タイトル）にはふらない</span>
                 <span class="text-[11px] text-slate-400">Word・PDFの大タイトルを自動で除外します（画像は自動解除）</span>
               </div>
             </label>
@@ -437,8 +437,9 @@
             <label class="flex items-center gap-2 font-bold text-slate-700">
               <span>位置ズレ補正:</span>
               <input id="overlayOffsetSlider" type="range" min="-6" max="8" step="0.5" value="0" class="w-24 accent-indigo-600">
-              <span id="overlayOffsetVal" class="font-mono-tech text-[11px] text-indigo-700 w-10 text-right">0.0pt</span>
+              <span id="overlayOffsetVal" class="font-mono-tech text-[11px] text-indigo-700 w-16 text-right">0（ずれなし）</span>
             </label>
+            <p class="w-full text-[11px] text-slate-500">ルビが元の文字とずれて見えるときは、少しずつ動かして合わせてください</p>
             <label class="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
               <input id="overlayBgHaloCheck" type="checkbox" checked class="w-3.5 h-3.5 accent-indigo-600 rounded">
               <span>白フチ背景（線と重なっても読みやすく）</span>
@@ -512,7 +513,7 @@
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-black text-indigo-950 flex items-center gap-1.5">
                 <i data-lucide="folder-archive" class="w-4 h-4 text-indigo-600"></i>
-                <span>学年別にまとめてZIP書き出し（Word）</span>
+                <span>学年別にまとめて保存（Word）</span>
               </span>
               <button id="toggleMultiGradeBtn" type="button" class="text-[11px] font-black text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2.5 py-1 rounded-lg transition whitespace-nowrap">
                 学年を選んで書き出す
@@ -553,8 +554,9 @@
 
               <button id="downloadMultiGradeZipBtn" type="button" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 active:scale-98 text-white font-black text-xs sm:text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
                 <i data-lucide="download" class="w-4 h-4"></i>
-                <span>選択した学年分をZIPで一括ダウンロード</span>
+                <span>選択した学年分をまとめてダウンロード（ZIP）</span>
               </button>
+              <p class="text-[11px] text-slate-500 mt-1.5">ZIPファイルが保存されます。中身のWordを取り出すには、ファイルを右クリックして「すべて展開」を選んでください。</p>
             </div>
           </div>
 
@@ -701,16 +703,16 @@
         <div class="flex items-center gap-2">
           <button id="exportMyDictCsvBtn" type="button" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
             <i data-lucide="download" class="w-3.5 h-3.5 text-violet-600"></i>
-            <span>CSVで書き出し</span>
+            <span>ファイルに保存（CSV）</span>
           </button>
           <button id="importMyDictCsvBtn" type="button" class="flex-1 py-2 px-3 bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
             <i data-lucide="upload" class="w-3.5 h-3.5 text-violet-600"></i>
-            <span>CSVから読み込み</span>
+            <span>ファイルから読み込み</span>
           </button>
           <input id="importMyDictFileInput" type="file" accept=".csv,.txt,text/csv" class="hidden">
         </div>
         <p class="text-[10px] text-slate-400 font-bold leading-relaxed">
-          ※読み込んだデータは端末内（ブラウザのlocalStorage）だけに保存され、外部サーバーへ送信されることは一切ありません。
+          ※読み込んだデータは、この端末の中だけに保存され、外部サーバーへ送信されることは一切ありません。CSVファイルはExcelなどの表計算ソフトで開けます。
         </p>
       </div>
 
@@ -868,7 +870,7 @@
       if (typeof s.overlayOffsetPt === 'number' && isFinite(s.overlayOffsetPt)) {
         overlayOffsetPt = Math.max(-6, Math.min(8, s.overlayOffsetPt));
         document.getElementById('overlayOffsetSlider').value = String(overlayOffsetPt);
-        document.getElementById('overlayOffsetVal').textContent = `${overlayOffsetPt > 0 ? '+' : ''}${overlayOffsetPt.toFixed(1)}pt`;
+        document.getElementById('overlayOffsetVal').textContent = overlayOffsetPt === 0 ? '0（ずれなし）' : `${overlayOffsetPt > 0 ? '+' : ''}${overlayOffsetPt.toFixed(1)}`;
       }
     }
 
@@ -893,6 +895,7 @@
       document.getElementById('dirVerticalBtn').addEventListener('click', saveSettings);
       document.getElementById('fontToggleBtn').addEventListener('click', saveSettings);
       document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+        if (!confirm('保存された設定（学年・ルビサイズ・位置の補正など）を最初の状態に戻しますか？')) return;
         try { localStorage.removeItem(SETTINGS_STORAGE_KEY); } catch (e) {}
         location.reload();
       });
@@ -906,7 +909,7 @@
     // 当たり（学校ネットワークでのCDNブロック等）と再読み込み
     // ボタンを出す。ルビ用フォントは使うときだけの遅延読み込み。
     // ==========================================
-    const LOAD_STEP_LABELS = { dict: 'ふりがな辞書', libs: 'PDF・Word・OCRの部品' };
+    const LOAD_STEP_LABELS = { dict: 'ふりがな辞書', libs: 'PDF・Word・画像読み取りの部品' };
     const loadSteps = { dict: 'loading', libs: 'loading' };
     const dictDetail = document.getElementById('dictStatusDetail');
     const dictRetryBtn = document.getElementById('dictRetryBtn');
@@ -936,7 +939,7 @@
       dictBanner.className = 'bg-rose-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5';
       dictBanner.classList.remove('hidden');
       dictText.textContent = message || 'ふりがな辞書の読み込みに失敗しました';
-      dictDetail.textContent = '学校のネットワークで cdn.jsdelivr.net がブロックされている可能性があります。ネットワークを確認して「再読み込みする」を押してください。辞書が読めない間は、ルビ振りは使えません。';
+      dictDetail.textContent = '学校のネットワークで、辞書の配信元サーバーへの接続がブロックされている可能性があります。ネットワークを確認して「再読み込みする」を押してください。辞書が読めない間は、ルビ振りは使えません。';
       dictRetryBtn.classList.remove('hidden');
       convertBtn.disabled = false;
       convertBtnText.textContent = '一気にルビを振る！';
@@ -951,7 +954,7 @@
         dictBanner.className = 'bg-amber-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5';
         dictBanner.classList.remove('hidden');
         dictText.textContent = 'ふりがな辞書の読み込みに時間がかかっています…';
-        dictDetail.textContent = '学校の回線が遅いか、cdn.jsdelivr.net がブロックされている可能性があります。しばらく待つか、「再読み込みする」を押してください。';
+        dictDetail.textContent = '学校の回線が遅いか、配信元サーバーへの接続がブロックされている可能性があります。しばらく待つか、「再読み込みする」を押してください。';
         dictRetryBtn.classList.remove('hidden');
       }
     }, 20000);
@@ -1149,7 +1152,7 @@
       }
 
       if (totalExtractedChars < 5) {
-        showToast('スキャンPDFを検出しました。画像OCRで文字位置を解析します...');
+        showToast('スキャンPDFを検出しました。画像として文字を読み取ります...');
         const ocrPages = [];
         for (let p = 1; p <= numPages; p++) {
           const page = await pdfDoc.getPage(p);
@@ -1529,7 +1532,7 @@
           rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
         } catch (err) {
           console.error(err);
-          alert('Wordファイルの読み込み中にエラーが発生しました。');
+          alert('Wordファイルを読み込めませんでした。ファイルが壊れているか、対応していない形式（.docなど）の可能性があります。.docxで保存し直して、もう一度お試しください。');
         }
         return;
       }
@@ -2286,7 +2289,7 @@
         });
       }
 
-      if (window.lucide) lucide.createIcons();
+      if (window.lucide) if (window.lucide) lucide.createIcons();
     }
 
     // 折りたたみトグルイベント
@@ -2425,7 +2428,7 @@
           startConversion(false);
         } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/.test(lower)) {
           inputMode = 'image';
-          fileNameLabel.textContent = `🖼️ 画像OCR解析中: ${file.name}`;
+          fileNameLabel.textContent = `🖼️ 画像を読み取り中: ${file.name}`;
           uploadedImageFile = file;
           overlayPages = await extractImageOverlayStructure(file);
           fileNameLabel.textContent = `✅ 画像読込完了（ルビ重ね書き出し対応）: ${file.name}`;
@@ -2591,7 +2594,7 @@
         showToast('元のレイアウトそのままにルビを重ねたPDFを保存しました！');
       } catch (err) {
         console.error(err);
-        alert('PDFの書き出し中にエラーが発生しました: ' + err.message);
+        alert('PDFの書き出し中にエラーが発生しました。もう一度お試しください。何度も失敗する場合は、ページ数の少ないファイルでお試しください。');
       }
     };
 
@@ -2774,7 +2777,7 @@
         }
       } catch (err) {
         console.error(err);
-        alert('Wordファイルの生成に失敗しました。');
+        alert('Wordファイルの生成に失敗しました。もう一度お試しください。');
       }
     };
 
@@ -2827,7 +2830,7 @@
         showToast(`${checkedBoxes.length}学年分のWordをZIPでまとめて保存しました！`);
       } catch (err) {
         console.error(err);
-        alert('ZIPファイルの生成中にエラーが発生しました。');
+        alert('ZIPファイルの生成中にエラーが発生しました。もう一度お試しください。');
       } finally {
         btn.disabled = false;
       }
@@ -2930,7 +2933,7 @@
       fileInput.value = '';
       document.getElementById('sourceText').value = '';
       document.getElementById('overlayOffsetSlider').value = '0';
-      document.getElementById('overlayOffsetVal').textContent = '0.0pt';
+      document.getElementById('overlayOffsetVal').textContent = '0（ずれなし）';
       fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
 
       document.getElementById('rubyOutput').innerHTML = '';
@@ -2951,8 +2954,21 @@
       showToast('すべてクリアしました');
     }
 
-    document.getElementById('resetAllBtn').onclick = resetEverything;
-    document.getElementById('clearTextBtn').onclick = resetEverything;
+    document.getElementById('resetAllBtn').onclick = () => {
+      if (!confirm('読み込んだファイルと入力内容がすべて消えます。よろしいですか？')) return;
+      resetEverything();
+    };
+    document.getElementById('clearTextBtn').onclick = () => {
+      const ta = document.getElementById('sourceText');
+      if (ta.value.trim() && !confirm('入力した文章を消します。よろしいですか？')) return;
+      ta.value = '';
+      if (inputMode === 'text') {
+        document.getElementById('rubyOutput').innerHTML = '';
+        document.getElementById('rubyOutput').classList.add('hidden');
+        document.getElementById('emptyPlaceholder').classList.remove('hidden');
+      }
+      showToast('入力した文章を消しました');
+    };
 
     function autoReconvertIfLoaded() {
       const hasData = (inputMode === 'pdf' || inputMode === 'image')
@@ -2982,7 +2998,7 @@
 
     document.getElementById('overlayOffsetSlider').oninput = (e) => {
       overlayOffsetPt = parseFloat(e.target.value);
-      document.getElementById('overlayOffsetVal').textContent = `${overlayOffsetPt > 0 ? '+' : ''}${overlayOffsetPt.toFixed(1)}pt`;
+      document.getElementById('overlayOffsetVal').textContent = overlayOffsetPt === 0 ? '0（ずれなし）' : `${overlayOffsetPt > 0 ? '+' : ''}${overlayOffsetPt.toFixed(1)}`;
       if (inputMode === 'pdf' || inputMode === 'image') renderOverlayPreview();
     };
     document.getElementById('overlayBgHaloCheck').onchange = () => {
@@ -3081,7 +3097,7 @@
         row.querySelector('button').onclick = () => { delete myDictionary[word]; saveMyDictionary(); renderMyDictList(); };
         myDictList.appendChild(row);
       });
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     }
 
     document.getElementById('openMyDictBtn').onclick = () => { renderMyDictList(); myDictModal.classList.remove('hidden'); };
@@ -3148,7 +3164,7 @@
       const csvContent = '\uFEFF' + lines.join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       triggerDownload(blob, 'senseibox_mydict.csv');
-      showToast(`マイ辞書（${entries.length}件）をCSVで書き出しました`);
+      showToast(`マイ辞書（${entries.length}件）をファイルに保存しました`);
     }
 
     /**
@@ -3300,9 +3316,9 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     });
   </script>
-<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">一括ルビ振りメーカーの使い方と特徴</h2><p>一括ルビ振りメーカーは、Wordファイル（.docx）やPDFファイル、スクリーンショット画像の書式やレイアウトを崩さずに、指定した学年でまだ習っていない漢字だけへ一括でふりがな（ルビ）を振れる無料のWebツールです。PDFは元のデザインの上に透明なルビのレイヤーだけを重ねてそのままPDF保存できます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>Word（.docx）・PDF・スクリーンショット画像を画面に読み込みます（文章を直接貼り付けることもできます）。</li><li>対象の学年を選びます。選んだ学年より上の未習漢字だけにルビが付くよう自動で判定します。</li><li>「一気にルビを振る！」を実行するとプレビューが表示されます。読みが違う漢字は、修正すると同じ単語すべてに一括で反映されます。</li><li>仕上がりを確認したら、「ルビを重ねたPDFをダウンロード」または「ルビ付きのWordをダウンロード」で保存できます。</li></ol><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">データの送信先について</h3><p>入力した文章や、読み込んだファイル（Word・PDF・画像）の内容が外部のサーバーに送信されることはありません。ふりがなの解析は、すべてお使いのブラウザの中で処理されます。初回表示のときだけ、プログラムの部品（解析エンジンやフォントなど）をCDN（jsDelivr／unpkg／cdnjs／Google Fonts）から読み込みますが、その通信で文章やファイルの内容が送られることはありません。マイ辞書と画面の設定は、この端末のブラウザ内にだけ保存されます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">保証範囲（読みの正確さについて）</h3><p>ふりがなは形態素解析による自動推定のため、人名・地名などの固有名詞や、文脈によって読みが変わる漢字では、意図と違う読みになる場合があります。印刷前にプレビューで確認し、違う読みは単語のクリック修正やマイ辞書への登録で直してください。また、Word・PDFの複雑な書式（ヘッダー・フッター・脚注など）は再現できない場合があります。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">動作環境</h3><p>Google Chrome／Microsoft Edge の最新版での利用を推奨します。学校のネットワークでCDNへのアクセスが制限されている場合は部品を読み込めず、その旨の案内が画面に表示されます。2回目以降の表示では、部品の一部が端末内のキャッシュから読み込まれるため、初回より速く表示されます。</p></section>
+<style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">一括ルビ振りメーカーの使い方と特徴</h2><p>一括ルビ振りメーカーは、Wordファイル（.docx）やPDFファイル、スクリーンショット画像の書式やレイアウトを崩さずに、指定した学年でまだ習っていない漢字だけへ一括でふりがな（ルビ）を振れる無料のWebツールです。PDFは元のデザインの上に透明なルビのレイヤーだけを重ねてそのままPDF保存できます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>Word（.docx）・PDF・スクリーンショット画像を画面に読み込みます（文章を直接貼り付けることもできます）。</li><li>対象の学年を選びます。選んだ学年より上の未習漢字だけにルビが付くよう自動で判定します。</li><li>「一気にルビを振る！」を実行するとプレビューが表示されます。読みが違う漢字は、修正すると同じ単語すべてに一括で反映されます。</li><li>仕上がりを確認したら、「ルビを重ねたPDFをダウンロード」または「ルビ付きのWordをダウンロード」で保存できます。</li></ol><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">データの送信先について</h3><p>入力した文章や、読み込んだファイル（Word・PDF・画像）の内容が外部のサーバーに送信されることはありません。ふりがなの解析は、すべてお使いのブラウザの中で処理されます。初回表示のときだけ、プログラムの部品（解析エンジンやフォントなど）を配信サーバーから読み込みますが、その通信で文章やファイルの内容が送られることはありません。マイ辞書と画面の設定は、この端末のブラウザ内にだけ保存されます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">保証範囲（読みの正確さについて）</h3><p>ふりがなはコンピュータによる自動推定のため、人名・地名などの固有名詞や、文脈によって読みが変わる漢字では、意図と違う読みになる場合があります。印刷前にプレビューで確認し、違う読みは単語のクリック修正やマイ辞書への登録で直してください。また、Word・PDFの複雑な書式（ヘッダー・フッター・脚注など）は再現できない場合があります。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">動作環境</h3><p>Google Chrome／Microsoft Edge の最新版での利用を推奨します。学校のネットワークで配信サーバーへのアクセスが制限されている場合は部品を読み込めず、その旨の案内が画面に表示されます。2回目以降の表示では、部品の一部が端末内のキャッシュから読み込まれるため、初回より速く表示されます。</p></section>
 </body>
 </html>

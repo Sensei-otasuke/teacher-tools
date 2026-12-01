@@ -72,7 +72,7 @@
           <span class="text-2xl">🔊</span>
           <h1 class="text-lg sm:text-xl font-black text-white tracking-wider flex items-center gap-2">
             <span>教室サウンドパッド</span>
-            <span class="text-[11px] font-mono-tech text-cyan-400 bg-cyan-950/80 border border-cyan-800 px-2 py-0.5 rounded-full hidden sm:inline">SoundPad Studio</span>
+            
           </h1>
         </div>
       </div>
@@ -84,10 +84,11 @@
           <div class="bar w-1 bg-indigo-400 rounded-full h-1 transition-all" style="animation-delay: 0.1s"></div>
           <div class="bar w-1 bg-emerald-400 rounded-full h-1 transition-all" style="animation-delay: 0.2s"></div>
           <div class="bar w-1 bg-amber-400 rounded-full h-1 transition-all" style="animation-delay: 0.15s"></div>
-          <span id="statusText" class="text-[10px] font-mono-tech text-emerald-400 ml-1.5">READY</span>
+          <span id="statusText" class="text-[10px] font-mono-tech text-emerald-400 ml-1.5">読み込み中…</span>
         </div>
 
         <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl">
+          <span class="text-[11px] font-bold text-slate-300">音量</span>
           <i data-lucide="volume-2" class="w-4 h-4 text-cyan-400"></i>
           <input id="volumeSlider" type="range" min="0" max="100" value="85" class="w-20 sm:w-24 accent-cyan-400 cursor-pointer h-1.5 bg-slate-950 rounded-lg">
         </div>
@@ -179,9 +180,9 @@
       <!-- 7: ファンファーレ/拍手 -->
       <button data-id="7" data-file="10_clap.mp3" class="pad-btn group relative bg-slate-900 hover:bg-slate-800/90 border-2 border-pink-500/40 hover:border-pink-400 rounded-2xl p-5 flex flex-col items-center justify-center gap-3 shadow-lg shadow-pink-950/20">
         <span class="absolute top-2.5 left-3 text-[11px] font-mono-tech font-bold text-pink-400/80 bg-pink-950/80 border border-pink-800/60 px-2 py-0.5 rounded-md">[7]</span>
-        <div class="w-16 h-16 rounded-2xl bg-pink-500/10 border border-pink-500/30 flex items-center justify-center text-4xl group-hover:scale-110 transition-transform">🎺</div>
+        <div class="w-16 h-16 rounded-2xl bg-pink-500/10 border border-pink-500/30 flex items-center justify-center text-4xl group-hover:scale-110 transition-transform">👏</div>
         <div class="text-center">
-          <div class="text-base sm:text-lg font-black text-white group-hover:text-pink-300">ファンファーレ</div>
+          <div class="text-base sm:text-lg font-black text-white group-hover:text-pink-300">拍手</div>
           <div class="text-[11px] text-slate-400 font-bold mt-0.5">大達成・お祝い</div>
         </div>
       </button>
@@ -189,11 +190,11 @@
       <!-- 8: シンキングタイム（ループ） -->
       <button id="thinkingBtn" data-id="8" data-file="8_think.mp3" data-loop="true" class="pad-btn group relative bg-slate-900 hover:bg-slate-800/90 border-2 border-sky-500/40 hover:border-sky-400 rounded-2xl p-5 flex flex-col items-center justify-center gap-3 shadow-lg shadow-sky-950/20">
         <span class="absolute top-2.5 left-3 text-[11px] font-mono-tech font-bold text-sky-400/80 bg-sky-950/80 border border-sky-800/60 px-2 py-0.5 rounded-md">[8]</span>
-        <span id="loopBadge" class="absolute top-2.5 right-3 text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-700 px-1.5 py-0.5 rounded">LOOP</span>
+        <span id="loopBadge" class="absolute top-2.5 right-3 text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-700 px-1.5 py-0.5 rounded">繰り返し</span>
         <div class="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-4xl group-hover:scale-110 transition-transform">🤔</div>
         <div class="text-center">
           <div class="text-base sm:text-lg font-black text-white group-hover:text-sky-300">シンキング</div>
-          <div class="text-[11px] text-slate-400 font-bold mt-0.5">チクタク（連続）</div>
+          <div class="text-[11px] text-slate-400 font-bold mt-0.5">チクタク（繰り返し／もう一度押すと停止）</div>
         </div>
       </button>
 
@@ -222,7 +223,7 @@
     <div class="bg-slate-900/50 border border-slate-800/80 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-400">
       <div class="flex items-start gap-2.5">
         <span class="text-base">⚡</span>
-        <div><strong class="text-slate-200">キャッシュ済み高速再生:</strong> 初回読み込み完了後は、ボタンを押した瞬間（0秒遅延）で迫力のサウンドが再生されます。</div>
+        <div><strong class="text-slate-200">押したらすぐ鳴ります:</strong> 最初に音を読み込むので、開いてから数秒待つと、押した瞬間に鳴ります。</div>
       </div>
       <div class="flex items-start gap-2.5">
         <span class="text-base">🤫</span>
@@ -237,7 +238,7 @@
   </main>
 
   <footer class="mt-auto py-5 px-4 border-t border-slate-900 bg-slate-950 text-center text-xs text-slate-500 font-mono-tech">
-    センセイボックス (SenseiBox) &copy; 2026 | Real Audio Engine
+    センセイボックス (SenseiBox) &copy; 2026
   </footer>
 
   <script>
@@ -251,14 +252,27 @@
     }
 
     function preloadAllSounds() {
-      document.querySelectorAll('.pad-btn').forEach(btn => {
+      const btns = document.querySelectorAll('.pad-btn');
+      let pending = 0;
+      const onSettle = () => {
+        pending--;
+        if (pending <= 0) {
+          const st = document.getElementById('statusText');
+          if (st && !loopingAudio) st.textContent = '準備OK';
+        }
+      };
+      btns.forEach(btn => {
         const fileName = btn.dataset.file;
         if (!fileName) return;
+        pending++;
         const audio = new Audio(`./${fileName}`);
         audio.preload = 'auto';
+        audio.addEventListener('loadeddata', onSettle, { once: true });
+        audio.addEventListener('error', onSettle, { once: true });
         audio.load();
         baseAudioCache.set(fileName, audio);
       });
+      if (pending === 0) onSettle();
     }
 
     function updateVolume() {
@@ -278,10 +292,20 @@
       visualTimer = setTimeout(() => {
         if (!loopingAudio) {
           eq.classList.remove('eq-active');
-          st.textContent = 'READY';
+          st.textContent = '準備OK';
           st.classList.replace('text-cyan-400', 'text-emerald-400');
         }
       }, duration);
+    }
+
+    let playErrorAlertShown = false;
+    function notifyPlayError() {
+      const st = document.getElementById('statusText');
+      if (st) st.textContent = '音が出ませんでした';
+      if (!playErrorAlertShown) {
+        playErrorAlertShown = true;
+        alert('音が出ませんでした。端末の音量とミュートを確認してください。学校のネットワークで音声ファイルが制限されている場合もあります。');
+      }
     }
 
     function playSound(btn) {
@@ -305,9 +329,9 @@
         const badge = document.getElementById('loopBadge');
         badge.textContent = '再生中';
         badge.className = 'absolute top-2.5 right-3 text-[10px] font-bold bg-sky-400 text-slate-950 px-1.5 py-0.5 rounded animate-pulse';
-        setVisualStatus('LOOPING', 999999);
+        setVisualStatus('繰り返し再生中', 999999);
 
-        audio.play().catch(err => console.error('再生エラー:', fileName, err));
+        audio.play().catch(err => { console.error('再生エラー:', fileName, err); notifyPlayError(); });
         return;
       }
 
@@ -317,10 +341,10 @@
       activePlayers.add(player);
 
       player.onended = () => activePlayers.delete(player);
-      player.onerror = () => activePlayers.delete(player);
+      player.onerror = () => { activePlayers.delete(player); notifyPlayError(); };
 
-      setVisualStatus('PLAYING', 1200);
-      player.play().catch(err => console.error('再生エラー:', fileName, err));
+      setVisualStatus('再生中', 1200);
+      player.play().catch(err => { console.error('再生エラー:', fileName, err); notifyPlayError(); });
     }
 
     function stopAll() {
@@ -344,12 +368,12 @@
       const eq = document.getElementById('eqVisualizer');
       const st = document.getElementById('statusText');
       eq.classList.remove('eq-active');
-      st.textContent = 'READY';
+      st.textContent = '準備OK';
       st.classList.replace('text-cyan-400', 'text-emerald-400');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
       preloadAllSounds();
 
       document.querySelectorAll('.pad-btn').forEach(btn => {
