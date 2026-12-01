@@ -1906,6 +1906,12 @@
       placeholder.classList.add('hidden');
 
       if (mode === 'pdf' || mode === 'image') {
+        // PDF/画像プレビューは原稿そのままのCanvas表示。テキスト用の縦書き
+        // (writing-mode: vertical-rl) が効いたままだと、チップが縦書きに
+        // なったりCanvasの配置が崩れたりするため、表示クラスだけ横書きに
+        // 固定する（設定値 isVertical 自体は変更しない）。
+        printArea.classList.remove('vertical-text');
+        printArea.classList.add('horizontal-text');
         rubyOutput.classList.add('hidden');
         overlayContainer.classList.remove('hidden');
         overlayControls.classList.remove('hidden');
@@ -1918,6 +1924,9 @@
         dlPdfBtn.classList.remove('hidden');
         dlPngBtn.classList.toggle('hidden', mode !== 'image');
       } else {
+        // テキスト/Wordモードでは保存されている縦書き・横書き設定を復元する
+        printArea.classList.toggle('vertical-text', isVertical);
+        printArea.classList.toggle('horizontal-text', !isVertical);
         overlayContainer.classList.add('hidden');
         overlayControls.classList.add('hidden');
         rubyOutput.classList.remove('hidden');
