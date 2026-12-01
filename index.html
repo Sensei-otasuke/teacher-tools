@@ -817,4 +817,45 @@
             const countBadge = t.querySelector('.cat-count');
             if (t.dataset.cat === currentCategory) {
               t.className = 'cat-tab px-3.5 py-2 rounded-xl bg-slate-900 text-white font-black text-xs shadow-2xs transition flex items-center gap-1.5';
-              if (countBadge) countBadge.className = 'cat-count font-mono-tech text-[10
+              if (countBadge) countBadge.className = 'cat-count font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white';
+            } else {
+              t.className = 'cat-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 font-black text-xs transition flex items-center gap-1.5';
+              if (countBadge) countBadge.className = 'cat-count font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200/80 text-slate-600';
+            }
+          });
+          renderPinsAndFilter();
+        };
+      });
+
+      // ピン留めボタン
+      document.querySelectorAll('.pin-btn').forEach(btn => {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          togglePin(btn.dataset.pin);
+        };
+      });
+
+      // PC＆モバイル検索連動＋クリアボタン
+      const pcSearch = document.getElementById('toolSearchInput');
+      const mobSearch = document.getElementById('mobileSearchInput');
+      const pcClear = document.getElementById('pcSearchClearBtn');
+      const mobClear = document.getElementById('mobSearchClearBtn');
+
+      const syncSearch = (val) => {
+        searchQuery = val;
+        if (pcSearch && pcSearch.value !== val) pcSearch.value = val;
+        if (mobSearch && mobSearch.value !== val) mobSearch.value = val;
+        renderPinsAndFilter();
+      };
+
+      if (pcSearch) pcSearch.oninput = (e) => syncSearch(e.target.value);
+      if (mobSearch) mobSearch.oninput = (e) => syncSearch(e.target.value);
+      if (pcClear) pcClear.onclick = () => { syncSearch(''); pcSearch.focus(); };
+      if (mobClear) mobClear.onclick = () => { syncSearch(''); mobSearch.focus(); };
+
+      renderPinsAndFilter();
+    });
+  </script>
+</body>
+</html>
