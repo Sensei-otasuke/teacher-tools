@@ -569,6 +569,7 @@ font-weight: 800;
       range: 'easy',        // 'easy' | 'normal' | 'hard'
       noDuplicate: true,
       noNegativeSub: true,
+      divKuku: false,       // 3年わり算プリセット専用：九九の範囲（最大81÷9）で作る
       showHeader: true,
       printTitle: 'ます計算',
       topNums: [],
@@ -609,6 +610,7 @@ font-weight: 800;
           range: state.range,
           noDuplicate: state.noDuplicate,
           noNegativeSub: state.noNegativeSub,
+          divKuku: state.divKuku,
           showHeader: state.showHeader,
           printTitle: state.printTitle,
           topNums: state.topNums,
@@ -673,12 +675,54 @@ font-weight: 800;
     }
 
     /**
+     * 3年わり算プリセット専用：九九の範囲に収まる「わる数」と「わられる数」の組み合わせ。
+     * どの組み合わせでも、全マスが「わられる数 ÷ わる数 ＝ 9以下の答え」になり、わられる数は最大54（81÷9の範囲内）。
+     */
+    const KUKU_FAMILIES = [
+      { tops: [2, 3, 6], lefts: [6, 12, 18] },
+      { tops: [2, 4], lefts: [4, 8, 12, 16] },
+      { tops: [3, 6], lefts: [6, 12, 18, 24] },
+      { tops: [4, 8], lefts: [8, 16, 24, 32] },
+      { tops: [3, 9], lefts: [9, 18, 27] },
+      { tops: [6, 9], lefts: [18, 36, 54] },
+      { tops: [4, 6], lefts: [12, 24, 36] },
+      { tops: [2, 4, 8], lefts: [8, 16] },
+      { tops: [3, 4, 6], lefts: [12, 24] },
+      { tops: [6, 8], lefts: [24, 48] }
+    ];
+
+    function fillByCycling(values, count) {
+      const shuffled = [...values];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const out = [];
+      for (let i = 0; i < count; i++) out.push(shuffled[i % shuffled.length]);
+      return out;
+    }
+
+    function generateKukuDivision() {
+      const n = state.size;
+      const fam = KUKU_FAMILIES[randInt(0, KUKU_FAMILIES.length - 1)];
+      state.topNums = fillByCycling(fam.tops, n);
+      state.leftNums = fillByCycling(fam.lefts, n);
+      // このモードでは同じ数字の繰り返しが前提なので、かぶり通知は出さない
+      autoDupForced = false;
+    }
+
+    /**
      * おまかせモードで上のはし・左のはしの数字を生成する
      */
     function generateAutoNumbers() {
       const n = state.size;
       const maxVal = RANGE_MAX[state.range] || 9;
       autoDupForced = false;
+
+      if (state.op === 'div' && state.divKuku) {
+        generateKukuDivision();
+        return;
+      }
 
       if (state.op === 'div') {
         // わり算：先にわる数（上の数）を1〜9で決める。最小公倍数 L が小さい組み合わせを優先する
@@ -903,6 +947,9 @@ btn.className = active
 });
 
 document.getElementById('divAutoNote').classList.toggle('hidden', state.op!== 'div');
+document.getElementById('divAutoNote').textContent = (state.op === 'div' && state.divKuku)
+  ? '※3年わり算では、九九の範囲（最大81÷9）で答えられる数を作ります。同じ数字がくり返し出ます。'
+  : '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。';
 document.getElementById('dupAutoNotice').classList.toggle('hidden',!(state.numMode === 'auto' && autoDupForced));
 
 // 手入力欄の必要個数表示
@@ -1376,6 +1423,7 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
     // ==========================================
     function applyPreset(presetKey) {
       state.preset = presetKey;
+      state.divKuku = presetKey === 'g3_div';
       showAnswersOnScreen = false;
 
       if (presetKey === 'g1_add') {
@@ -1428,6 +1476,7 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
       btn.onclick = () => {
         state.op = btn.dataset.op;
         state.preset = 'free';
+        state.divKuku = false;
         if (state.numMode === 'auto') generateAutoNumbers();
         saveSettings();
         renderAll();
@@ -1439,6 +1488,7 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
       if (clamped === state.size) return;
       state.size = clamped;
       state.preset = 'free';
+      state.divKuku = false;
       if (state.numMode === 'auto') generateAutoNumbers();
       saveSettings();
       renderAll();
@@ -1475,6 +1525,7 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
       btn.onclick = () => {
         state.range = btn.dataset.range;
         state.preset = 'free';
+        state.divKuku = false;
         generateAutoNumbers();
         saveSettings();
         renderAll();
