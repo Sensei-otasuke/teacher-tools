@@ -62,6 +62,9 @@
       --ruby-color: #475569;
     }
     ruby { ruby-align: center; }
+/* プレビューがカラム幅を超えて広がらないようにする */
+#rightColumn, #previewCard, #overlayPreviewContainer, #overlayPagesList { min-width: 0; }
+#overlayPagesList { width: 100%; }
     rt {
       font-size: var(--ruby-scale);
       font-weight: 700;
@@ -440,6 +443,13 @@
               <input id="overlayBgHaloCheck" type="checkbox" checked class="w-3.5 h-3.5 accent-indigo-600 rounded">
               <span>白フチ背景（線と重なっても読みやすく）</span>
             </label>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="font-bold text-slate-700 mr-1">プレビュー倍率:</span>
+            <button type="button" class="overlay-zoom-btn px-2 py-0.5 rounded border transition bg-indigo-600 text-white border-indigo-600" data-zoom-val="100%">全体</button>
+            <button type="button" class="overlay-zoom-btn px-2 py-0.5 rounded border transition bg-white text-slate-600 border-slate-300 hover:bg-indigo-50" data-zoom-val="125%">125%</button>
+            <button type="button" class="overlay-zoom-btn px-2 py-0.5 rounded border transition bg-white text-slate-600 border-slate-300 hover:bg-indigo-50" data-zoom-val="150%">150%</button>
+            <button type="button" class="overlay-zoom-btn px-2 py-0.5 rounded border transition bg-white text-slate-600 border-slate-300 hover:bg-indigo-50" data-zoom-val="200%">200%</button>
           </div>
         </div>
 
@@ -868,6 +878,16 @@
         if (el) el.addEventListener('change', saveSettings);
       });
       document.getElementById('overlayOffsetSlider').addEventListener('input', saveSettings);
+      document.querySelectorAll('.overlay-zoom-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          overlayPreviewZoom = btn.dataset.zoomVal;
+          document.querySelectorAll('.overlay-preview-canvas').forEach(cv => { cv.style.width = overlayPreviewZoom; });
+          document.querySelectorAll('.overlay-zoom-btn').forEach(b => {
+            const active = b.dataset.zoomVal === overlayPreviewZoom;
+            b.className = 'overlay-zoom-btn px-2 py-0.5 rounded border transition ' + (active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50');
+          });
+        });
+      });
       document.querySelectorAll('.rsize-btn').forEach(btn => btn.addEventListener('click', saveSettings));
       document.getElementById('dirHorizontalBtn').addEventListener('click', saveSettings);
       document.getElementById('dirVerticalBtn').addEventListener('click', saveSettings);
@@ -2087,28 +2107,6 @@
         pageLabel.textContent = `PAGE ${pageIdx + 1} / ${overlayPages.length}`;
         header.appendChild(pageLabel);
 
-        const zoomBox = document.createElement('span');
-        zoomBox.className = 'flex items-center gap-1';
-        const zoomLabel = document.createElement('span');
-        zoomLabel.textContent = 'プレビュー倍率:';
-        zoomBox.appendChild(zoomLabel);
-        [['100%', '全体'], ['125%', '125%'], ['150%', '150%'], ['200%', '200%']].forEach(([val, label]) => {
-          const zb = document.createElement('button');
-          zb.type = 'button';
-          zb.textContent = label;
-          zb.dataset.zoomVal = val;
-          zb.className = 'overlay-zoom-btn px-1.5 py-0.5 rounded border transition ' + (overlayPreviewZoom === val ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50');
-          zb.onclick = () => {
-            overlayPreviewZoom = val;
-            document.querySelectorAll('.overlay-preview-canvas').forEach(cv => { cv.style.width = val; });
-            document.querySelectorAll('.overlay-zoom-btn').forEach(b => {
-              const active = b.dataset.zoomVal === val;
-              b.className = 'overlay-zoom-btn px-1.5 py-0.5 rounded border transition ' + (active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50');
-            });
-          };
-          zoomBox.appendChild(zb);
-        });
-        header.appendChild(zoomBox);
 
         const canvas = document.createElement('canvas');
         canvas.className = 'overlay-preview-canvas block cursor-pointer';
