@@ -38,6 +38,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- PDF保存用ライブラリ -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 
   <!-- 動的印刷用紙サイズ定義 -->
   <style id="dynamicPageStyle">
@@ -129,6 +132,10 @@
         <button id="headerPrintBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center gap-1.5">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>この用紙を印刷する</span>
+        </button>
+        <button id="headerPdfBtn" class="px-4 py-2 bg-white hover:bg-emerald-50 active:scale-98 text-emerald-700 border-2 border-emerald-600 font-black text-xs sm:text-sm rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>PDFで保存</span>
         </button>
       </div>
     </div>
@@ -997,6 +1004,40 @@
       };
 
       document.getElementById('headerPrintBtn').onclick = () => window.print();
+
+      // PDFで保存（用紙プレビューをそのまま画像化し、用紙サイズ実寸のPDFにする）
+      async function downloadSheetPdf() {
+        const pdfBtn = document.getElementById('headerPdfBtn');
+        const label = pdfBtn.querySelector('span');
+        if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+          alert('PDF保存の準備ができませんでした。通信環境を確認するか、「この用紙を印刷する」の印刷画面で「PDFに保存」を選んでも同じ用紙が作れます。');
+          return;
+        }
+        const sheet = document.getElementById('paperSheet');
+        const base = PAPER_SIZES[state.paper];
+        const pw = state.orientation === 'portrait' ? base.w : base.h;
+        const ph = state.orientation === 'portrait' ? base.h : base.w;
+        pdfBtn.disabled = true;
+        const origLabel = label.textContent;
+        label.textContent = 'PDFを作成中…';
+        sheet.style.transform = 'none';
+        sheet.style.marginBottom = '0px';
+        try {
+          const canvas = await html2canvas(sheet, { scale: 3, backgroundColor: '#ffffff', logging: false });
+          const dataUrl = canvas.toDataURL('image/png');
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: pw > ph ? 'landscape' : 'portrait', unit: 'mm', format: [pw, ph], compress: true });
+          pdf.addImage(dataUrl, 'PNG', 0, 0, pw, ph);
+          pdf.save('方眼プリント_' + state.paper + '.pdf');
+        } catch (e) {
+          alert('PDFの作成に失敗しました。「この用紙を印刷する」の印刷画面で「PDFに保存」を選んでも同じ用紙が作れます。');
+        } finally {
+          applyPreviewScale();
+          pdfBtn.disabled = false;
+          label.textContent = origLabel;
+        }
+      }
+      document.getElementById('headerPdfBtn').onclick = downloadSheetPdf;
 
       window.addEventListener('resize', applyPreviewScale);
 
