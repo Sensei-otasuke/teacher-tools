@@ -39,7 +39,7 @@
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- PDF保存用ライブラリ -->
-  <script src="https://cdn.jsdelivr.net/npm/dom-to-image-more@3.3.0/dist/dom-to-image-more.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 
   <!-- 動的印刷用紙サイズ定義 -->
@@ -1263,7 +1263,7 @@
       async function downloadSheetPdf() {
         const pdfBtn = document.getElementById('headerPdfBtn');
         const label = pdfBtn.querySelector('span');
-        if (typeof domtoimage === 'undefined' || typeof window.jspdf === 'undefined') {
+        if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
           alert('PDF保存の準備ができませんでした。通信環境を確認するか、「この用紙を印刷する」の印刷画面で「PDFに保存」を選んでも同じ用紙が作れます。');
           return;
         }
@@ -1274,14 +1274,11 @@
         pdfBtn.disabled = true;
         const origLabel = label.textContent;
         label.textContent = 'PDFを作成中…';
+        sheet.style.transform = 'none';
+        sheet.style.marginBottom = '0px';
         try {
-          const scale = 3;
-          const dataUrl = await domtoimage.toPng(sheet, {
-            width: sheet.offsetWidth * scale,
-            height: sheet.offsetHeight * scale,
-            bgcolor: '#ffffff',
-            style: { transform: 'scale(' + scale + ')', transformOrigin: 'top left', margin: '0px' }
-          });
+          const canvas = await html2canvas(sheet, { scale: 3, backgroundColor: '#ffffff', logging: false });
+          const dataUrl = canvas.toDataURL('image/png');
           const { jsPDF } = window.jspdf;
           const pdf = new jsPDF({ orientation: pw > ph ? 'landscape' : 'portrait', unit: 'mm', format: [pw, ph], compress: true });
           pdf.addImage(dataUrl, 'PNG', 0, 0, pw, ph);
@@ -1289,6 +1286,7 @@
         } catch (e) {
           alert('PDFの作成に失敗しました。「この用紙を印刷する」の印刷画面で「PDFに保存」を選んでも同じ用紙が作れます。');
         } finally {
+          applyPreviewScale();
           pdfBtn.disabled = false;
           label.textContent = origLabel;
         }
