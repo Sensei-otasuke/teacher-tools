@@ -410,6 +410,42 @@
     };
 
     // ==========================================
+    // 2.5 前回の設定の自動保存・復元（このブラウザの中だけ）
+    // ==========================================
+    const GRID_STORAGE_KEY = 'senseibox_grid_v1';
+    function saveGridState() {
+      try { localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function loadGridState() {
+      try {
+        const raw = localStorage.getItem(GRID_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return;
+        const enums = {
+          paper: ['A4', 'A3', 'B5', 'B4'],
+          orientation: ['portrait', 'landscape'],
+          sizeMode: ['mm', 'count'],
+          layoutType: ['grid', 'genkou', 'kanji_v', 'kanji_h'],
+          color: ['black', 'blue', 'green'],
+          intensity: ['light', 'normal', 'dark']
+        };
+        for (const k of Object.keys(enums)) {
+          if (enums[k].includes(saved[k])) state[k] = saved[k];
+        }
+        const nums = { marginMm: [5, 25], cellMm: [1, 50], colsCount: [2, 80], rowsCount: [2, 100] };
+        for (const k of Object.keys(nums)) {
+          const v = Number(saved[k]);
+          if (Number.isFinite(v) && v >= nums[k][0] && v <= nums[k][1]) state[k] = v;
+        }
+        for (const k of ['crossLeader', 'boldEvery5', 'showHeader', 'showScale']) {
+          if (typeof saved[k] === 'boolean') state[k] = saved[k];
+        }
+        if (typeof saved.sheetTitle === 'string') state.sheetTitle = saved.sheetTitle.slice(0, 100);
+      } catch (e) {}
+    }
+
+    // ==========================================
     // 3. 印刷CSS（@page）同期 ＆ プレビュー倍率調整
     // ==========================================
     function syncPrintPageRule() {
@@ -699,6 +735,7 @@
       );
 
       renderHtmlToSheet(paperW, paperH, margin, headerH, footerH, palette, totalGridW, totalGridH, svgParts, 0.25);
+      saveGridState();
     }
 
     function renderHtmlToSheet(paperW, paperH, margin, headerH, footerH, palette, totalGridW, totalGridH, svgParts, pad) {
@@ -1041,6 +1078,7 @@
 
       window.addEventListener('resize', applyPreviewScale);
 
+      loadGridState();
       syncUiButtons();
       renderSheet();
     });
