@@ -704,7 +704,7 @@
     function renderHtmlToSheet(paperW, paperH, margin, headerH, footerH, palette, totalGridW, totalGridH, svgParts, pad) {
       const headerHtml = state.showHeader
         ? `<div style="height:${headerH}mm; color:${palette.text}; border-bottom: 0.35mm solid ${palette.main};" class="w-full flex items-end justify-between pb-1.5 mb-2 shrink-0">
-            <div class="font-black text-[13pt] tracking-tight truncate pr-3">${escapeHtml(state.sheetTitle)}</div>
+            <div style="line-height:1.5; padding-top:0.7mm;" class="font-black text-[13pt] tracking-tight truncate pr-3">${escapeHtml(state.sheetTitle)}</div>
             <div class="text-[10.5pt] font-bold whitespace-nowrap flex items-baseline">
               <span class="inline-block w-[8mm]"></span><span>年</span>
               <span class="inline-block w-[8mm]"></span><span>組</span>

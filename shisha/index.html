@@ -430,6 +430,44 @@
     };
 
     // ==========================================
+    // 2.5 前回の設定と内容の自動保存・復元（このブラウザの中だけ）
+    // ==========================================
+    const SHISHA_STORAGE_KEY = 'senseibox_shisha_v1';
+    function saveShishaState() {
+      try { localStorage.setItem(SHISHA_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function loadShishaState() {
+      try {
+        const raw = localStorage.getItem(SHISHA_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== 'object') return;
+        const enums = {
+          paper: ['A4', 'A3', 'B5', 'B4'],
+          orientation: ['portrait', 'landscape'],
+          direction: ['vertical', 'horizontal'],
+          shishaMode: ['copy_blank', 'trace_blank', 'model_only'],
+          sizeMode: ['count', 'mm'],
+          color: ['black', 'blue', 'green'],
+          traceShade: ['light', 'normal', 'dark']
+        };
+        for (const k of Object.keys(enums)) {
+          if (enums[k].includes(saved[k])) state[k] = saved[k];
+        }
+        const nums = { charsPerLine: [4, 40], linesCount: [2, 30], cellMm: [1, 60] };
+        for (const k of Object.keys(nums)) {
+          const v = Number(saved[k]);
+          if (Number.isFinite(v) && v >= nums[k][0] && v <= nums[k][1]) state[k] = v;
+        }
+        for (const k of ['hasFurigana', 'crossLeader', 'showHeader', 'hideModelText']) {
+          if (typeof saved[k] === 'boolean') state[k] = saved[k];
+        }
+        if (typeof saved.sheetTitle === 'string') state.sheetTitle = saved.sheetTitle.slice(0, 100);
+        if (typeof saved.rawText === 'string') state.rawText = saved.rawText.slice(0, 10000);
+      } catch (e) {}
+    }
+
+    // ==========================================
     // 3. テキストパーサー（厳密ルビ判定・枠強調・吹き出し・縦書き約物処理）
     // ==========================================
     const ROTATE_90_CHARS = new Set(['ー', '―', '…', '〜', '～', '（', '）', '(', ')', '「', '」', '『', '』', '【', '】', '［', '］', '＜', '＞', '＝', '=']);
@@ -890,7 +928,7 @@
       // 上部ヘッダー（年・組・番・なまえ）
       const headerHtml = state.showHeader
         ? `<div style="height:${headerH}mm; color:${palette.text}; border-bottom: 0.35mm solid ${palette.main};" class="w-full flex items-end justify-between pb-1.5 mb-2 shrink-0">
-            <div class="font-black text-[13pt] tracking-tight truncate pr-3 flex-1 min-w-0">${escapeHtml(state.sheetTitle)}</div>
+            <div style="line-height:1.5; padding-top:0.7mm;" class="font-black text-[13pt] tracking-tight truncate pr-3 flex-1 min-w-0">${escapeHtml(state.sheetTitle)}</div>
             <div class="text-[10.5pt] font-bold whitespace-nowrap flex items-baseline">
               <span class="inline-block w-[8mm]"></span><span>年</span>
               <span class="inline-block w-[8mm]"></span><span>組</span>
@@ -919,6 +957,7 @@
       `;
 
       applyPreviewScale();
+      saveShishaState();
     }
 
     function escapeHtml(str) {
@@ -1295,6 +1334,7 @@
 
       window.addEventListener('resize', applyPreviewScale);
 
+      loadShishaState();
       syncUiButtons();
       renderSheet();
     });
