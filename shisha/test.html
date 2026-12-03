@@ -264,6 +264,8 @@
         <!-- B. 実寸サイズ指定（mm） -->
         <div id="mmControlPanel" class="hidden space-y-2.5">
           <div class="flex flex-wrap gap-1.5">
+            <button data-mm="5" class="mm-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono-tech font-bold text-xs">5mm</button>
+            <button data-mm="8" class="mm-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono-tech font-bold text-xs">8mm</button>
             <button data-mm="10" class="mm-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono-tech font-bold text-xs">10mm</button>
             <button data-mm="12" class="mm-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono-tech font-bold text-xs">12mm</button>
             <button data-mm="15" class="mm-chip px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 ring-2 ring-indigo-400 font-mono-tech font-black text-xs">15mm</button>
@@ -274,7 +276,7 @@
           <div class="flex items-center justify-between pt-1">
             <label class="text-xs font-bold text-slate-600">1マスの大きさ（自由入力）</label>
             <div class="flex items-center gap-1.5">
-              <input id="cellSizeMmInput" type="number" min="5" max="40" step="0.5" value="15" class="w-20 p-1.5 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none">
+              <input id="cellSizeMmInput" type="number" min="3" max="50" step="0.5" value="15" class="w-20 p-1.5 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none">
               <span class="text-xs font-bold text-slate-500">mm</span>
             </div>
           </div>
