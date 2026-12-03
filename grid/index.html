@@ -199,12 +199,12 @@
 
         <!-- 指定方法タブ（実寸mm指定 / マス数指定） -->
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-black">
-          <button id="modeMmBtn" class="py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">実寸サイズ指定（mm）</button>
-          <button id="modeCountBtn" class="py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition">マス数指定（縦×横）</button>
+          <button id="modeCountBtn" class="py-1.5 rounded-lg bg-white text-slate-900 shadow-2xs transition">マス数指定（縦×横）</button>
+          <button id="modeMmBtn" class="py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition">実寸サイズ指定（mm）</button>
         </div>
 
         <!-- A. 実寸サイズ指定（mm）パネル -->
-        <div id="mmControlPanel" class="space-y-2.5">
+        <div id="mmControlPanel" class="hidden space-y-2.5">
           <div class="flex flex-wrap gap-1.5">
             <button data-mm="5" class="mm-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono-tech font-bold text-xs">5mm</button>
             <button data-mm="8" class="mm-chip px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono-tech font-bold text-xs">8mm</button>
@@ -225,7 +225,7 @@
         </div>
 
         <!-- B. マス数指定（縦×横）パネル -->
-        <div id="countControlPanel" class="hidden space-y-2.5">
+        <div id="countControlPanel" class="space-y-2.5">
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-bold text-slate-500 mb-1">横のマス数（列の数）</label>
@@ -394,7 +394,7 @@
       paper: 'A4',
       orientation: 'portrait', // 'portrait' | 'landscape'
       marginMm: 12,
-      sizeMode: 'mm', // 'mm' | 'count'
+      sizeMode: 'count', // 'count' | 'mm'
       cellMm: 10,
       colsCount: 20,
       rowsCount: 20,
