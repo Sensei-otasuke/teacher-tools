@@ -1617,7 +1617,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           ? `${y}年${mo}月 予定表`
           : ((state.monthlyTitle || '').trim() || `${y}年${mo}月 予定表`);
         addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
-        addText(pg, '　　年　　組　　なまえ：　　　　　　　', maxX, curY + 6.0, { fontSizeMm: 3.0, color: textMutedColor, align: 'right' });
         curY += 10;
 
         const startBase = state.monthlyStartDow === 'mon' ? 1 : 0;
