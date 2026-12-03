@@ -33,8 +33,6 @@ html { -webkit-text-size-adjust: 100%;}
 body {
 font-family: 'Zen Kaku Gothic New', sans-serif;
 background-color: var(--paper);
-background-image: radial-gradient(#E9E1D0 0.65px, transparent 0.65px);
-background-size: 22px 22px;
 color: var(--ink);
 touch-action: manipulation;
 -webkit-tap-highlight-color: transparent;
@@ -613,7 +611,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <h2 class="sec-title">仕上がり</h2>
 <span id="previewSpecBadge" class="text-xs font-black px-3 py-1.5 rounded-full" style="background: #EEF2F8; color: var(--indigo); border: 1px solid #C9D6EA;">A4 たて (210×297mm)</span>
 </div>
-<div class="rounded-2xl p-4 sm:p-8" style="background: #EDE6D6; background-image: radial-gradient(#DDD2BA 0.6px, transparent 0.6px); background-size: 18px 18px;">
+<div class="rounded-2xl p-4 sm:p-8" style="background: #EDE6D6;">
 <div id="svgPreviewWrapper" class="flex flex-col items-center gap-6"></div>
 </div>
 <p class="text-[11px] font-bold" style="color: var(--warm-gray);">※プレビューは実際のPDFと同じ寸法比率です。書き出したPDFはGoodNotesの用紙サイズにぴったり合います。</p>
@@ -630,7 +628,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <span class="font-mincho font-bold text-lg" style="color: var(--ink);">仕上がり</span>
 <button type="button" id="previewSheetClose" class="font-black text-sm px-4 py-2 rounded-full" style="background: var(--indigo); color: #FFFDF8; min-height: 44px;">閉じる</button>
 </div>
-<div id="previewSheetBody" class="p-4 sm:p-8" style="overflow-y: auto; height: calc(100% - 65px); background: #EDE6D6; background-image: radial-gradient(#DDD2BA 0.6px, transparent 0.6px); background-size: 18px 18px;">
+<div id="previewSheetBody" class="p-4 sm:p-8" style="overflow-y: auto; height: calc(100% - 65px); background: #EDE6D6;">
 <div id="previewSheetContent" class="flex flex-col items-center gap-6 max-w-3xl mx-auto"></div>
 </div>
 </div>
