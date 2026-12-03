@@ -3404,6 +3404,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       }
       if (act === 'openSettings') {
         state.layout = sec.layout;
+        if (sec.layout === 'monthly' && sec.ym) {
+          const yy = Number(sec.ym.slice(0, 4)), mm = Number(sec.ym.slice(5, 7));
+          if (yy && mm) {
+            state.monthlyYear = yy;
+            state.monthlyMonth = mm;
+            if (/^\d{1,2}月$/.test((state.monthlyTitle || '').trim())) state.monthlyTitle = `${mm}月`;
+          }
+        }
         editingSectionIdx = -1;
         updateAll();
         const card = document.getElementById('layoutSeg').closest('section');
