@@ -18,8 +18,6 @@
   body {
     font-family: "Zen Kaku Gothic New", sans-serif; color: var(--ink);
     background-color: var(--paper-bg);
-    background-image: radial-gradient(#E7DFCE 0.55px, transparent 0.55px);
-    background-size: 18px 18px;
   }
   .font-mincho { font-family: "Shippori Mincho B1", serif; }
   .card { background: var(--paper-panel); border: 1px solid var(--hairline); border-radius: 20px; box-shadow: 0 1px 2px rgba(35,42,53,.05), 0 10px 28px -18px rgba(35,42,53,.28); }
@@ -49,7 +47,7 @@
       <li>・ <strong style="color: var(--ink);">児童名簿</strong>（提出物チェック用。チェック列の見出しは自由に変更でき、横向きでは左右2つに分かれます）</li>
       <li>・ <strong style="color: var(--ink);">月間予定表</strong>（週案と日付をそろえると相互ジャンプできます）</li>
       <li>・ レイアウトを組み合わせて、表紙・目次つきの<strong style="color: var(--ink);">ノートブック（1冊のPDF）</strong>にもできます</li>
-      <li>・ 用紙はA4・B5・A5・GoodNotes標準（たて／よこ）。サイズはGoodNotesの用紙にぴったり合わせて作ります</li>
+      <li>・ 用紙はA4（たて／よこ）・B5・A5・GoodNotes標準（たて／よこ）。サイズはGoodNotesの用紙にぴったり合わせて作ります</li>
     </ul>
   </section>
 
@@ -108,7 +106,6 @@
     </div>
   </section>
 
-  <section class="card p-5 sm:p-6 space-y-4">
   <section class="card p-5 sm:p-6 space-y-5">
     <h2 class="sec-title">6. レイアウト別の使い方・活用例</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -203,12 +200,13 @@
     </div>
   </section>
 
+  <section class="card p-5 sm:p-6 space-y-4">
     <h2 class="sec-title">7. 席替えメーカーとの連携</h2>
     <p>センセイボックスの「席替えメーカー」で決めた座席を、そのまま座席表にできます。</p>
     <ul>
       <li><strong>同じ端末の場合：</strong>座席表の設定にある「席替えの結果を取り込む（この端末）」を押すだけです。マス目・黒板の向き・名前の並びが自動で合います。</li>
       <li><strong>別の端末の場合：</strong>席替えメーカーの「📱 グッドノートで座席表を作る」でQRコードを表示し、iPadのカメラで読み取ってください。リンクをコピーして送る方法もあります。</li>
-      <li>取り込みのときは確認画面が出ます。間違えて取り込んでも、「取り込み前に戻す」ボタンで元に戻せます。</li>
+      <li>取り込む前には確認画面が出ます（QRコードからの取り込みは、取り込んだ直後に「取り込み前に戻す」ボタンで元に戻せます）。</li>
       <li>逆に、このアプリの名簿を席替えメーカーへ渡すこともできます。同じ端末なら「席替えメーカーで開く（名簿を渡す）」、別の端末へは「席替えメーカーへ渡す（QR・リンク）」でQRコードを表示してください。</li>
     </ul>
   </section>
