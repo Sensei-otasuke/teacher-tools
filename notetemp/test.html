@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>ノートテンプレメーカー｜GoodNotesで使える先生用ノート用紙作成</title>
+<link rel="icon" href="../logo.png" type="image/png">
+
+<!-- Tailwind CSS (jsDelivr) -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<!-- pdf-lib / fontkit / JSZip (jsDelivr) -->
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<style>
+body { font-family: 'M PLUS Rounded 1c', sans-serif;}
+.font-num { font-family: 'Chivo Mono', monospace;}
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-teal-600 selection:text-white">
+
+<!-- ヘッダー -->
+<header class="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+<div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="トップへ戻る">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+</a>
+<div class="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-xl shrink-0">
+📒
+</div>
+<div class="min-w-0">
+<h1 class="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">ノートテンプレメーカー</h1>
+<p class="text-[11px] sm:text-xs text-slate-500 font-bold truncate">GoodNotesで使える先生用ノート用紙を、自分の学級に合わせて作れます</p>
+</div>
+</div>
+
+<div class="flex items-center gap-2 shrink-0">
+<a href="#howToUseSection" class="px-3 py-1.5 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-black transition whitespace-nowrap">
+使い方・取り込み方
+</a>
+<span class="hidden md:inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full whitespace-nowrap">
+外部送信なしで安心
+</span>
+</div>
+</div>
+</header>
+
+<!-- メインコンテナ -->
+<main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+<!-- 3ステップ案内バー -->
+<section class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-2xs">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm font-black text-slate-800">
+<div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+<span class="w-6 h-6 rounded-full bg-teal-700 text-white font-num text-xs flex items-center justify-center shrink-0">1</span>
+<span>① 用紙とレイアウトを選ぶ</span>
+</div>
+<div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+<span class="w-6 h-6 rounded-full bg-teal-700 text-white font-num text-xs flex items-center justify-center shrink-0">2</span>
+<span>② 項目を合わせる</span>
+</div>
+<div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+<span class="w-6 h-6 rounded-full bg-teal-700 text-white font-num text-xs flex items-center justify-center shrink-0">3</span>
+<span>③ PDFを書き出す</span>
+</div>
+</div>
+</section>
+
+<!-- 2カラム（スマホ縦積み） -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+<!-- 左カラム：設定パネル (5カラム) -->
+<div class="lg:col-span-5 space-y-4">
+
+<!-- ステップ1：用紙とレイアウトを選ぶ -->
+<section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs space-y-4">
+<h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+<span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs flex items-center justify-center font-num">1</span>
+<span>用紙とレイアウトを選ぶ</span>
+</h2>
+
+<!-- レイアウト選択 -->
+<div class="space-y-1.5">
+<label class="block text-xs font-black text-slate-700">レイアウト（用途）</label>
+<div class="grid grid-cols-3 gap-2">
+<button type="button" data-layout="weekly" class="layout-btn py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm transition text-center">
+週案
+</button>
+<button type="button" data-layout="observation" class="layout-btn py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm transition text-center">
+児童観察記録
+</button>
+<button type="button" data-layout="meeting" class="layout-btn py-3 px-2 rounded-2xl border-2 font-black text-xs sm:text-sm transition text-center">
+会議メモ
+</button>
+</div>
+</div>
+
+<!-- 用紙サイズ選択 -->
+<div class="space-y-1.5">
+<label class="block text-xs font-black text-slate-700">用紙サイズ</label>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<button type="button" data-paper="A4" class="paper-btn py-2.5 px-3 rounded-xl border-2 font-black text-xs text-left transition">
+A4 たて <span class="font-bold text-slate-500">(210×297mm)</span>
+</button>
+<button type="button" data-paper="A4L" class="paper-btn py-2.5 px-3 rounded-xl border-2 font-black text-xs text-left transition">
+A4 よこ <span class="font-bold text-slate-500">(297×210mm)</span>
+</button>
+<button type="button" data-paper="B5" class="paper-btn py-2.5 px-3 rounded-xl border-2 font-black text-xs text-left transition">
+B5 たて <span class="font-bold text-slate-500">(182×257mm)</span>
+</button>
+<button type="button" data-paper="A5" class="paper-btn py-2.5 px-3 rounded-xl border-2 font-black text-xs text-left transition">
+A5 たて <span class="font-bold text-slate-500">(148×210mm)</span>
+</button>
+<button type="button" data-paper="GN" class="paper-btn sm:col-span-2 py-2.5 px-3 rounded-xl border-2 font-black text-xs text-left transition">
+GoodNotes標準たて <span class="font-bold text-slate-500">(約161×208mm・iPad画面専用)</span>
+</button>
+</div>
+</div>
+
+<!-- 余白・色・線の濃さ -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+<div>
+<label for="marginPresetSelect" class="block text-[11px] font-black text-slate-600 mb-1">余白</label>
+<select id="marginPresetSelect" class="w-full p-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="screen">画面用 (8mm)</option>
+<option value="print" selected>印刷用 (12mm)</option>
+<option value="file">とじしろ用 (左18mm)</option>
+</select>
+</div>
+<div>
+<label for="colorModeSelect" class="block text-[11px] font-black text-slate-600 mb-1">色</label>
+<select id="colorModeSelect" class="w-full p-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="mono" selected>モノクロ（標準）</option>
+<option value="color">カラー（ティール）</option>
+</select>
+</div>
+<div>
+<label for="lineShadeSelect" class="block text-[11px] font-black text-slate-600 mb-1">線の濃さ</label>
+<select id="lineShadeSelect" class="w-full p-2 text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="normal" selected>ふつう</option>
+<option value="light">うすい</option>
+</select>
+</div>
+</div>
+</section>
+
+<!-- ステップ2：項目を合わせる（レイアウト別設定） -->
+<section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs space-y-4">
+<h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+<span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs flex items-center justify-center font-num">2</span>
+<span>項目を合わせる</span>
+</h2>
+
+<!-- レイアウト1：週案設定 -->
+<div id="settingsWeekly" class="space-y-3.5 text-xs sm:text-sm">
+<div>
+<label for="weeklyTitleInput" class="block text-xs font-black text-slate-700 mb-1">見出しタイトル</label>
+<input id="weeklyTitleInput" type="text" value="週間指導計画" class="w-full p-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-teal-600 focus:outline-none">
+</div>
+
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label for="weeklyDaysSelect" class="block text-xs font-black text-slate-700 mb-1">曜日</label>
+<select id="weeklyDaysSelect" class="w-full p-2.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="5" selected>月〜金（5日）</option>
+<option value="6">月〜土（6日）</option>
+</select>
+</div>
+<div>
+<label for="weeklyPeriodsSelect" class="block text-xs font-black text-slate-700 mb-1">1日のコマ数</label>
+<select id="weeklyPeriodsSelect" class="w-full p-2.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="4">4時間目まで</option>
+<option value="5">5時間目まで</option>
+<option value="6" selected>6時間目まで</option>
+<option value="7">7時間目まで</option>
+</select>
+</div>
+</div>
+
+<div class="space-y-2 pt-1">
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="weeklyTwoRowsCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>各コマを「教科」＋「内容」の2段にする</span>
+</label>
+
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="weeklyShowTimeCheck" type="checkbox" class="w-4 h-4 accent-teal-700 rounded">
+<span>左端に開始時刻を表示する</span>
+</label>
+
+<div id="weeklyTimeSubBox" class="hidden pl-6 grid grid-cols-2 gap-2.5 pt-1">
+<div>
+<label for="weeklyStartTimeInput" class="block text-[11px] font-black text-slate-600 mb-1">1時間目の開始時刻</label>
+<input id="weeklyStartTimeInput" type="time" value="08:45" class="w-full p-2 text-xs font-num font-bold bg-slate-50 border border-slate-300 rounded-xl">
+</div>
+<div>
+<label for="weeklyPeriodMinInput" class="block text-[11px] font-black text-slate-600 mb-1">1コマの長さ（分）</label>
+<input id="weeklyPeriodMinInput" type="number" min="15" max="120" value="45" class="w-full p-2 text-xs font-num font-bold bg-slate-50 border border-slate-300 rounded-xl">
+</div>
+</div>
+
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="weeklyGoalRowCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>上部に「週の目標」欄をつける</span>
+</label>
+
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="weeklyMemoRowCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>下部に「行事・メモ」欄をつける</span>
+</label>
+</div>
+</div>
+
+<!-- レイアウト2：児童観察記録設定 -->
+<div id="settingsObservation" class="hidden space-y-3.5 text-xs sm:text-sm">
+<div>
+<label for="obsTitleInput" class="block text-xs font-black text-slate-700 mb-1">見出しタイトル</label>
+<input id="obsTitleInput" type="text" value="児童観察記録" class="w-full p-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-teal-600 focus:outline-none">
+</div>
+
+<div class="grid grid-cols-2 gap-3">
+<div>
+<label for="obsStudentsInput" class="block text-xs font-black text-slate-700 mb-1">児童数（1〜40人）</label>
+<input id="obsStudentsInput" type="number" min="1" max="40" value="35" class="w-full p-2.5 text-sm font-num font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+</div>
+<div>
+<label for="obsColumnsSelect" class="block text-xs font-black text-slate-700 mb-1">列の構成</label>
+<select id="obsColumnsSelect" class="w-full p-2.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="simple" selected>名前 ＋ 記録</option>
+<option value="withDate">日付 ＋ 名前 ＋ 記録</option>
+</select>
+</div>
+</div>
+
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="obsShowNumberCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>出席番号の自動連番（1, 2, 3…）を入れる</span>
+</label>
+
+<!-- 行高8mm未満時の警告 ＆ 2ページ分割提案 -->
+<div id="obsRowHeightWarning" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-2 text-xs">
+<p class="font-black text-amber-900">
+※1人あたりの行の高さが狭くなっています（約 <span id="obsCalcRowHeightText" class="font-num">6.5</span> mm）。書きやすいよう2ページに分けることもできます。
+</p>
+<label class="flex items-center gap-2 cursor-pointer font-black text-amber-950">
+<input id="obsSplitTwoPagesCheck" type="checkbox" class="w-4 h-4 accent-teal-700 rounded">
+<span>2ページに分ける（前半・後半を半分ずつ配置）</span>
+</label>
+</div>
+</div>
+
+<!-- レイアウト3：会議メモ設定 -->
+<div id="settingsMeeting" class="hidden space-y-3.5 text-xs sm:text-sm">
+<div>
+<label for="meetTitleInput" class="block text-xs font-black text-slate-700 mb-1">見出しタイトル</label>
+<input id="meetTitleInput" type="text" value="会議メモ" class="w-full p-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-teal-600 focus:outline-none">
+</div>
+
+<div>
+<label for="meetRuleMmSelect" class="block text-xs font-black text-slate-700 mb-1">メモ罫線の幅</label>
+<select id="meetRuleMmSelect" class="w-full p-2.5 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:border-teal-600 focus:outline-none">
+<option value="7">7mm（やや細め）</option>
+<option value="8" selected>8mm（標準・B罫相当）</option>
+<option value="10">10mm（ゆったり）</option>
+</select>
+</div>
+
+<div class="space-y-2 pt-1">
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="meetHeaderFieldsCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>見出し欄（日付・会議名・場所・出席者）をつける</span>
+</label>
+
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="meetDecisionRowCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>下部に「決定事項」欄をつける</span>
+</label>
+
+<label class="flex items-center gap-2.5 cursor-pointer font-bold text-slate-800">
+<input id="meetTodoRowCheck" type="checkbox" checked class="w-4 h-4 accent-teal-700 rounded">
+<span>最下部に「ToDo」欄（□チェック付き）をつける</span>
+</label>
+
+<div id="meetTodoCountBox" class="pl-6 flex items-center gap-2">
+<label for="meetTodoCountInput" class="text-xs font-black text-slate-600">ToDoの行数（1〜10行）：</label>
+<input id="meetTodoCountInput" type="number" min="1" max="10" value="5" class="w-20 p-1.5 text-xs font-num font-bold bg-slate-50 border border-slate-300 rounded-xl text-center">
+</div>
+</div>
+</div>
+</section>
+
+<!-- ステップ3：PDFを書き出す -->
+<section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs space-y-3.5">
+<h2 class="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+<span class="w-6 h-6 rounded-full bg-teal-700 text-white text-xs flex items-center justify-center font-num">3</span>
+<span>PDFを書き出す</span>
+</h2>
+
+<!-- エラー / フォールバック通知エリア -->
+<div id="pdfStatusAlert" class="hidden p-3 rounded-2xl text-xs font-bold leading-relaxed"></div>
+
+<!-- ボタン1：用紙テンプレPDF -->
+<button id="exportTemplatePdfBtn" type="button" class="w-full py-3.5 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-400 active:scale-98 text-white font-black text-sm sm:text-base rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
+<span>用紙テンプレPDFを書き出す</span>
+</button>
+
+<!-- ボタン2：ノートブックPDF（表紙＋繰り返し） -->
+<div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+<div class="flex items-center justify-between gap-2 text-xs font-black text-slate-700">
+<span>表紙 ＋ 用紙をくり返して1冊にまとめる</span>
+<label class="flex items-center gap-1.5">
+<span>ページ数:</span>
+<input id="repeatCountInput" type="number" min="1" max="30" value="10" class="w-16 p-1.5 text-xs font-num font-bold bg-white border border-slate-300 rounded-lg text-center">
+<span>枚</span>
+</label>
+</div>
+<button id="exportNotebookPdfBtn" type="button" class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-900 disabled:bg-slate-400 active:scale-98 text-white font-black text-xs sm:text-sm rounded-xl shadow-2xs transition flex items-center justify-center gap-2">
+<span>ノートブックPDFを書き出す</span>
+</button>
+</div>
+</section>
+
+</div>
+
+<!-- 右カラム：実寸比率SVGプレビュー (7カラム) -->
+<div class="lg:col-span-7 space-y-4">
+<section class="bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-2xs space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+<div class="flex items-center gap-2">
+<h2 class="text-sm sm:text-base font-black text-slate-900">仕上がりプレビュー</h2>
+<span id="previewSpecBadge" class="text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-lg">
+A4 たて (210×297mm)
+</span>
+</div>
+<span class="text-[11px] font-bold text-slate-400">※実際のPDFと同じ寸法比率で表示しています</span>
+</div>
+
+<!-- SVGプレビュー描画コンテナ -->
+<div id="svgPreviewWrapper" class="bg-slate-100/90 border border-slate-200 rounded-2xl p-4 sm:p-6 flex flex-col items-center gap-5 overflow-auto max-h-[760px]"></div>
+</section>
+</div>
+
+</div>
+
+<!-- 使い方・GoodNotesへの取り込み方セクション -->
+<section id="howToUseSection" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-7 shadow-2xs space-y-4">
+<h2 class="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+<span>📖 使い方 ＆ GoodNotesへの取り込み方</span>
+</h2>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="font-black text-teal-800 mb-1">① 用紙とレイアウトを選ぶ</div>
+<p class="text-slate-600 font-bold">「週案」「児童観察記録」「会議メモ」から用途を選び、使う用紙サイズ（A4やGoodNotes標準など）を合わせます。</p>
+</div>
+<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="font-black text-teal-800 mb-1">② 項目を合わせる</div>
+<p class="text-slate-600 font-bold">学級のコマ数や児童の人数に合わせて調整します。右の画面で実際の見た目をすぐ確認できます。</p>
+</div>
+<div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+<div class="font-black text-teal-800 mb-1">③ PDFを書き出す</div>
+<p class="text-slate-600 font-bold">1枚用紙として登録したいときは「用紙テンプレPDF」、学期分まとめたいときは「ノートブックPDF」を選びます。</p>
+</div>
+</div>
+
+<div class="p-4 sm:p-5 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-2.5 text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">
+<p>・GoodNotesへの取り込み方 (用紙テンプレ): 書き出したPDFをiPadに保存→ GoodNotesの「ノートのテンプレートを管理」 → PAPER → Import から読み込むと、用紙として何度でも使えます</p>
+<p>・ノートブックPDFは、GoodNotesでファイルとして開けばそのままノートになります</p>
+<p>・Evernoteでは、書き出したPDFをノートに添付して使えます</p>
+<p class="text-rose-700 font-black pt-1">※PDFのサイズはGoodNotesの用紙に合わせて作っています。取り込み時に拡大・縮小しないでください</p>
+</div>
+</section>
+
+</main>
+
+  <script type="module">
+    // subset-font (ESM CDN: フォントを実際に使う文字だけにサブセット化して軽量化)
+    let subsetFontFn = null;
+    try {
+      const mod = await import('https://cdn.jsdelivr.net/npm/subset-font@2.4.0/+esm');
+      subsetFontFn = mod.default || mod;
+    } catch (e) {
+      subsetFontFn = null;
+    }
+
+    // ==========================================
+    // 1. 厳密なページサイズ定義（MediaBox: pt単位）
+    // ==========================================
+    const PAPER_SPECS = {
+      A4:  { label: 'A4 たて (210×297mm)', fileLabel: 'A4たて', widthPt: 595.28, heightPt: 841.89 },
+      A4L: { label: 'A4 よこ (297×210mm)', fileLabel: 'A4よこ', widthPt: 841.89, heightPt: 595.28 },
+      B5:  { label: 'B5 たて (182×257mm)', fileLabel: 'B5たて', widthPt: 515.91, heightPt: 728.50 },
+      A5:  { label: 'A5 たて (148×210mm)', fileLabel: 'A5たて', widthPt: 419.53, heightPt: 595.28 },
+      GN:  { label: 'GoodNotes標準たて (約161×208mm)', fileLabel: 'GoodNotes標準', widthPt: 455.04, heightPt: 588.45 }
+    };
+
+    const LAYOUT_JP_NAMES = {
+      weekly: '週案',
+      observation: '児童観察記録',
+      meeting: '会議メモ'
+    };
+
+    // mm <-> pt 換算ヘルパー（仕様どおり pt = mm / 25.4 * 72）
+    const mmToPt = (mm) => (mm / 25.4) * 72;
+    const ptToMm = (pt) => (pt / 72) * 25.4;
+
+    // 余白プリセット（mm）
+    function getMarginsMm(preset) {
+      if (preset === 'screen') return { top: 8, right: 8, bottom: 8, left: 8 };
+      if (preset === 'file')   return { top: 12, right: 12, bottom: 12, left: 18 };
+      return { top: 12, right: 12, bottom: 12, left: 12 }; // 'print'
+    }
+
+    // ==========================================
+    // 2. 状態管理 ＆ localStorage 保存・復元
+    // ==========================================
+    const STORAGE_KEY = 'senseibox_notetemp_v1';
+
+    const DEFAULT_STATE = {
+      paper: 'A4',
+      marginPreset: 'print',
+      colorMode: 'mono',
+      lineShade: 'normal',
+      layout: 'weekly',
+      // 週案
+      days: 5,
+      periods: 6,
+      twoRows: true,
+      showTime: false,
+      startTime: '08:45',
+      periodMinutes: 45,
+      goalRow: true,
+      memoRow: true,
+      weeklyTitle: '週間指導計画',
+      // 児童観察記録
+      students: 35,
+      columns: 'simple',
+      showNumber: true,
+      obsTitle: '児童観察記録',
+      obsSplitTwoPages: false,
+      // 会議メモ
+      headerFields: true,
+      ruleMm: 8,
+      decisionRow: true,
+      todoRow: true,
+      todoCount: 5,
+      meetTitle: '会議メモ',
+      // ノートブック出力枚数
+      repeatCount: 10
+    };
+
+    let state = { ...DEFAULT_STATE };
+
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(n)));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return;
+
+        if (PAPER_SPECS[p.paper]) state.paper = p.paper;
+        if (['screen', 'print', 'file'].includes(p.marginPreset)) state.marginPreset = p.marginPreset;
+        if (['mono', 'color'].includes(p.colorMode)) state.colorMode = p.colorMode;
+        if (['normal', 'light'].includes(p.lineShade)) state.lineShade = p.lineShade;
+        if (['weekly', 'observation', 'meeting'].includes(p.layout)) state.layout = p.layout;
+
+        state.days = [5, 6].includes(Number(p.days)) ? Number(p.days) : 5;
+        state.periods = clampNum(p.periods, 4, 7, 6);
+        state.twoRows = typeof p.twoRows === 'boolean' ? p.twoRows : true;
+        state.showTime = typeof p.showTime === 'boolean' ? p.showTime : false;
+        if (typeof p.startTime === 'string' && /^\d{2}:\d{2}$/.test(p.startTime)) state.startTime = p.startTime;
+        state.periodMinutes = clampNum(p.periodMinutes, 15, 120, 45);
+        state.goalRow = typeof p.goalRow === 'boolean' ? p.goalRow : true;
+        state.memoRow = typeof p.memoRow === 'boolean' ? p.memoRow : true;
+        if (typeof p.weeklyTitle === 'string') state.weeklyTitle = p.weeklyTitle;
+
+        state.students = clampNum(p.students, 1, 40, 35);
+        if (['simple', 'withDate'].includes(p.columns)) state.columns = p.columns;
+        state.showNumber = typeof p.showNumber === 'boolean' ? p.showNumber : true;
+        if (typeof p.obsTitle === 'string') state.obsTitle = p.obsTitle;
+        state.obsSplitTwoPages = typeof p.obsSplitTwoPages === 'boolean' ? p.obsSplitTwoPages : false;
+
+        state.headerFields = typeof p.headerFields === 'boolean' ? p.headerFields : true;
+        state.ruleMm = [7, 8, 10].includes(Number(p.ruleMm)) ? Number(p.ruleMm) : 8;
+        state.decisionRow = typeof p.decisionRow === 'boolean' ? p.decisionRow : true;
+        state.todoRow = typeof p.todoRow === 'boolean' ? p.todoRow : true;
+        state.todoCount = clampNum(p.todoCount, 1, 10, 5);
+        if (typeof p.meetTitle === 'string') state.meetTitle = p.meetTitle;
+
+        state.repeatCount = clampNum(p.repeatCount, 1, 30, 10);
+      } catch (e) {
+        // 壊れた保存値は無視して初期値を使う
+        state = { ...DEFAULT_STATE };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 3. 共通レイアウト座標エンジン（mm単位・上から原点）
+    //    SVGプレビューとPDFベクター描画の双方がこの出力を使う
+    // ==========================================
+    function formatPeriodStartTime(baseHHMM, periodIndex, stepMinutes) {
+      const [hhStr, mmStr] = (baseHHMM || '08:45').split(':');
+      const baseTotal = (parseInt(hhStr, 10) || 8) * 60 + (parseInt(mmStr, 10) || 45);
+      const t = baseTotal + periodIndex * stepMinutes;
+      const h = Math.floor(t / 60) % 24;
+      const m = t % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    /**
+     * 現在の状態から、1ページまたは複数ページのベクター描画指示（すべてmm座標）を生成する
+     * 返す要素:
+     *  - rects: [{ x, y, w, h, fill, stroke, strokeWidth }]
+     *  - lines: [{ x1, y1, x2, y2, stroke, strokeWidth, dashed }]
+     *  - texts: [{ text, x, y, fontSizeMm, color, align, bold }]
+     */
+    function buildLayoutPagesMm() {
+      const spec = PAPER_SPECS[state.paper];
+      const pageW = ptToMm(spec.widthPt);
+      const pageH = ptToMm(spec.heightPt);
+      const margin = getMarginsMm(state.marginPreset);
+
+      const contentX = margin.left;
+      const contentY = margin.top;
+      const contentW = pageW - margin.left - margin.right;
+      const contentH = pageH - margin.top - margin.bottom;
+      const maxX = pageW - margin.right;
+      const maxY = pageH - margin.bottom;
+
+      const isColor = state.colorMode === 'color';
+      const isLight = state.lineShade === 'light';
+
+      const accentColor = isColor ? '#0F7668' : '#1E293B';
+      const accentFill = isColor ? '#F0FDFA' : '#F1F5F9';
+      const mainLineColor = isLight ? '#94A3B8' : '#334155';
+      const subLineColor = isLight ? '#CBD5E1' : '#94A3B8';
+      const textMainColor = '#0F172A';
+      const textMutedColor = '#64748B';
+
+      const thickW = 0.42;
+      const thinW = 0.22;
+
+      // 余白内クランプ関数（丸め誤差によるはみ出し防止）
+      const clampX = (x) => Math.min(maxX, Math.max(contentX, x));
+      const clampY = (y) => Math.min(maxY, Math.max(contentY, y));
+
+      const createEmptyPage = () => ({
+        widthMm: pageW,
+        heightMm: pageH,
+        widthPt: spec.widthPt,
+        heightPt: spec.heightPt,
+        rects: [],
+        lines: [],
+        texts: []
+      });
+
+      const addRect = (pg, x, y, w, h, opts = {}) => {
+        const x1 = clampX(x);
+        const y1 = clampY(y);
+        const x2 = clampX(x + w);
+        const y2 = clampY(y + h);
+        if (x2 <= x1 || y2 <= y1) return;
+        pg.rects.push({
+          x: x1,
+          y: y1,
+          w: x2 - x1,
+          h: y2 - y1,
+          fill: opts.fill || null,
+          stroke: opts.stroke || null,
+          strokeWidth: opts.strokeWidth || thinW
+        });
+      };
+
+      const addLine = (pg, x1, y1, x2, y2, opts = {}) => {
+        pg.lines.push({
+          x1: clampX(x1),
+          y1: clampY(y1),
+          x2: clampX(x2),
+          y2: clampY(y2),
+          stroke: opts.stroke || mainLineColor,
+          strokeWidth: opts.strokeWidth || thinW,
+          dashed: Boolean(opts.dashed)
+        });
+      };
+
+      const addText = (pg, text, x, y, opts = {}) => {
+        if (!text) return;
+        pg.texts.push({
+          text: String(text),
+          x: clampX(x),
+          y: clampY(y),
+          fontSizeMm: opts.fontSizeMm || 3.4,
+          color: opts.color || textMainColor,
+          align: opts.align || 'left',
+          bold: Boolean(opts.bold)
+        });
+      };
+
+      // ----------------------------------------
+      // レイアウト1：週案 (weekly)
+      // ----------------------------------------
+      if (state.layout === 'weekly') {
+        const pg = createEmptyPage();
+        let curY = contentY;
+
+        // タイトル行（高さ 9mm）
+        const titleH = 9;
+        const titleStr = (state.weeklyTitle || '週間指導計画').trim() || '週間指導計画';
+        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true });
+
+        // 右側に「○月○日〜○月○日」記入ボックス
+        const dateBoxW = Math.min(68, contentW * 0.44);
+        const dateBoxX = maxX - dateBoxW;
+        addRect(pg, dateBoxX, curY + 0.8, dateBoxW, 7.2, { stroke: mainLineColor, strokeWidth: thinW });
+        addText(pg, '　　月　　日（　）〜　　月　　日（　）', dateBoxX + dateBoxW / 2, curY + 5.6, {
+          fontSizeMm: 3.1,
+          color: textMutedColor,
+          align: 'center'
+        });
+        curY += titleH + 1.5;
+
+        // 週の目標欄
+        if (state.goalRow) {
+          const goalH = 9.5;
+          const labelW = 22;
+          addRect(pg, contentX, curY, labelW, goalH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+          addRect(pg, contentX + labelW, curY, contentW - labelW, goalH, { stroke: mainLineColor, strokeWidth: thickW });
+          addText(pg, '週の目標', contentX + labelW / 2, curY + 6.0, {
+            fontSizeMm: 3.2,
+            color: accentColor,
+            align: 'center',
+            bold: true
+          });
+          curY += goalH + 2;
+        }
+
+        // 下部の行事・メモ欄の高さを先に確保
+        const memoH = state.memoRow ? 22 : 0;
+        const memoGap = state.memoRow ? 2 : 0;
+
+        // グリッド領域
+        const gridTop = curY;
+        const gridBottom = maxY - memoH - memoGap;
+        const gridH = Math.max(30, gridBottom - gridTop);
+
+        const dayLabels = state.days === 6 ? ['月', '火', '水', '木', '金', '土'] : ['月', '火', '水', '木', '金'];
+        const numDays = dayLabels.length;
+
+        const periodColW = 10;
+        const timeColW = state.showTime ? 13 : 0;
+        const leftColsW = periodColW + timeColW;
+        const dayColW = (contentW - leftColsW) / numDays;
+
+        const headerRowH = 7.5;
+        const bodyH = gridH - headerRowH;
+        const periodH = bodyH / state.periods;
+
+        // 見出し行背景
+        addRect(pg, contentX, gridTop, contentW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+        addText(pg, '校時', contentX + periodColW / 2, gridTop + 5.0, {
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+        });
+        if (state.showTime) {
+          addText(pg, '時刻', contentX + periodColW + timeColW / 2, gridTop + 5.0, {
+            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          });
+        }
+        dayLabels.forEach((d, idx) => {
+          const cx = contentX + leftColsW + dayColW * (idx + 0.5);
+          addText(pg, d, cx, gridTop + 5.2, {
+            fontSizeMm: 3.6, color: accentColor, align: 'center', bold: true
+          });
+        });
+
+        // 外枠
+        addRect(pg, contentX, gridTop, contentW, gridH, { stroke: mainLineColor, strokeWidth: thickW });
+
+        // 縦線
+        addLine(pg, contentX + periodColW, gridTop, contentX + periodColW, gridBottom, { stroke: mainLineColor, strokeWidth: thinW });
+        if (state.showTime) {
+          addLine(pg, contentX + leftColsW, gridTop, contentX + leftColsW, gridBottom, { stroke: mainLineColor, strokeWidth: thinW });
+        }
+        for (let d = 1; d < numDays; d++) {
+          const lx = contentX + leftColsW + dayColW * d;
+          addLine(pg, lx, gridTop, lx, gridBottom, { stroke: mainLineColor, strokeWidth: thinW });
+        }
+
+        // 各コマ行
+        for (let p = 0; p < state.periods; p++) {
+          const rowTop = gridTop + headerRowH + periodH * p;
+          const rowBottom = rowTop + periodH;
+
+          // コマ区切り横線
+          addLine(pg, contentX, rowTop, maxX, rowTop, { stroke: mainLineColor, strokeWidth: thinW });
+
+          // 校時番号
+          addText(pg, String(p + 1), contentX + periodColW / 2, rowTop + periodH * 0.5 + 1.3, {
+            fontSizeMm: 3.6, color: textMainColor, align: 'center', bold: true
+          });
+
+          // 開始時刻
+          if (state.showTime) {
+            const tStr = formatPeriodStartTime(state.startTime, p, state.periodMinutes);
+            addText(pg, tStr, contentX + periodColW + timeColW / 2, rowTop + periodH * 0.5 + 1.1, {
+              fontSizeMm: 2.8, color: textMutedColor, align: 'center'
+            });
+          }
+
+          // 2段構成（上段＝教科：細め 34%、下段＝内容：66%）
+          if (state.twoRows) {
+            const subY = rowTop + periodH * 0.34;
+            addLine(pg, contentX + leftColsW, subY, maxX, subY, {
+              stroke: subLineColor,
+              strokeWidth: 0.18,
+              dashed: true
+            });
+          }
+        }
+
+        // 下部：行事・メモ欄（罫線2行分）
+        if (state.memoRow) {
+          const memoTop = gridBottom + memoGap;
+          const memoHeaderH = 6.5;
+          addRect(pg, contentX, memoTop, contentW, memoH, { stroke: mainLineColor, strokeWidth: thickW });
+          addRect(pg, contentX, memoTop, 28, memoHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+          addText(pg, '行事・メモ', contentX + 14, memoTop + 4.6, {
+            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          });
+
+          const remainMemoH = memoH - memoHeaderH;
+          const line1Y = memoTop + memoHeaderH + remainMemoH * 0.5;
+          addLine(pg, contentX, memoTop + memoHeaderH, maxX, memoTop + memoHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+          addLine(pg, contentX, line1Y, maxX, line1Y, { stroke: subLineColor, strokeWidth: 0.18, dashed: true });
+        }
+
+        return { pages: [pg], rowHeightMm: periodH };
+      }
+
+      // ----------------------------------------
+      // レイアウト2：児童観察記録 (observation)
+      // ----------------------------------------
+      if (state.layout === 'observation') {
+        const titleStr = (state.obsTitle || '児童観察記録').trim() || '児童観察記録';
+        const titleH = 9;
+        const headerRowH = 7.5;
+        const availTableH = contentH - titleH - 1.5 - headerRowH;
+
+        const singlePageRowH = availTableH / state.students;
+        const useTwoPages = state.obsSplitTwoPages && state.students >= 2;
+        const pageChunks = useTwoPages
+          ? [
+              { startIdx: 1, count: Math.ceil(state.students / 2), pageLabel: '（1 / 2）' },
+              { startIdx: Math.ceil(state.students / 2) + 1, count: Math.floor(state.students / 2), pageLabel: '（2 / 2）' }
+            ]
+          : [{ startIdx: 1, count: state.students, pageLabel: '' }];
+
+        const pages = pageChunks.map(chunk => {
+          const pg = createEmptyPage();
+          let curY = contentY;
+
+          // タイトル行
+          addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, {
+            fontSizeMm: 5.0, color: accentColor, bold: true
+          });
+          addText(pg, '　　年　　組　　記録期間：　　月　　日〜　　月　　日', maxX, curY + 6.0, {
+            fontSizeMm: 3.0, color: textMutedColor, align: 'right'
+          });
+          curY += titleH + 1.5;
+
+          const tableTop = curY;
+          const tableH = maxY - tableTop;
+          const bodyH = tableH - headerRowH;
+          const rowH = bodyH / Math.max(1, chunk.count);
+
+          // 列幅設計（余白内に厳密収容）
+          const numColW = state.showNumber ? 9 : 0;
+          const dateColW = state.columns === 'withDate' ? 20 : 0;
+          const nameColW = Math.min(34, contentW * 0.22);
+          const recordColW = contentW - numColW - dateColW - nameColW;
+
+          // ヘッダー背景
+          addRect(pg, contentX, tableTop, contentW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+
+          let colX = contentX;
+          if (state.showNumber) {
+            addText(pg, '番', colX + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            colX += numColW;
+            addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+          }
+          if (state.columns === 'withDate') {
+            addText(pg, '日付', colX + dateColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            colX += dateColW;
+            addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+          }
+          addText(pg, 'なまえ', colX + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+          colX += nameColW;
+          addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+
+          addText(pg, '観察・気づきの記録', colX + recordColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+
+          // 外枠
+          addRect(pg, contentX, tableTop, contentW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
+
+          // 各児童行
+          for (let i = 0; i < chunk.count; i++) {
+            const ry = tableTop + headerRowH + rowH * i;
+            addLine(pg, contentX, ry, maxX, ry, { stroke: mainLineColor, strokeWidth: thinW });
+
+            if (state.showNumber) {
+              const studentNo = chunk.startIdx + i;
+              const numFont = Math.min(3.3, Math.max(2.2, rowH * 0.45));
+              addText(pg, String(studentNo), contentX + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, {
+                fontSizeMm: numFont,
+                color: textMutedColor,
+                align: 'center'
+              });
+            }
+          }
+
+          return pg;
+        });
+
+        return { pages, rowHeightMm: singlePageRowH };
+      }
+
+      // ----------------------------------------
+      // レイアウト3：会議メモ (meeting)
+      // ----------------------------------------
+      const pg = createEmptyPage();
+      let curY = contentY;
+
+      // タイトル行
+      const titleStr = (state.meetTitle || '会議メモ').trim() || '会議メモ';
+      addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true });
+      curY += 9.5;
+
+      // 見出し欄（2×2：日付・会議名・場所・出席者）
+      if (state.headerFields) {
+        const boxH = 16;
+        const halfW = contentW / 2;
+        const rowH = boxH / 2;
+        const labelW = 18;
+
+        addRect(pg, contentX, curY, contentW, boxH, { stroke: mainLineColor, strokeWidth: thickW });
+        // ラベル背景
+        addRect(pg, contentX, curY, labelW, boxH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addRect(pg, contentX + halfW, curY, labelW, boxH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+
+        // 中央横線・中央縦線
+        addLine(pg, contentX, curY + rowH, maxX, curY + rowH, { stroke: mainLineColor, strokeWidth: thinW });
+        addLine(pg, contentX + halfW, curY, contentX + halfW, curY + boxH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        addText(pg, '日付', contentX + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '場所', contentX + halfW + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '会議名', contentX + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '出席者', contentX + halfW + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+
+        curY += boxH + 3;
+      }
+
+      // 下部の決定事項・ToDo欄の必要高さを先に計算
+      const decisionH = state.decisionRow ? 22 : 0;
+      const decisionGap = state.decisionRow ? 3 : 0;
+
+      const todoLineH = 6.8;
+      const todoHeaderH = 6.5;
+      const todoH = state.todoRow ? (todoHeaderH + state.todoCount * todoLineH) : 0;
+      const todoGap = state.todoRow ? 3 : 0;
+
+      const memoBottom = maxY - decisionH - decisionGap - todoH - todoGap;
+      const memoAvailH = Math.max(20, memoBottom - curY);
+
+      // メモ罫線を ruleMm 間隔で残り高さに収まる行数だけ引く
+      const ruleStep = state.ruleMm || 8;
+      const numRuleLines = Math.max(1, Math.floor(memoAvailH / ruleStep));
+      for (let i = 1; i <= numRuleLines; i++) {
+        const ly = curY + i * ruleStep;
+        if (ly <= memoBottom) {
+          addLine(pg, contentX, ly, maxX, ly, { stroke: subLineColor, strokeWidth: 0.22 });
+        }
+      }
+
+      let bottomCursor = memoBottom + decisionGap;
+
+      // 決定事項欄（罫線2行分）
+      if (state.decisionRow) {
+        const decHeaderH = 6.5;
+        addRect(pg, contentX, bottomCursor, contentW, decisionH, { stroke: mainLineColor, strokeWidth: thickW });
+        addRect(pg, contentX, bottomCursor, 26, decHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addText(pg, '決定事項', contentX + 13, bottomCursor + 4.6, {
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+        });
+        addLine(pg, contentX, bottomCursor + decHeaderH, maxX, bottomCursor + decHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        const midY = bottomCursor + decHeaderH + (decisionH - decHeaderH) * 0.5;
+        addLine(pg, contentX, midY, maxX, midY, { stroke: subLineColor, strokeWidth: 0.2, dashed: true });
+        bottomCursor += decisionH + todoGap;
+      }
+
+      // ToDo欄（チェックボックス□＋罫線を todoCount 行）
+      if (state.todoRow) {
+        addRect(pg, contentX, bottomCursor, contentW, todoH, { stroke: mainLineColor, strokeWidth: thickW });
+        addRect(pg, contentX, bottomCursor, 26, todoHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addText(pg, 'ToDo', contentX + 13, bottomCursor + 4.6, {
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+        });
+        addLine(pg, contentX, bottomCursor + todoHeaderH, maxX, bottomCursor + todoHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        for (let t = 0; t < state.todoCount; t++) {
+          const rowTop = bottomCursor + todoHeaderH + t * todoLineH;
+          const rowBottom = rowTop + todoLineH;
+          if (t > 0) {
+            addLine(pg, contentX, rowTop, maxX, rowTop, { stroke: subLineColor, strokeWidth: 0.2 });
+          }
+          // チェックボックス □
+          const boxSize = 3.4;
+          const bx = contentX + 3.2;
+          const by = rowTop + (todoLineH - boxSize) / 2;
+          addRect(pg, bx, by, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.28 });
+        }
+      }
+
+      return { pages: [pg], rowHeightMm: ruleStep };
+    }
+
+    // ==========================================
+    // 4. SVGプレビュー描画（共通mm座標をそのままSVG化）
+    // ==========================================
+    function renderSvgPreview() {
+      const { pages, rowHeightMm } = buildLayoutPagesMm();
+      const wrapper = document.getElementById('svgPreviewWrapper');
+      wrapper.innerHTML = '';
+
+      // 児童観察記録の行高8mm未満警告
+      const warningBox = document.getElementById('obsRowHeightWarning');
+      if (state.layout === 'observation' && rowHeightMm < 8) {
+        warningBox.classList.remove('hidden');
+        document.getElementById('obsCalcRowHeightText').textContent = rowHeightMm.toFixed(1);
+      } else {
+        warningBox.classList.add('hidden');
+      }
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      pages.forEach((pg, idx) => {
+        const card = document.createElement('div');
+        card.className = 'w-full flex flex-col items-center gap-1.5';
+
+        if (pages.length > 1) {
+          const badge = document.createElement('span');
+          badge.className = 'text-[11px] font-black text-slate-500';
+          badge.textContent = `${idx + 1}ページ目 / 全${pages.length}ページ`;
+          card.appendChild(badge);
+        }
+
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', `0 0 ${pg.widthMm} ${pg.heightMm}`);
+        svg.setAttribute('class', 'w-full max-w-[540px] h-auto bg-white shadow-md border border-slate-300 rounded-xs');
+
+        // 背景白紙
+        const bg = document.createElementNS(svgNS, 'rect');
+        bg.setAttribute('x', '0');
+        bg.setAttribute('y', '0');
+        bg.setAttribute('width', String(pg.widthMm));
+        bg.setAttribute('height', String(pg.heightMm));
+        bg.setAttribute('fill', '#ffffff');
+        svg.appendChild(bg);
+
+        // 矩形
+        pg.rects.forEach(r => {
+          const el = document.createElementNS(svgNS, 'rect');
+          el.setAttribute('x', String(r.x));
+          el.setAttribute('y', String(r.y));
+          el.setAttribute('width', String(r.w));
+          el.setAttribute('height', String(r.h));
+          el.setAttribute('fill', r.fill || 'none');
+          if (r.stroke) {
+            el.setAttribute('stroke', r.stroke);
+            el.setAttribute('stroke-width', String(r.strokeWidth));
+          }
+          svg.appendChild(el);
+        });
+
+        // 線分
+        pg.lines.forEach(l => {
+          const el = document.createElementNS(svgNS, 'line');
+          el.setAttribute('x1', String(l.x1));
+          el.setAttribute('y1', String(l.y1));
+          el.setAttribute('x2', String(l.x2));
+          el.setAttribute('y2', String(l.y2));
+          el.setAttribute('stroke', l.stroke);
+          el.setAttribute('stroke-width', String(l.strokeWidth));
+          if (l.dashed) {
+            el.setAttribute('stroke-dasharray', '1.1,1.1');
+          }
+          svg.appendChild(el);
+        });
+
+        // テキスト
+        pg.texts.forEach(t => {
+          const el = document.createElementNS(svgNS, 'text');
+          el.setAttribute('x', String(t.x));
+          el.setAttribute('y', String(t.y));
+          el.setAttribute('font-size', String(t.fontSizeMm));
+          el.setAttribute('fill', t.color);
+          el.setAttribute('font-weight', t.bold ? '800' : '500');
+          el.setAttribute('font-family', "'M PLUS Rounded 1c', sans-serif");
+          if (t.align === 'center') el.setAttribute('text-anchor', 'middle');
+          else if (t.align === 'right') el.setAttribute('text-anchor', 'end');
+          else el.setAttribute('text-anchor', 'start');
+          el.textContent = t.text;
+          svg.appendChild(el);
+        });
+
+        card.appendChild(svg);
+        wrapper.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 5. ベクターPDF生成（Noto Sans CJK JP サブセット化＋フォールバック）
+    // ==========================================
+    let cachedRawFontBytes = null;
+
+    function hexToPdfRgb(hex, PDFLib) {
+      const clean = (hex || '#000000').replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = ((num >> 16) & 255) / 255;
+      const g = ((num >> 8) & 255) / 255;
+      const b = (num & 255) / 255;
+      return PDFLib.rgb(r, g, b);
+    }
+
+    function setPdfAlert(type, message) {
+      const box = document.getElementById('pdfStatusAlert');
+      if (!type) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      if (type === 'error') {
+        box.className = 'p-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-black leading-relaxed';
+      } else {
+        box.className = 'p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold leading-relaxed';
+      }
+      box.textContent = message;
+    }
+
+    /**
+     * CDN上の Noto Sans CJK JP 単一フォントファイルを取得する
+     * 取得自体に失敗した場合は例外を投げ、PDF生成を停止する（文字化け防止）
+     */
+    async function fetchJapaneseFontBytes() {
+      if (cachedRawFontBytes) return cachedRawFontBytes;
+
+      const candidateUrls = [
+        'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf',
+        'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf',
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf'
+      ];
+
+      for (const url of candidateUrls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            if (buf && buf.byteLength > 100000) {
+              cachedRawFontBytes = new Uint8Array(buf);
+              return cachedRawFontBytes;
+            }
+          }
+        } catch (e) {}
+      }
+      throw new Error('日本語フォント（Noto Sans CJK JP）の取得に失敗しました。ネットワーク接続を確認してから再度お試しください。');
+    }
+
+    /**
+     * PDF内に描画する全テキストから使用文字集合を抽出し、サブセット化して埋め込む。
+     * サブセット化に失敗した場合はフォント全体の埋め込みにフォールバックし、画面へ通知する。
+     */
+    async function embedOptimizedJapaneseFont(pdfDoc, usedTextsArray) {
+      const rawBytes = await fetchJapaneseFontBytes();
+      pdfDoc.registerFontkit(window.fontkit);
+
+      // 使用する全文字（重複除去＋基本ASCII）を収集
+      const charSet = new Set('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz /-():（）〜・□年月日組名前年度'.split(''));
+      usedTextsArray.forEach(str => {
+        for (const ch of String(str || '')) {
+          charSet.add(ch);
+        }
+      });
+      const subsetText = Array.from(charSet).join('');
+
+      if (subsetFontFn) {
+        try {
+          const subsetBytes = await subsetFontFn(rawBytes, subsetText, { targetFormat: 'sfnt' });
+          const embedded = await pdfDoc.embedFont(subsetBytes, { subset: false });
+          return { font: embedded, fallbackUsed: false };
+        } catch (subErr) {
+          console.warn('サブセット化に失敗したため全体フォント埋め込みにフォールバックします:', subErr);
+        }
+      }
+
+      // フォールバック：フォント全体埋め込み
+      const embeddedFull = await pdfDoc.embedFont(rawBytes, { subset: false });
+      return { font: embeddedFull, fallbackUsed: true };
+    }
+
+    /**
+     * 共通mm座標オブジェクト1ページ分を pdf-lib の PDFPage に完全ベクター描画する
+     * ※上から何mmの座標を左下原点ptへ変換する
+     */
+    function drawLayoutPageToPdf(pdfPage, pageLayoutMm, font, PDFLib) {
+      const pageHeightPt = pageLayoutMm.heightPt;
+      const toPdfY = (topMm) => pageHeightPt - mmToPt(topMm);
+
+      // 1. 矩形（背景塗り・枠線）
+      pageLayoutMm.rects.forEach(r => {
+        const xPt = mmToPt(r.x);
+        const wPt = mmToPt(r.w);
+        const hPt = mmToPt(r.h);
+        const yBottomPt = pageHeightPt - mmToPt(r.y + r.h);
+
+        const drawOpts = {
+          x: xPt,
+          y: yBottomPt,
+          width: wPt,
+          height: hPt
+        };
+        if (r.fill) {
+          drawOpts.color = hexToPdfRgb(r.fill, PDFLib);
+        }
+        if (r.stroke) {
+          drawOpts.borderColor = hexToPdfRgb(r.stroke, PDFLib);
+          drawOpts.borderWidth = mmToPt(r.strokeWidth);
+        }
+        pdfPage.drawRectangle(drawOpts);
+      });
+
+      // 2. 線分（実線・破線）
+      pageLayoutMm.lines.forEach(l => {
+        const lineOpts = {
+          start: { x: mmToPt(l.x1), y: toPdfY(l.y1) },
+          end:   { x: mmToPt(l.x2), y: toPdfY(l.y2) },
+          thickness: mmToPt(l.strokeWidth),
+          color: hexToPdfRgb(l.stroke, PDFLib)
+        };
+        if (l.dashed) {
+          lineOpts.dashArray = [mmToPt(1.1), mmToPt(1.1)];
+        }
+        pdfPage.drawLine(lineOpts);
+      });
+
+      // 3. テキスト（ベクター文字）
+      pageLayoutMm.texts.forEach(t => {
+        const sizePt = mmToPt(t.fontSizeMm);
+        const textWidthPt = font.widthOfTextAtSize(t.text, sizePt);
+        let drawX = mmToPt(t.x);
+
+        if (t.align === 'center') {
+          drawX -= textWidthPt / 2;
+        } else if (t.align === 'right') {
+          drawX -= textWidthPt;
+        }
+
+        const drawY = toPdfY(t.y);
+        pdfPage.drawText(t.text, {
+          x: Math.max(0, drawX),
+          y: Math.max(0, drawY),
+          size: sizePt,
+          font,
+          color: hexToPdfRgb(t.color, PDFLib)
+        });
+      });
+    }
+
+    /**
+     * ノートブックPDF用の表紙ページ（MediaBoxは用紙サイズと厳密一致）を構築する
+     */
+    function drawNotebookCoverPage(pdfPage, spec, titleText, font, PDFLib) {
+      const pageW = ptToMm(spec.widthPt);
+      const pageH = ptToMm(spec.heightPt);
+      const isColor = state.colorMode === 'color';
+      const accentHex = isColor ? '#0F7668' : '#1E293B';
+      const borderHex = isColor ? '#0F7668' : '#334155';
+
+      // 外枠フレーム（周囲14mm）
+      const frameM = 14;
+      pdfPage.drawRectangle({
+        x: mmToPt(frameM),
+        y: mmToPt(frameM),
+        width: mmToPt(pageW - frameM * 2),
+        height: mmToPt(pageH - frameM * 2),
+        borderColor: hexToPdfRgb(borderHex, PDFLib),
+        borderWidth: mmToPt(0.5)
+      });
+
+      // 中央タイトル
+      const titleSizePt = mmToPt(7.5);
+      const titleW = font.widthOfTextAtSize(titleText, titleSizePt);
+      pdfPage.drawText(titleText, {
+        x: (spec.widthPt - titleW) / 2,
+        y: spec.heightPt * 0.62,
+        size: titleSizePt,
+        font,
+        color: hexToPdfRgb(accentHex, PDFLib)
+      });
+
+      // サブ装飾線
+      const lineW = Math.min(spec.widthPt * 0.62, Math.max(titleW + 30, 180));
+      pdfPage.drawLine({
+        start: { x: (spec.widthPt - lineW) / 2, y: spec.heightPt * 0.595 },
+        end:   { x: (spec.widthPt + lineW) / 2, y: spec.heightPt * 0.595 },
+        thickness: mmToPt(0.45),
+        color: hexToPdfRgb(accentHex, PDFLib)
+      });
+
+      // 年度記入欄・なまえ記入欄
+      const fieldSizePt = mmToPt(4.2);
+      const yearLabel = '20　　年度';
+      const yearW = font.widthOfTextAtSize(yearLabel, fieldSizePt);
+      pdfPage.drawText(yearLabel, {
+        x: (spec.widthPt - yearW) / 2,
+        y: spec.heightPt * 0.44,
+        size: fieldSizePt,
+        font,
+        color: hexToPdfRgb('#334155', PDFLib)
+      });
+
+      const nameLabel = 'なまえ：　　　　　　　　　　　　';
+      const nameW = font.widthOfTextAtSize(nameLabel, fieldSizePt);
+      const nameX = (spec.widthPt - nameW) / 2;
+      const nameY = spec.heightPt * 0.34;
+      pdfPage.drawText(nameLabel, {
+        x: nameX,
+        y: nameY,
+        size: fieldSizePt,
+        font,
+        color: hexToPdfRgb('#0F172A', PDFLib)
+      });
+      pdfPage.drawLine({
+        start: { x: nameX, y: nameY - 4 },
+        end:   { x: nameX + nameW, y: nameY - 4 },
+        thickness: mmToPt(0.3),
+        color: hexToPdfRgb('#475569', PDFLib)
+      });
+    }
+
+    function getCurrentTitleText() {
+      if (state.layout === 'weekly') return (state.weeklyTitle || '週間指導計画').trim() || '週間指導計画';
+      if (state.layout === 'observation') return (state.obsTitle || '児童観察記録').trim() || '児童観察記録';
+      return (state.meetTitle || '会議メモ').trim() || '会議メモ';
+    }
+
+    async function exportPdf(mode) {
+      const btn = mode === 'template'
+        ? document.getElementById('exportTemplatePdfBtn')
+        : document.getElementById('exportNotebookPdfBtn');
+      const origLabel = btn.textContent;
+
+      setPdfAlert(null, '');
+      btn.disabled = true;
+      btn.textContent = '書き出し中･･･';
+
+      try {
+        const PDFLib = window.PDFLib;
+        if (!PDFLib) throw new Error('PDF生成ライブラリの読み込みが完了していません。');
+
+        const spec = PAPER_SPECS[state.paper];
+        const { pages: layoutPages } = buildLayoutPagesMm();
+        const titleText = getCurrentTitleText();
+
+        // 使用する全文字列を収集
+        const allTexts = [titleText, '20年度なまえ：'];
+        layoutPages.forEach(lp => lp.texts.forEach(t => allTexts.push(t.text)));
+
+        const pdfDoc = await PDFLib.PDFDocument.create();
+        const { font, fallbackUsed } = await embedOptimizedJapaneseFont(pdfDoc, allTexts);
+
+        if (fallbackUsed) {
+          setPdfAlert('warn', '※フォントの軽量化（サブセット化）をスキップしたため、フォント全体を埋め込んで出力しました（ファイルサイズが少し大きくなります）。');
+        }
+
+        if (mode === 'template') {
+          // 用紙テンプレPDF（1ページ、または2ページ分割有効時は2ページ）
+          layoutPages.forEach(lp => {
+            const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+            drawLayoutPageToPdf(page, lp, font, PDFLib);
+          });
+        } else {
+          // ノートブックPDF（表紙1ページ ＋ レイアウトを repeatCount 回繰り返し）
+          const coverPage = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+          drawNotebookCoverPage(coverPage, spec, titleText, font, PDFLib);
+
+          const repeat = clampNum(state.repeatCount, 1, 30, 10);
+          for (let r = 0; r < repeat; r++) {
+            layoutPages.forEach(lp => {
+              const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+              drawLayoutPageToPdf(page, lp, font, PDFLib);
+            });
+          }
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const prefix = mode === 'template' ? 'ノートテンプレ' : 'ノートブック';
+        const filename = `${prefix}_${LAYOUT_JP_NAMES[state.layout]}_${spec.fileLabel}.pdf`;
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        console.error(err);
+        const msg = err && err.message ? err.message : 'PDFの書き出しに失敗しました。';
+        setPdfAlert('error', msg);
+        alert(msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
+    }
+
+    // ==========================================
+    // 6. UI同期 ＆ イベントバインディング
+    // ==========================================
+    function syncUiFromState() {
+      // レイアウトボタン
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        const active = btn.dataset.layout === state.layout;
+        btn.className = active
+          ? 'layout-btn py-3 px-2 rounded-2xl border-2 border-teal-700 bg-teal-700 text-white font-black text-xs sm:text-sm transition text-center shadow-2xs'
+          : 'layout-btn py-3 px-2 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-teal-500 text-slate-700 font-black text-xs sm:text-sm transition text-center';
+      });
+
+      // 用紙ボタン
+      document.querySelectorAll('.paper-btn').forEach(btn => {
+        const active = btn.dataset.paper === state.paper;
+        btn.className = active
+          ? 'paper-btn py-2.5 px-3 rounded-xl border-2 border-teal-700 bg-teal-50 text-teal-950 font-black text-xs text-left transition'
+          : 'paper-btn py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-black text-xs text-left transition';
+        if (btn.dataset.paper === 'GN') btn.classList.add('sm:col-span-2');
+      });
+
+      document.getElementById('previewSpecBadge').textContent = PAPER_SPECS[state.paper].label;
+
+      // 共通セレクト
+      document.getElementById('marginPresetSelect').value = state.marginPreset;
+      document.getElementById('colorModeSelect').value = state.colorMode;
+      document.getElementById('lineShadeSelect').value = state.lineShade;
+
+      // レイアウト別設定パネル切り替え
+      document.getElementById('settingsWeekly').classList.toggle('hidden', state.layout !== 'weekly');
+      document.getElementById('settingsObservation').classList.toggle('hidden', state.layout !== 'observation');
+      document.getElementById('settingsMeeting').classList.toggle('hidden', state.layout !== 'meeting');
+
+      // 週案フォーム値
+      document.getElementById('weeklyTitleInput').value = state.weeklyTitle;
+      document.getElementById('weeklyDaysSelect').value = String(state.days);
+      document.getElementById('weeklyPeriodsSelect').value = String(state.periods);
+      document.getElementById('weeklyTwoRowsCheck').checked = state.twoRows;
+      document.getElementById('weeklyShowTimeCheck').checked = state.showTime;
+      document.getElementById('weeklyTimeSubBox').classList.toggle('hidden', !state.showTime);
+      document.getElementById('weeklyStartTimeInput').value = state.startTime;
+      document.getElementById('weeklyPeriodMinInput').value = String(state.periodMinutes);
+      document.getElementById('weeklyGoalRowCheck').checked = state.goalRow;
+      document.getElementById('weeklyMemoRowCheck').checked = state.memoRow;
+
+      // 児童観察記録フォーム値
+      document.getElementById('obsTitleInput').value = state.obsTitle;
+      document.getElementById('obsStudentsInput').value = String(state.students);
+      document.getElementById('obsColumnsSelect').value = state.columns;
+      document.getElementById('obsShowNumberCheck').checked = state.showNumber;
+      document.getElementById('obsSplitTwoPagesCheck').checked = state.obsSplitTwoPages;
+
+      // 会議メモフォーム値
+      document.getElementById('meetTitleInput').value = state.meetTitle;
+      document.getElementById('meetRuleMmSelect').value = String(state.ruleMm);
+      document.getElementById('meetHeaderFieldsCheck').checked = state.headerFields;
+      document.getElementById('meetDecisionRowCheck').checked = state.decisionRow;
+      document.getElementById('meetTodoRowCheck').checked = state.todoRow;
+      document.getElementById('meetTodoCountBox').classList.toggle('hidden', !state.todoRow);
+      document.getElementById('meetTodoCountInput').value = String(state.todoCount);
+
+      // 繰り返し枚数
+      document.getElementById('repeatCountInput').value = String(state.repeatCount);
+    }
+
+    function updateAll() {
+      saveState();
+      syncUiFromState();
+      renderSvgPreview();
+    }
+
+    // イベント登録
+    document.querySelectorAll('.layout-btn').forEach(btn => {
+      btn.onclick = () => { state.layout = btn.dataset.layout; updateAll(); };
+    });
+    document.querySelectorAll('.paper-btn').forEach(btn => {
+      btn.onclick = () => { state.paper = btn.dataset.paper; updateAll(); };
+    });
+
+    document.getElementById('marginPresetSelect').onchange = (e) => { state.marginPreset = e.target.value; updateAll(); };
+    document.getElementById('colorModeSelect').onchange = (e) => { state.colorMode = e.target.value; updateAll(); };
+    document.getElementById('lineShadeSelect').onchange = (e) => { state.lineShade = e.target.value; updateAll(); };
+
+    // 週案
+    document.getElementById('weeklyTitleInput').oninput = (e) => { state.weeklyTitle = e.target.value; updateAll(); };
+    document.getElementById('weeklyDaysSelect').onchange = (e) => { state.days = Number(e.target.value); updateAll(); };
+    document.getElementById('weeklyPeriodsSelect').onchange = (e) => { state.periods = clampNum(e.target.value, 4, 7, 6); updateAll(); };
+    document.getElementById('weeklyTwoRowsCheck').onchange = (e) => { state.twoRows = e.target.checked; updateAll(); };
+    document.getElementById('weeklyShowTimeCheck').onchange = (e) => { state.showTime = e.target.checked; updateAll(); };
+    document.getElementById('weeklyStartTimeInput').onchange = (e) => { state.startTime = e.target.value || '08:45'; updateAll(); };
+    document.getElementById('weeklyPeriodMinInput').onchange = (e) => { state.periodMinutes = clampNum(e.target.value, 15, 120, 45); updateAll(); };
+    document.getElementById('weeklyGoalRowCheck').onchange = (e) => { state.goalRow = e.target.checked; updateAll(); };
+    document.getElementById('weeklyMemoRowCheck').onchange = (e) => { state.memoRow = e.target.checked; updateAll(); };
+
+    // 児童観察記録
+    document.getElementById('obsTitleInput').oninput = (e) => { state.obsTitle = e.target.value; updateAll(); };
+    document.getElementById('obsStudentsInput').onchange = (e) => { state.students = clampNum(e.target.value, 1, 40, 35); updateAll(); };
+    document.getElementById('obsColumnsSelect').onchange = (e) => { state.columns = e.target.value; updateAll(); };
+    document.getElementById('obsShowNumberCheck').onchange = (e) => { state.showNumber = e.target.checked; updateAll(); };
+    document.getElementById('obsSplitTwoPagesCheck').onchange = (e) => { state.obsSplitTwoPages = e.target.checked; updateAll(); };
+
+    // 会議メモ
+    document.getElementById('meetTitleInput').oninput = (e) => { state.meetTitle = e.target.value; updateAll(); };
+    document.getElementById('meetRuleMmSelect').onchange = (e) => { state.ruleMm = Number(e.target.value); updateAll(); };
+    document.getElementById('meetHeaderFieldsCheck').onchange = (e) => { state.headerFields = e.target.checked; updateAll(); };
+    document.getElementById('meetDecisionRowCheck').onchange = (e) => { state.decisionRow = e.target.checked; updateAll(); };
+    document.getElementById('meetTodoRowCheck').onchange = (e) => { state.todoRow = e.target.checked; updateAll(); };
+    document.getElementById('meetTodoCountInput').onchange = (e) => { state.todoCount = clampNum(e.target.value, 1, 10, 5); updateAll(); };
+
+    // 書き出し枚数・PDFボタン
+    document.getElementById('repeatCountInput').onchange = (e) => { state.repeatCount = clampNum(e.target.value, 1, 30, 10); updateAll(); };
+    document.getElementById('exportTemplatePdfBtn').onclick = () => exportPdf('template');
+    document.getElementById('exportNotebookPdfBtn').onclick = () => exportPdf('notebook');
+
+    // 初期化
+    loadState();
+    syncUiFromState();
+    renderSvgPreview();
+  </script>
+</body>
+</html>
