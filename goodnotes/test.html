@@ -390,6 +390,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <textarea id="studentNamesObs" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。座席表にも同じ名簿が使われます。</p>
 </div>
+<div>
+<span class="lbl">名前の大きさ</span>
+<div class="seg" id="nameSizeSegObs" role="group" aria-label="名前の大きさ">
+<button type="button" data-namesize="std">標準</button>
+<button type="button" data-namesize="big">大きめ</button>
+<button type="button" data-namesize="max">最大</button>
+</div>
+</div>
+
 <div id="obsRowHeightWarning" class="hidden p-4 rounded-2xl space-y-3" style="background: #FBF3E4; border: 1px solid #E8CF9E;">
 <p class="font-bold text-sm leading-relaxed" style="color: #6B5518;">
 1人あたりの行の高さが狭くなっています（約 <span id="obsCalcRowHeightText" class="tnum">7.0</span> mm）。書きやすいよう、2ページに分けることもできます。
@@ -481,6 +490,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <textarea id="studentNamesSeat" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">児童観察記録と共通の名簿です。名前はこの端末の中だけに保存され、共有リンクには含まれません。</p>
 </div>
+<div>
+<span class="lbl">名前の大きさ</span>
+<div class="seg" id="nameSizeSegSeat" role="group" aria-label="名前の大きさ">
+<button type="button" data-namesize="std">標準</button>
+<button type="button" data-namesize="big">大きめ</button>
+<button type="button" data-namesize="max">最大</button>
+</div>
+</div>
+
 </div>
 
 <!-- 月間予定表 -->
@@ -788,6 +806,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       monthlyStartDow: 'sun',
       events: {},
       studentNames: [],
+      nameSize: 'big',
       termSystem: 'three',
       schoolYear: 2026,
       terms: null,
@@ -898,6 +917,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             .map(n => n.slice(0, 10))
             .slice(0, 40);
         }
+        if (['std', 'big', 'max'].includes(p.nameSize)) state.nameSize = p.nameSize;
         state.monthlyYear = clampNum(p.monthlyYear, 2025, 2030, 2026);
         state.monthlyMonth = clampNum(p.monthlyMonth, 1, 12, 12);
         if (['three', 'two'].includes(p.termSystem)) state.termSystem = p.termSystem;
@@ -1280,7 +1300,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             }
             const sName = state.studentNames[chunk.startIdx + i - 1];
             if (sName) {
-              const nfs = Math.max(2.0, Math.min(3.0, (nameColW - 3) / Math.max(1, sName.length)));
+              const nameCap = Math.min(3.9 * NAME_SIZE_MULT[state.nameSize], rowH * 0.72);
+              const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
               addText(pg, sName, contentX + numColW + dateColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, {
                 fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
               });
@@ -1327,7 +1348,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             addText(pg, String(no), x + 1.8, y + 3.8, { fontSizeMm: 2.6, color: textMutedColor });
             const sName = state.studentNames[no - 1];
             if (sName) {
-              const nfs = Math.max(1.9, Math.min(3.4, (cellW - 4) / Math.max(1, sName.length)));
+              const nameCap = Math.min(4.4 * NAME_SIZE_MULT[state.nameSize], cellH * 0.36);
+              const nfs = Math.max(2.2, Math.min(nameCap, (cellW - 4) / Math.max(1, sName.length)));
               addText(pg, sName, x + cellW / 2, y + cellH / 2 + nfs * 0.35, {
                 fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
               });
@@ -2430,6 +2452,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       renderEventsList();
       renderSubjectSetsList();
       setSegPressed('monthlyDowSeg', 'monthlydow', state.monthlyStartDow);
+      setSegPressed('nameSizeSegObs', 'namesize', state.nameSize);
+      setSegPressed('nameSizeSegSeat', 'namesize', state.nameSize);
       document.querySelectorAll('.studentNamesInput').forEach(t => {
         if (document.activeElement !== t) t.value = state.studentNames.join('\n');
       });
@@ -2585,6 +2609,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       });
     }
 
+    const NAME_SIZE_MULT = { std: 1.0, big: 1.3, max: 1.6 };
     const STEPPER_RANGES = {
       periodMinutes: [15, 120, 45],
       students: [1, 40, 35],
@@ -2634,6 +2659,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     });
 
     bindSeg('monthlyDowSeg', 'monthlydow', v => { state.monthlyStartDow = v; });
+    bindSeg('nameSizeSegObs', 'namesize', v => { state.nameSize = v; });
+    bindSeg('nameSizeSegSeat', 'namesize', v => { state.nameSize = v; });
 
     // 行事の追加・削除
     document.getElementById('eventAddBtn').addEventListener('click', () => {
