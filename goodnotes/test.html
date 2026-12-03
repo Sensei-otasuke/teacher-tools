@@ -1172,7 +1172,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         let curY = contentY;
         const y = opts.ym ? Number(opts.ym.slice(0, 4)) : state.monthlyYear;
         const mo = opts.ym ? Number(opts.ym.slice(5, 7)) : state.monthlyMonth;
-        const titleStr = (state.monthlyTitle || '').trim() || `${y}年${mo}月 予定表`;
+        // セクションごとに年月が決まっている場合は、その月の見出しを必ず使う（全体共通の見出しタイトルは使わない）
+        const titleStr = opts.ym
+          ? `${y}年${mo}月 予定表`
+          : ((state.monthlyTitle || '').trim() || `${y}年${mo}月 予定表`);
         addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
         addText(pg, '　　年　　組　　なまえ：　　　　　　　', maxX, curY + 6.0, { fontSizeMm: 3.0, color: textMutedColor, align: 'right' });
         curY += 10;
