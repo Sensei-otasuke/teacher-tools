@@ -1074,9 +1074,9 @@
     let goodnotesUrlCache = '';
     function loadQrLib() {
       return new Promise((resolve, reject) => {
-        if (window.QRCode) return resolve();
+        if (typeof window.qrcode === 'function') return resolve();
         const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+        s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -1087,7 +1087,13 @@
       document.getElementById('goodnotesQrModal').classList.remove('hidden');
       try {
         await loadQrLib();
-        await QRCode.toCanvas(document.getElementById('goodnotesQrCanvas'), goodnotesUrlCache, { width: 300, margin: 2, errorCorrectionLevel: 'M' });
+        const qr = window.qrcode(0, 'M');
+        qr.addData(goodnotesUrlCache);
+        qr.make();
+        const box = document.getElementById('goodnotesQrBox');
+        box.innerHTML = qr.createSvgTag({ cellSize: 7, margin: 10, scalable: true });
+        const svg = box.querySelector('svg');
+        if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); }
         document.getElementById('goodnotesQrFallback').classList.add('hidden');
       } catch (e) {
         document.getElementById('goodnotesQrFallback').classList.remove('hidden');
@@ -1145,7 +1151,7 @@
   <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 text-center">
     <p class="font-black text-slate-800 text-base mb-1">グッドノートメーカーで座席表を作る</p>
     <p class="text-xs text-slate-500 font-bold mb-3">iPadのカメラでQRコードを読むと、今の座席表がそのまま取り込めます</p>
-    <div class="flex justify-center my-2"><canvas id="goodnotesQrCanvas" width="300" height="300"></canvas></div>
+    <div class="flex justify-center my-2"><div id="goodnotesQrBox" style="width: 280px; height: 280px;"></div></div>
     <p id="goodnotesQrFallback" class="hidden text-xs text-rose-500 font-bold">QRコードを表示できませんでした。下のリンクを使ってください。</p>
     <div class="flex gap-2 mt-3">
       <button id="goodnotesCopyLinkBtn" class="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl">リンクをコピー</button>
