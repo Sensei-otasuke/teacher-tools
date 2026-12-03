@@ -395,9 +395,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <label class="lbl" for="seatingTitleInput">見出しタイトル</label>
 <input id="seatingTitleInput" type="text" class="txt-input" value="座席表">
 </div>
+<div>
+<span class="lbl">マス目（タップで大きさを選ぶ）</span>
+<div id="seatGridPicker" class="grid gap-[3px]" style="grid-template-columns: repeat(8, 1fr); max-width: 330px;" role="group" aria-label="座席表のマス目"></div>
+<p id="seatGridLabel" class="text-xs font-black mt-2" style="color: var(--indigo);"></p>
+</div>
 <div class="grid grid-cols-2 gap-3">
 <div>
-<span class="lbl">横の列数（2〜8）</span>
+<span class="lbl">横の列数（1〜8）</span>
 <div class="stepper" data-stepper="seatCols">
 <button type="button" data-step="-1" aria-label="減らす">−</button>
 <span class="step-val tnum" id="valSeatCols">6</span>
@@ -405,7 +410,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 <div>
-<span class="lbl">縦の列数（2〜8）</span>
+<span class="lbl">縦の列数（1〜8）</span>
 <div class="stepper" data-stepper="seatRows">
 <button type="button" data-step="-1" aria-label="減らす">−</button>
 <span class="step-val tnum" id="valSeatRows">5</span>
@@ -766,8 +771,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         state.weekDatesEnabled = typeof p.weekDatesEnabled === 'boolean' ? p.weekDatesEnabled : false;
         if (typeof p.termStartDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.termStartDate)) state.termStartDate = p.termStartDate;
         if (typeof p.seatingTitle === 'string') state.seatingTitle = p.seatingTitle;
-        state.seatRows = clampNum(p.seatRows, 2, 8, 5);
-        state.seatCols = clampNum(p.seatCols, 2, 8, 6);
+        state.seatRows = clampNum(p.seatRows, 1, 8, 5);
+        state.seatCols = clampNum(p.seatCols, 1, 8, 6);
         if (['bottom', 'top'].includes(p.boardPos)) state.boardPos = p.boardPos;
         if (typeof p.monthlyTitle === 'string') state.monthlyTitle = p.monthlyTitle;
         state.monthlyYear = clampNum(p.monthlyYear, 2025, 2030, 2026);
@@ -2200,6 +2205,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       document.getElementById('seatingTitleInput').value = state.seatingTitle;
       document.getElementById('valSeatCols').textContent = String(state.seatCols);
       document.getElementById('valSeatRows').textContent = String(state.seatRows);
+      renderSeatGridPicker();
       setSegPressed('boardSeg', 'board', state.boardPos);
       document.getElementById('monthlyTitleInput').value = state.monthlyTitle;
       document.getElementById('valMonthlyYear').textContent = String(state.monthlyYear);
@@ -2385,8 +2391,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       periodMinutes: [15, 120, 45],
       students: [1, 40, 35],
       todoCount: [1, 10, 5],
-      seatCols: [2, 8, 6],
-      seatRows: [2, 8, 5],
+      seatCols: [1, 8, 6],
+      seatRows: [1, 8, 5],
       monthlyYear: [2025, 2030, 2026],
       monthlyMonth: [1, 12, 12],
       schoolYear: [2025, 2028, 2026]
@@ -2431,6 +2437,40 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     bindSeg('termSystemSeg', 'tsys', v => {
       state.termSystem = v;
       state.terms = defaultTerms(v, state.schoolYear);
+    });
+
+    // 座席表のマス目ピッカー（8×8のマスをタップして列数・行数を決める）
+    function renderSeatGridPicker() {
+      const picker = document.getElementById('seatGridPicker');
+      if (!picker) return;
+      if (!picker.children.length) {
+        for (let r = 1; r <= 8; r++) {
+          for (let c = 1; c <= 8; c++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.seatC = String(c);
+            b.dataset.seatR = String(r);
+            b.style.cssText = 'aspect-ratio: 1; min-height: 26px; border-radius: 5px; border: 1px solid #C9D6EA; background: #fff; padding: 0;';
+            b.setAttribute('aria-label', `横${c}列・縦${r}行`);
+            picker.appendChild(b);
+          }
+        }
+      }
+      [...picker.children].forEach(b => {
+        const on = Number(b.dataset.seatC) <= state.seatCols && Number(b.dataset.seatR) <= state.seatRows;
+        b.style.background = on ? '#2E4A73' : '#fff';
+        b.style.borderColor = on ? '#2E4A73' : '#C9D6EA';
+      });
+      const label = document.getElementById('seatGridLabel');
+      if (label) label.textContent = `横${state.seatCols}列 × 縦${state.seatRows}行 ＝ ${state.seatCols * state.seatRows}席`;
+    }
+
+    document.getElementById('seatGridPicker').addEventListener('click', e => {
+      const b = e.target.closest('[data-seat-c]');
+      if (!b) return;
+      state.seatCols = Number(b.dataset.seatC);
+      state.seatRows = Number(b.dataset.seatR);
+      updateAll();
     });
 
     document.getElementById('notebookTitleInput').addEventListener('input', e => { state.notebookTitle = e.target.value; saveState(); });
