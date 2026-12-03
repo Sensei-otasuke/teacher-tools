@@ -447,7 +447,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 </div>
-<p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">ノートブックの中で、週案の日付とそろえた月間予定表の週の行をタップすると、その週の週案ページへ移動できます。</p>
+<p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">ノートブックの中で、週案の日付とそろえた月間予定表には週ごとに小さな「週案へ」ボタンが付きます。その週の週案ページへ移動できます（週案側の左下「予定表へ」からも戻れます）。</p>
 </div>
 </section>
 
@@ -1123,13 +1123,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             fontSizeMm: 3.0, color: numColor, bold: cIdx === 0 || cIdx === 6
           });
         }
-        // 週案リンク用メタ（各週行の月曜日と矩形）
+        // 週案リンク用メタ（各週行の月曜日と、右下の小さなボタンの矩形）
         const weekLinks = [];
         for (let r = 0; r < rows; r++) {
           const monday = new Date(y, mo - 1, 1 - startDow + r * 7 + 1);
           weekLinks.push({
             mondayIso: toIsoDate(monday),
-            rectMm: { x: contentX, y: gridTop + cellH * r, w: contentW, h: cellH }
+            chipRectMm: { x: maxX - 23, y: gridTop + cellH * (r + 1) - 7.5, w: 21, h: 6 }
           });
         }
         pg.weekLinks = weekLinks;
@@ -1732,7 +1732,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
       const contentPages = [];
       const weeklyPageByMonday = new Map();
+      const monthlyPageByMonday = new Map();
       const monthlyDraws = [];
+      const weeklyDraws = [];
       let weekCounter = 0;
       plans.forEach(p => {
         for (let r = 0; r < p.sec.count; r++) {
@@ -1753,8 +1755,16 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
             drawLayoutPageToPdf(page, lp, fonts, PDFLib);
             contentPages.push(page);
-            if (lp.__mondayIso) weeklyPageByMonday.set(lp.__mondayIso, page);
-            if (lp.weekLinks) monthlyDraws.push({ page, weekLinks: lp.weekLinks });
+            if (lp.__mondayIso) {
+              weeklyPageByMonday.set(lp.__mondayIso, page);
+              weeklyDraws.push({ page, mondayIso: lp.__mondayIso });
+            }
+            if (lp.weekLinks) {
+              monthlyDraws.push({ page, weekLinks: lp.weekLinks });
+              lp.weekLinks.forEach(wl => {
+                if (!monthlyPageByMonday.has(wl.mondayIso)) monthlyPageByMonday.set(wl.mondayIso, page);
+              });
+            }
           });
         }
       });
@@ -1785,20 +1795,50 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         });
       }
 
-      // 月間予定表の週の行 → その週の週案ページへのリンク
+      // 月間予定表の週の行 → その週の週案ページへのリンク（誤タッチ防止のため、右下の小さなボタンだけにリンクを付ける）
       monthlyDraws.forEach(({ page, weekLinks }) => {
         weekLinks.forEach(wl => {
           const target = weeklyPageByMonday.get(wl.mondayIso);
           if (!target) return;
-          const rect = [
-            mmToPt(wl.rectMm.x),
-            spec.heightPt - mmToPt(wl.rectMm.y + wl.rectMm.h),
-            mmToPt(wl.rectMm.x + wl.rectMm.w),
-            spec.heightPt - mmToPt(wl.rectMm.y)
-          ];
-          addLinkAnnot(pdfDoc, page, rect, target, PDFLib);
+          const chip = wl.chipRectMm;
+          const cx = mmToPt(chip.x);
+          const wPt = mmToPt(chip.w);
+          const hPt = mmToPt(chip.h);
+          const yBottom = spec.heightPt - mmToPt(chip.y + chip.h);
+          page.drawRectangle({
+            x: cx, y: yBottom, width: wPt, height: hPt,
+            borderWidth: mmToPt(0.3), borderColor: hexToPdfRgb('#2E4A73', PDFLib),
+            color: hexToPdfRgb('#E8EEF6', PDFLib)
+          });
+          const chipLabel = '週案へ';
+          const chipSize = mmToPt(2.8);
+          const chipTw = fonts.labelFont.widthOfTextAtSize(chipLabel, chipSize);
+          page.drawText(chipLabel, {
+            x: cx + (wPt - chipTw) / 2, y: yBottom + mmToPt(1.9), size: chipSize,
+            font: fonts.labelFont, color: hexToPdfRgb('#2E4A73', PDFLib)
+          });
+          addLinkAnnot(pdfDoc, page, [cx, yBottom, cx + wPt, yBottom + hPt], target, PDFLib);
         });
       });
+
+      // 週案ページ → その週を含む月間予定表へのリンク（左下の小さな文字だけ）
+      {
+        const margin = getMarginsMm(state.marginPreset);
+        const backLabel = '予定表へ';
+        const backSize2 = mmToPt(2.7);
+        const backTw = fonts.labelFont.widthOfTextAtSize(backLabel, backSize2);
+        const bx = mmToPt(margin.left);
+        const by = mmToPt(2.6);
+        weeklyDraws.forEach(({ page, mondayIso }) => {
+          const target = monthlyPageByMonday.get(mondayIso);
+          if (!target) return;
+          page.drawText(backLabel, {
+            x: bx, y: by, size: backSize2,
+            font: fonts.labelFont, color: hexToPdfRgb('#64748B', PDFLib)
+          });
+          addLinkAnnot(pdfDoc, page, [bx - 4, by - 3, bx + backTw + 4, by + backSize2 + 3], target, PDFLib);
+        });
+      }
 
       const pdfBytes = await pdfDoc.save();
       return {
