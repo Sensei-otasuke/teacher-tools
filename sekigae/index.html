@@ -1127,7 +1127,7 @@
         const names = Array.isArray(d.studentNames) ? d.studentNames.filter(n => typeof n === 'string' && n.trim()) : [];
         if (names.length === 0) { showToast('グッドノートメーカーの名簿が空です', 'error'); return; }
         const ok = await askSekigaeConfirm('名簿を取り込みますか？', `グッドノートメーカーの名簿（${names.length}名）で、今の名簿を上書きします。`);
-        if (!ok) return;
+        if (!ok) { showToast('取り込みをやめました'); return; }
         snapshotRosterForUndo();
         document.getElementById('rosterInput').value = names.join('\n');
         commitInputToRoster();
