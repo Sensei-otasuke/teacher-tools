@@ -164,6 +164,7 @@
               <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
               <span>👉 隣の名簿リストに反映する</span>
             </button>
+            <button id="importGoodnotesRosterBtn" class="mt-2 w-full py-2 px-4 bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-700 font-bold text-xs rounded-xl transition">グッドノートメーカーの名簿を取り込む（この端末）</button>
           </div>
 
           <!-- ② 隣に反映される名簿リスト -->
@@ -233,6 +234,9 @@
           <button id="printBtn" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
             <i data-lucide="printer" class="w-4 h-4"></i>
             <span>印刷</span>
+          </button>
+          <button id="goodnotesQrBtn" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-2">
+            <span>📱 グッドノートで座席表を作る</span>
           </button>
           <button id="resetAllBtn" class="text-xs text-rose-500 hover:text-rose-700 font-bold px-2 py-1">初期化</button>
         </div>
@@ -1045,6 +1049,62 @@
       };
     }
 
+    // ===== グッドノートメーカー連携 =====
+    function goodnotesSeatNames() {
+      const names = [];
+      for (let no = 1; no <= state.rows * state.cols; no++) {
+        const rowFromFront = Math.floor((no - 1) / state.cols);
+        const cPage = (no - 1) % state.cols;
+        const c = state.podiumPos === 'bottom' ? (state.cols - 1 - cPage) : cPage;
+        const seat = state.seats.find(s => s.r === rowFromFront && s.c === c);
+        names.push(seat && !seat.isAisle ? (seat.studentName || '') : '');
+      }
+      return names;
+    }
+    function buildGoodnotesUrl() {
+      const payload = { v: 1, cols: state.cols, rows: state.rows, board: state.podiumPos, names: goodnotesSeatNames().join('\n') };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const url = new URL('../goodnotes/', location.href);
+      url.searchParams.set('seat', b64);
+      return url.toString();
+    }
+    let goodnotesUrlCache = '';
+    function loadQrLib() {
+      return new Promise((resolve, reject) => {
+        if (window.QRCode) return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    async function openGoodnotesQr() {
+      goodnotesUrlCache = buildGoodnotesUrl();
+      document.getElementById('goodnotesQrModal').classList.remove('hidden');
+      try {
+        await loadQrLib();
+        await QRCode.toCanvas(document.getElementById('goodnotesQrCanvas'), goodnotesUrlCache, { width: 300, margin: 2, errorCorrectionLevel: 'M' });
+        document.getElementById('goodnotesQrFallback').classList.add('hidden');
+      } catch (e) {
+        document.getElementById('goodnotesQrFallback').classList.remove('hidden');
+      }
+    }
+    function importGoodnotesRoster() {
+      try {
+        const raw = localStorage.getItem('senseibox_goodnotes_v1');
+        if (!raw) { showToast('この端末にグッドノートメーカーの名簿が見つかりません', 'error'); return; }
+        const d = JSON.parse(raw);
+        const names = Array.isArray(d.studentNames) ? d.studentNames.filter(n => typeof n === 'string' && n.trim()) : [];
+        if (names.length === 0) { showToast('グッドノートメーカーの名簿が空です', 'error'); return; }
+        document.getElementById('rosterInput').value = names.join('\n');
+        commitInputToRoster();
+      } catch (e) { showToast('名簿の取り込みに失敗しました', 'error'); }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       loadFromStorage();
       document.getElementById('rowsDisplay').textContent = state.rows;
@@ -1053,9 +1113,47 @@
       renderGrid();
       setupEventListeners();
       syncPodiumDurationUI();
+      document.getElementById('goodnotesQrBtn').onclick = openGoodnotesQr;
+      document.getElementById('goodnotesQrCloseBtn').onclick = () => document.getElementById('goodnotesQrModal').classList.add('hidden');
+      document.getElementById('goodnotesOpenHereBtn').onclick = () => { location.href = goodnotesUrlCache || buildGoodnotesUrl(); };
+      document.getElementById('goodnotesCopyLinkBtn').onclick = async () => {
+        const url = goodnotesUrlCache || buildGoodnotesUrl();
+        try { await navigator.clipboard.writeText(url); showToast('リンクをコピーしました'); }
+        catch (e) { window.prompt('このリンクをコピーしてください', url); }
+      };
+      document.getElementById('importGoodnotesRosterBtn').onclick = importGoodnotesRoster;
+      try {
+        const rp = new URLSearchParams(location.search).get('roster');
+        if (rp) {
+          let b = rp.replace(/-/g, '+').replace(/_/g, '/');
+          while (b.length % 4) b += '=';
+          const bin = atob(b);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const d = JSON.parse(new TextDecoder().decode(bytes));
+          if (d && typeof d.names === 'string' && d.names.trim()) {
+            document.getElementById('rosterInput').value = d.names;
+            commitInputToRoster();
+          }
+          history.replaceState(null, '', location.pathname);
+        }
+      } catch (e) { /* 壊れたリンクは無視 */ }
       if (window.lucide) lucide.createIcons();
     });
   </script>
+<div id="goodnotesQrModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,.55);">
+  <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 text-center">
+    <p class="font-black text-slate-800 text-base mb-1">グッドノートメーカーで座席表を作る</p>
+    <p class="text-xs text-slate-500 font-bold mb-3">iPadのカメラでQRコードを読むと、今の座席表がそのまま取り込めます</p>
+    <div class="flex justify-center my-2"><canvas id="goodnotesQrCanvas" width="300" height="300"></canvas></div>
+    <p id="goodnotesQrFallback" class="hidden text-xs text-rose-500 font-bold">QRコードを表示できませんでした。下のリンクを使ってください。</p>
+    <div class="flex gap-2 mt-3">
+      <button id="goodnotesCopyLinkBtn" class="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl">リンクをコピー</button>
+      <button id="goodnotesOpenHereBtn" class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl">この端末で開く</button>
+    </div>
+    <button id="goodnotesQrCloseBtn" class="mt-3 text-xs text-slate-400 hover:text-slate-600 font-bold">閉じる</button>
+  </div>
+</div>
 <style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">スマート席替えメーカーの使い方と特徴</h2><p>スマート席替えメーカーは、配慮が必要な児童の席を事前に固定したまま、クラス全員の席替えができる無料のWebアプリです。先生が決めた座席を、児童用発表画面ではスロットのような抽選演出で発表できるため、席替えの時間が学級のイベントになります。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>出席番号や名前で名簿を用意し、教室の列数・席数に合わせて座席表を設定します。</li><li>視力への配慮などで席を固定したい児童は「配慮席」として事前に固定します。通路の位置や黒板の位置（上側＝児童目線／下側＝先生目線）も切り替えられます。</li><li>「座席にランダム配置」を押すと、固定席以外の席がランダムに決まります。あとは児童用発表画面の「席替えスタート！」を押せば、スロット演出とともに決まった座席が発表されます。</li><li>決まった座席表はExcel（.xlsx）ファイルとして保存したり、印刷したりできます。発表後に席を入れ替えたいときは、iPadのタッチ操作や指ドラッグで2つの席を入れ替えられます。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>学期はじめや月ごとの定期席替え</li><li>席替えを学級レクのようなイベントとして楽しみたいとき</li><li>配慮席を確実に守りながら、公平な抽選にしたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録やインストールは必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザで開くだけで、学校のPCやiPad・タブレットからそのまま使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 児童の名前などの個人情報は送信されますか？</dt><dd style="margin:4px 0 0 0;">A. 送信されません。すべての処理はお使いの端末のブラウザの中で完結し、外部サーバーに個人情報を送らない設計です。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 配慮席とは何ですか？</dt><dd style="margin:4px 0 0 0;">A. 視力や特性への配慮から、先生が事前に決めた席に固定しておく機能です。固定した席は抽選の対象から外れ、他の席だけがランダムに決まります。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 結果を印刷できますか？</dt><dd style="margin:4px 0 0 0;">A. できます。座席表は印刷のほか、Excelファイルとして保存できるので、記録や掲示にも使えます。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
 </body>
 </html>

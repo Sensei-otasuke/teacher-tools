@@ -499,6 +499,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 
+<div>
+<span class="lbl">席替えメーカーと連携</span>
+<div class="space-y-2">
+<button type="button" id="importSekigaeBtn" class="btn-secondary w-full">席替えの結果を取り込む（この端末）</button>
+<button type="button" id="openSekigaeBtn" class="btn-secondary w-full">席替えメーカーで開く（名簿を渡す）</button>
+</div>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">同じ端末・同じブラウザで連携します。別の端末へは、席替えメーカー側のQRコードで渡せます。取り込むと、名簿は座席の順に並び替わります。</p>
+<p id="sekigaeLinkMsg" class="text-xs font-bold mt-1.5" style="color: var(--indigo);"></p>
+</div>
 </div>
 
 <!-- 月間予定表 -->
@@ -2661,6 +2670,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     bindSeg('monthlyDowSeg', 'monthlydow', v => { state.monthlyStartDow = v; });
     bindSeg('nameSizeSegObs', 'namesize', v => { state.nameSize = v; });
     bindSeg('nameSizeSegSeat', 'namesize', v => { state.nameSize = v; });
+    document.getElementById('importSekigaeBtn').addEventListener('click', importSekigaeFromStorage);
+    document.getElementById('openSekigaeBtn').addEventListener('click', openSekigaeWithRoster);
 
     // 行事の追加・削除
     document.getElementById('eventAddBtn').addEventListener('click', () => {
@@ -3228,6 +3239,57 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return JSON.parse(new TextDecoder().decode(bytes));
     }
 
+    // ===== 席替えメーカー連携 =====
+    function sekigaeNamesInSeatOrder(d) {
+      const rows = Number(d.rows), cols = Number(d.cols);
+      const names = [];
+      for (let no = 1; no <= rows * cols; no++) {
+        const rowFromFront = Math.floor((no - 1) / cols);
+        const cPage = (no - 1) % cols;
+        const c = d.podiumPos === 'bottom' ? (cols - 1 - cPage) : cPage;
+        const seat = (Array.isArray(d.seats) ? d.seats : []).find(s => s && s.r === rowFromFront && s.c === c);
+        names.push(seat && !seat.isAisle ? String(seat.studentName || '') : '');
+      }
+      return names;
+    }
+    function applySekigaeArrangement(d) {
+      const rows = Number(d.rows), cols = Number(d.cols);
+      if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 8 || cols > 8) return '席替えの表が8×8を超えているため、取り込めませんでした。';
+      if (!Array.isArray(d.seats)) return '席替えのデータが壊れています。';
+      state.layout = 'seating';
+      state.seatRows = rows;
+      state.seatCols = cols;
+      state.boardPos = d.podiumPos === 'bottom' ? 'bottom' : 'top';
+      state.studentNames = sekigaeNamesInSeatOrder(d).slice(0, 64);
+      saveState();
+      updateAll();
+      const n = state.studentNames.filter(x => x).length;
+      return `席替えの結果を取り込みました（${cols}列×${rows}行・${n}名）。`;
+    }
+    function importSekigaeFromStorage() {
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      try {
+        const raw = localStorage.getItem('sekigae_app_state');
+        if (!raw) { if (msgEl) msgEl.textContent = 'この端末に席替えメーカーのデータが見つかりませんでした。先に席替えメーカーで席を決めてください。'; return; }
+        const msg = applySekigaeArrangement(JSON.parse(raw));
+        if (msgEl) msgEl.textContent = msg;
+      } catch (e) { if (msgEl) msgEl.textContent = '取り込みに失敗しました。'; }
+    }
+    function encodeLinkPayload(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function openSekigaeWithRoster() {
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      const names = state.studentNames.filter(x => x && x.trim());
+      if (names.length === 0) { if (msgEl) msgEl.textContent = '先に名簿へ名前を入れてください。'; return; }
+      const url = new URL('../sekigae/', location.href);
+      url.searchParams.set('roster', encodeLinkPayload({ v: 1, names: names.join('\n') }));
+      location.href = url.toString();
+    }
+
     // 初期化（共有リンクがあればそちらを優先）
     let sharedApplied = false;
     try {
@@ -3241,11 +3303,33 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       }
     } catch (e) { /* 壊れたリンクは無視して通常起動 */ }
     if (!sharedApplied) loadState();
+    let seatMsg = '';
+    try {
+      const seatParam = new URLSearchParams(location.search).get('seat');
+      if (seatParam) {
+        const d = decodeStateParam(seatParam);
+        const cols = Number(d && d.cols), rows = Number(d && d.rows);
+        if (d && Number.isInteger(cols) && Number.isInteger(rows) && cols >= 1 && cols <= 8 && rows >= 1 && rows <= 8 && typeof d.names === 'string') {
+          state.layout = 'seating';
+          state.seatCols = cols;
+          state.seatRows = rows;
+          state.boardPos = d.board === 'bottom' ? 'bottom' : 'top';
+          state.studentNames = d.names.split('\n').map(x => x.slice(0, 10)).slice(0, 64);
+          saveState();
+          seatMsg = '席替えメーカーから座席表を取り込みました。';
+        }
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch (e) { /* 壊れたリンクは無視して通常起動 */ }
     syncUiFromState();
     renderSvgPreview();
     if (sharedApplied) {
       const status = document.getElementById('pdfStatusText');
       if (status) status.textContent = '共有リンクから設定を読み込みました。';
+    }
+    if (seatMsg) {
+      const status = document.getElementById('pdfStatusText');
+      if (status) status.textContent = seatMsg;
     }
   </script>
 </body>
