@@ -2817,7 +2817,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         wrap.style.background = '#F7F3EC';
         wrap.style.border = '1px solid var(--hairline)';
         const row = document.createElement('div');
-        row.className = 'flex items-center gap-1.5';
+        row.className = 'flex items-center gap-1';
         if (sec.layout === 'divider') {
           const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
           row.innerHTML = `
@@ -2846,7 +2846,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         }
         row.innerHTML = `
           <button type="button" data-drag="${i}" style="${dragStyle}" aria-label="ドラッグで並び替え">≡</button>
-          <select data-sec-layout="${i}" aria-label="レイアウト" class="txt-input" style="flex:1 1 auto; width:auto; min-height:48px; padding:8px;">
+          <select data-sec-layout="${i}" aria-label="レイアウト" class="txt-input" style="flex:1 1 auto; width:auto; min-width:0; min-height:48px; padding:8px;">
             <option value="weekly" ${sec.layout === 'weekly' ? 'selected' : ''}>週案</option>
             <option value="observation" ${sec.layout === 'observation' ? 'selected' : ''}>児童観察記録</option>
             <option value="meeting" ${sec.layout === 'meeting' ? 'selected' : ''}>会議メモ</option>
@@ -2855,7 +2855,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             <option value="roster" ${sec.layout === 'roster' ? 'selected' : ''}>児童名簿</option>
           </select>
           <button type="button" data-act="minus" data-idx="${i}" style="${btnStyle}" aria-label="枚数を減らす">−</button>
-          <span class="tnum font-black text-sm" style="min-width:44px; text-align:center;">${sec.count}枚</span>
+          <span class="tnum font-black text-sm" style="min-width:36px; text-align:center;">${sec.count}枚</span>
           <button type="button" data-act="plus" data-idx="${i}" style="${btnStyle}" aria-label="枚数を増やす">＋</button>
           <button type="button" data-act="edit" data-idx="${i}" style="${btnStyle} ${editingSectionIdx === i ? 'background:#E3EAF4; border-radius:10px;' : ''}" aria-label="セクションを編集">✎</button>
           <button type="button" data-act="up" data-idx="${i}" style="${btnStyle}" aria-label="上へ">↑</button>
@@ -3418,7 +3418,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       else if (act === 'plus') sec.count = clampNum(sec.count + 1, 1, 50, 10);
       else if (act === 'del') {
         if (state.sections.length <= 1) return;
-        if (!confirm('このセクションを削除します。よろしいですか？')) return;
+        if (!btn.dataset.armed) {
+          btn.dataset.armed = '1';
+          btn.textContent = '本当に削除しますか？（もう一度タップで削除）';
+          btn.style.background = 'var(--shu)';
+          btn.style.color = '#FFFDF8';
+          btn.style.borderColor = 'var(--shu)';
+          setTimeout(() => { renderSectionsList(); }, 8000);
+          return;
+        }
         state.sections.splice(idx, 1);
         editingSectionIdx = -1;
       }
