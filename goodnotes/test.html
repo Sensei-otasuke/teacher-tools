@@ -109,6 +109,12 @@ background: rgba(255,253,248,.98);
 border-top: 1px solid var(--hairline);
 padding-bottom: env(safe-area-inset-bottom);
 }
+.fold { border: 1px solid #E7DFCE; border-radius: 14px; background: #FDFBF7; }
+.fold-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; min-height: 48px; font-weight: 900; font-size: 13px; color: var(--indigo); background: transparent; border: none; cursor: pointer; text-align: left; }
+.fold-arrow { transition: transform .2s ease; font-size: 12px; }
+.fold-body { display: none; padding: 2px 14px 14px; }
+.fold.open .fold-body { display: block; }
+.fold.open .fold-arrow { transform: rotate(90deg); }
 .btn-primary {
 min-height: 52px; border-radius: 14px; background: var(--indigo); color: #FFFDF8;
 font-weight: 900; font-size: 15px; padding: 12px 18px; transition: background.15s ease;
@@ -154,7 +160,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <p class="text-[11px] sm:text-xs font-bold truncate" style="color: var(--warm-gray);">GoodNotesで使える、先生のためのノート用紙メーカー</p>
 </div>
 </div>
-<span class="stamp hidden sm:inline-flex">無料・登録不要</span>
+<a href="./howto.html" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center font-black text-xs px-4" style="min-height: 40px; border: 1.5px solid var(--indigo); color: var(--indigo); border-radius: 999px; background: #FDFBF7;">使い方ページ →</a>
 </div>
 </header>
 
@@ -267,6 +273,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 </div>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（2段・時刻・週の目標など）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div class="space-y-1">
 <div class="flex items-center justify-between gap-3 py-2">
 <span class="font-bold text-sm">各コマを「教科」＋「内容」の2段にする</span>
@@ -297,6 +306,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div class="flex items-center justify-between gap-3 py-2">
 <span class="font-bold text-sm">下部に「行事・メモ」欄をつける</span>
 <button type="button" class="switch" id="swMemoRow" role="switch" aria-checked="true" aria-label="行事・メモ欄"></button>
+</div>
+</div>
 </div>
 </div>
 <div class="pt-1">
@@ -369,6 +380,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <input id="obsColName2" type="text" class="txt-input" maxlength="12">
 </div>
 </div>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（チェック列・書き込む量）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div class="flex items-center justify-between gap-3 py-1">
 <span class="font-bold text-sm">チェック列を入れる（右端の細い列）</span>
 <button type="button" class="switch" id="swObsCheck" role="switch" aria-checked="false" aria-label="チェック列"></button>
@@ -386,17 +400,24 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">ゆったり・たっぷりは、入りきらない人数分を自動で次のページに分けます。</p>
 </div>
+</div>
+</div>
 <div>
 <label class="lbl" for="studentNamesObs">名簿（任意・1行に1人）</label>
 <textarea id="studentNamesObs" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。座席表にも同じ名簿が使われます。</p>
 </div>
+<div class="fold">
+<button type="button" class="fold-head"><span>名前の大きさ</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div>
 <span class="lbl">名前の大きさ</span>
 <div class="seg" id="nameSizeSegObs" role="group" aria-label="名前の大きさ">
 <button type="button" data-namesize="std">標準</button>
 <button type="button" data-namesize="big">大きめ</button>
 <button type="button" data-namesize="max">最大</button>
+</div>
+</div>
 </div>
 </div>
 
@@ -432,6 +453,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" data-rostercols="2">2列</button>
 <button type="button" data-rostercols="3">3列</button>
 <button type="button" data-rostercols="4">4列</button>
+<button type="button" data-rostercols="5">5列</button>
+<button type="button" data-rostercols="6">6列</button>
 </div>
 </div>
 <div class="space-y-2">
@@ -451,7 +474,23 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <label class="lbl" for="rosterColName3">列4の見出し</label>
 <input id="rosterColName3" type="text" class="txt-input" maxlength="12">
 </div>
+<div id="rosterColNameBox4" class="hidden">
+<label class="lbl" for="rosterColName4">列5の見出し</label>
+<input id="rosterColName4" type="text" class="txt-input" maxlength="12">
 </div>
+<div id="rosterColNameBox5" class="hidden">
+<label class="lbl" for="rosterColName5">列6の見出し</label>
+<input id="rosterColName5" type="text" class="txt-input" maxlength="12">
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">チェックボックスを入れる</span>
+<button type="button" class="switch" id="swRosterBoxes" role="switch" aria-checked="true" aria-label="チェックボックス"></button>
+</div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">見出しは空欄のままでも使えます。プレビューのチェックボックスはタップでも✓を入れられ、そのままPDFに印刷されます。</p>
+<div class="fold">
+<button type="button" class="fold-head"><span>名簿・名前の大きさ・チェックの消去</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div>
 <label class="lbl" for="studentNamesRoster">名簿（任意・1行に1人）</label>
 <textarea id="studentNamesRoster" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
@@ -465,6 +504,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" data-namesize="max">最大</button>
 </div>
 </div>
+<button type="button" id="clearRosterChecksBtn" class="btn-secondary w-full">入れたチェックをすべて消す</button>
+</div>
+</div>
 <p class="text-xs font-bold" style="color: var(--warm-gray);">横向きの用紙では名簿を左右2つに分けて印刷するので、行が間延びしません。</p>
 </div>
 
@@ -474,12 +516,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <label class="lbl" for="meetTitleInput">見出しタイトル</label>
 <input id="meetTitleInput" type="text" class="txt-input" value="会議メモ">
 </div>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（罫線の幅）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div>
 <span class="lbl">メモ罫線の幅</span>
 <div class="seg" id="ruleSeg" role="group" aria-label="罫線の幅">
 <button type="button" data-rule="7">7mm</button>
 <button type="button" data-rule="8">8mm</button>
 <button type="button" data-rule="10">10mm</button>
+</div>
+</div>
 </div>
 </div>
 <div class="space-y-1">
@@ -517,6 +564,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div id="seatGridPicker" class="grid gap-[3px]" style="grid-template-columns: repeat(8, 1fr); max-width: 330px;" role="group" aria-label="座席表のマス目"></div>
 <p id="seatGridLabel" class="text-xs font-black mt-2" style="color: var(--indigo);"></p>
 </div>
+<div class="fold">
+<button type="button" class="fold-head"><span>列数・行数を数字で指定</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div class="grid grid-cols-2 gap-3">
 <div>
 <span class="lbl">横の列数（1〜8）</span>
@@ -535,6 +585,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 </div>
+</div>
+</div>
 <div>
 <span class="lbl">黒板の位置と目線</span>
 <div class="seg" id="boardSeg" role="group" aria-label="黒板の位置">
@@ -548,12 +600,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <textarea id="studentNamesSeat" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">児童観察記録と共通の名簿です。名前はこの端末の中だけに保存され、共有リンクには含まれません。</p>
 </div>
+<div class="fold">
+<button type="button" class="fold-head"><span>名前の大きさ</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div>
 <span class="lbl">名前の大きさ</span>
 <div class="seg" id="nameSizeSegSeat" role="group" aria-label="名前の大きさ">
 <button type="button" data-namesize="std">標準</button>
 <button type="button" data-namesize="big">大きめ</button>
 <button type="button" data-namesize="max">最大</button>
+</div>
+</div>
 </div>
 </div>
 
@@ -595,11 +652,16 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 <p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">ノートブックの中で、週案の日付とそろえた月間予定表には週ごとに小さな「週案へ」ボタンが付きます。その週の週案ページへ移動できます（週案側の左下「予定表へ」からも戻れます）。</p>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（週の始まり）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div>
 <span class="lbl">週の始まり</span>
 <div class="seg" id="monthlyDowSeg" role="group" aria-label="週の始まり">
 <button type="button" data-monthlydow="sun">日曜日から</button>
 <button type="button" data-monthlydow="mon">月曜日から</button>
+</div>
+</div>
 </div>
 </div>
 <div class="space-y-2">
@@ -619,6 +681,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <section class="card p-5 space-y-4">
 <h2 class="sec-title">ノートブック・ビルダー</h2>
 <p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">レイアウトを組み合わせて、表紙と目次つきの1冊にできます。各レイアウトの細かい設定は、上の「項目を合わせる」で選んだ内容が使われます。</p>
+<div class="fold open">
+<button type="button" class="fold-head"><span>学期セット・セクション・表紙の設定</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div class="rounded-2xl p-4 space-y-3" style="background: #F4F7FB; border: 1px solid #C9D6EA;">
 <div class="flex items-center justify-between gap-3">
 <span class="font-black text-sm" style="color: var(--indigo);">学期セットで作る</span>
@@ -686,12 +751,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <span class="font-bold text-sm">全ページにノート名とページ番号を入れる</span>
 <button type="button" class="switch" id="swPageNumbers" role="switch" aria-checked="true" aria-label="ページ番号"></button>
 </div>
+</div>
+</div>
 </section>
 
 <!-- マイプリセット・共有 -->
 <section class="card p-5 space-y-4">
 <h2 class="sec-title">マイプリセット・共有</h2>
 <p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">よく使う設定に名前をつけて保存できます（このiPadの中だけ）。同僚の先生へは、共有リンクを渡すと全く同じ設定で開けます。</p>
+<div class="fold">
+<button type="button" class="fold-head"><span>プリセットの保存・共有リンク</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
 <div class="flex gap-2">
 <input id="presetNameInput" type="text" class="txt-input" style="flex:1 1 auto;" placeholder="例：うちの学級の週案">
 <button id="savePresetBtn" type="button" class="btn-secondary" style="min-height:48px; flex:none;">保存</button>
@@ -699,6 +769,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div id="presetsList" class="space-y-2"></div>
 <button id="shareLinkBtn" type="button" class="btn-secondary w-full">設定の共有リンクをコピー</button>
 <p id="shareLinkMsg" class="hidden text-xs font-black" style="color: var(--indigo);">リンクをコピーしました。同僚の先生に送ると、同じ設定で開けます。</p>
+</div>
+</div>
 </section>
 
 
@@ -855,7 +927,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       obsRowSize: 'standard',
       rosterTitle: '提出物チェック',
       rosterColCount: 3,
-      rosterColNames: ['提出物1', '提出物2', '提出物3', '提出物4'],
+      rosterColNames: ['提出物1', '提出物2', '提出物3', '提出物4', '提出物5', '提出物6'],
+      rosterBoxes: true,
+      rosterChecks: [],
       headerFields: true,
       ruleMm: 8,
       decisionRow: true,
@@ -949,14 +1023,18 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         if (typeof p.obsCheckName === 'string' && p.obsCheckName.trim()) state.obsCheckName = p.obsCheckName.slice(0, 8);
         if (['standard', 'roomy', 'large'].includes(p.obsRowSize)) state.obsRowSize = p.obsRowSize;
         if (typeof p.rosterTitle === 'string') state.rosterTitle = p.rosterTitle;
-        state.rosterColCount = clampNum(p.rosterColCount, 1, 4, 3);
+        state.rosterColCount = clampNum(p.rosterColCount, 1, 6, 3);
         if (Array.isArray(p.rosterColNames)) {
-          state.rosterColNames = [0, 1, 2, 3].map(i =>
-            typeof p.rosterColNames[i] === 'string' && p.rosterColNames[i].trim()
+          state.rosterColNames = [0, 1, 2, 3, 4, 5].map(i =>
+            typeof p.rosterColNames[i] === 'string'
               ? p.rosterColNames[i].slice(0, 12)
-              : ['提出物1', '提出物2', '提出物3', '提出物4'][i]
+              : ['提出物1', '提出物2', '提出物3', '提出物4', '提出物5', '提出物6'][i]
           );
         }
+        state.rosterBoxes = typeof p.rosterBoxes === 'boolean' ? p.rosterBoxes : true;
+        state.rosterChecks = Array.isArray(p.rosterChecks)
+          ? [...new Set(p.rosterChecks.filter(k => typeof k === 'string' && /^\d{1,2}-[0-5]$/.test(k)))].slice(0, 240)
+          : [];
 
         state.headerFields = typeof p.headerFields === 'boolean' ? p.headerFields : true;
         state.ruleMm = [7, 8, 10].includes(Number(p.ruleMm)) ? Number(p.ruleMm) : 8;
@@ -1108,7 +1186,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           x: x1, y: y1, w: x2 - x1, h: y2 - y1,
           fill: opts.fill || null,
           stroke: opts.stroke || null,
-          strokeWidth: opts.strokeWidth || thinW
+          strokeWidth: opts.strokeWidth || thinW,
+          checkKey: opts.checkKey || null
         });
       };
 
@@ -1402,7 +1481,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const titleH = 9;
         const headerRowH = 7.5;
         const availTableH = contentH - titleH - 1.5 - headerRowH;
-        const colCount = clampNum(state.rosterColCount, 1, 4, 3);
+        const colCount = clampNum(state.rosterColCount, 1, 6, 3);
         const blocksPerPage = contentW > contentH ? 2 : 1;
         const targetRowH = 9.2;
         const rowsPerBlock = Math.max(1, Math.floor(availTableH / targetRowH));
@@ -1439,8 +1518,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             addText(pg, '番', bx + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
             addText(pg, 'なまえ', bx + numColW + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
             for (let ci = 0; ci < colCount; ci++) {
-              const nm = (state.rosterColNames[ci] || '').trim() || ['提出物1', '提出物2', '提出物3', '提出物4'][ci];
-              addText(pg, nm, bx + numColW + nameColW + checkColW * (ci + 0.5), tableTop + 5.0, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, isTitle: true });
+              const nm = (state.rosterColNames[ci] || '').trim();
+              if (nm) addText(pg, nm, bx + numColW + nameColW + checkColW * (ci + 0.5), tableTop + 5.0, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, isTitle: true });
             }
             addRect(pg, bx, tableTop, blockW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
             addLine(pg, bx + numColW, tableTop, bx + numColW, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
@@ -1461,11 +1540,18 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
                 const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
                 addText(pg, sName, bx + numColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, { fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true });
               }
-              const boxSize = Math.min(4.4, rowH * 0.52);
-              for (let ci = 0; ci < colCount; ci++) {
-                const cxp = bx + numColW + nameColW + checkColW * ci + (checkColW - boxSize) / 2;
-                const cyp = ry + (rowH - boxSize) / 2;
-                addRect(pg, cxp, cyp, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.3 });
+              if (state.rosterBoxes) {
+                const boxSize = Math.min(4.4, rowH * 0.52);
+                for (let ci = 0; ci < colCount; ci++) {
+                  const cxp = bx + numColW + nameColW + checkColW * ci + (checkColW - boxSize) / 2;
+                  const cyp = ry + (rowH - boxSize) / 2;
+                  const key = `${studentNo}-${ci}`;
+                  addRect(pg, cxp, cyp, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.3, checkKey: key });
+                  if (state.rosterChecks.includes(key)) {
+                    addLine(pg, cxp + boxSize * 0.16, cyp + boxSize * 0.54, cxp + boxSize * 0.40, cyp + boxSize * 0.80, { stroke: accentColor, strokeWidth: 0.55 });
+                    addLine(pg, cxp + boxSize * 0.40, cyp + boxSize * 0.80, cxp + boxSize * 0.86, cyp + boxSize * 0.20, { stroke: accentColor, strokeWidth: 0.55 });
+                  }
+                }
               }
             }
           }
@@ -1703,6 +1789,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return { pages: [createEmptyPage()], rowHeightMm: 0 };
     }
 
+    function toggleRosterCheck(key) {
+      const i = state.rosterChecks.indexOf(key);
+      if (i >= 0) state.rosterChecks.splice(i, 1);
+      else state.rosterChecks.push(key);
+      saveState();
+      renderSvgPreview();
+    }
+
     // ==========================================
     // 4. SVGプレビュー描画
     // ==========================================
@@ -1758,6 +1852,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             el.setAttribute('stroke-width', String(r.strokeWidth));
           }
           svg.appendChild(el);
+          if (r.checkKey) {
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', () => toggleRosterCheck(r.checkKey));
+          }
         });
 
         pg.lines.forEach(l => {
@@ -2575,10 +2673,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       document.getElementById('rosterTitleInput').value = state.rosterTitle;
       document.getElementById('valStudentsRoster').textContent = String(state.students);
       setSegPressed('rosterColSeg', 'rostercols', String(state.rosterColCount));
-      [0, 1, 2, 3].forEach(i => {
+      [0, 1, 2, 3, 4, 5].forEach(i => {
         document.getElementById(`rosterColName${i}`).value = state.rosterColNames[i] || '';
         document.getElementById(`rosterColNameBox${i}`).classList.toggle('hidden', i >= state.rosterColCount);
       });
+      setSwitch('swRosterBoxes', state.rosterBoxes);
 
       document.getElementById('meetTitleInput').value = state.meetTitle;
       document.getElementById('meetTodoCountBox').classList.toggle('hidden', !state.todoRow);
@@ -2806,6 +2905,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       });
     });
 
+    document.querySelectorAll('.fold-head').forEach(h => {
+      h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
+    });
     bindSeg('layoutSeg', 'layout', v => { state.layout = v; });
     document.querySelectorAll('#paperGrid .paper-btn').forEach(btn => {
       btn.addEventListener('click', () => { state.paper = btn.dataset.paper; updateAll(); });
@@ -2839,7 +2941,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       saveState();
       renderSvgPreview();
     });
-    [0, 1, 2, 3].forEach(i => {
+    bindSwitch('swRosterBoxes', v => { state.rosterBoxes = v; });
+    document.getElementById('clearRosterChecksBtn').addEventListener('click', () => {
+      if (state.rosterChecks.length === 0) return;
+      if (!confirm('入れたチェックをすべて消しますか？')) return;
+      state.rosterChecks = [];
+      saveState();
+      renderSvgPreview();
+    });
+    [0, 1, 2, 3, 4, 5].forEach(i => {
       document.getElementById(`rosterColName${i}`).addEventListener('input', e => {
         state.rosterColNames[i] = e.target.value;
         saveState();
