@@ -188,10 +188,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
 <div>
 <span class="lbl">レイアウト（用途）</span>
-<div class="seg seg-indigo" id="layoutSeg" role="group" aria-label="レイアウト">
-<button type="button" data-layout="weekly">週案</button>
-<button type="button" data-layout="observation">児童観察記録</button>
-<button type="button" data-layout="meeting">会議メモ</button>
+<div class="grid grid-cols-3 gap-2" id="layoutSeg" role="group" aria-label="レイアウト">
+<button type="button" class="paper-btn" data-layout="weekly"><span class="pname">週案</span></button>
+<button type="button" class="paper-btn" data-layout="observation"><span class="pname">児童観察記録</span></button>
+<button type="button" class="paper-btn" data-layout="meeting"><span class="pname">会議メモ</span></button>
+<button type="button" class="paper-btn" data-layout="seating"><span class="pname">座席表</span></button>
+<button type="button" class="paper-btn" data-layout="reading"><span class="pname">読書記録</span></button>
 </div>
 </div>
 
