@@ -340,6 +340,45 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <span class="font-bold text-sm">出席番号の自動連番を入れる</span>
 <button type="button" class="switch" id="swShowNumber" role="switch" aria-checked="true" aria-label="出席番号"></button>
 </div>
+<div>
+<span class="lbl">記録列の数</span>
+<div class="seg" id="obsColSeg" role="group" aria-label="記録列の数">
+<button type="button" data-obscols="1">1列</button>
+<button type="button" data-obscols="2">2列</button>
+<button type="button" data-obscols="3">3列</button>
+</div>
+</div>
+<div class="space-y-2">
+<div id="obsColNameBox0">
+<label class="lbl" for="obsColName0">列1の見出し</label>
+<input id="obsColName0" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="obsColNameBox1" class="hidden">
+<label class="lbl" for="obsColName1">列2の見出し</label>
+<input id="obsColName1" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="obsColNameBox2" class="hidden">
+<label class="lbl" for="obsColName2">列3の見出し</label>
+<input id="obsColName2" type="text" class="txt-input" maxlength="12">
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">チェック列を入れる（右端の細い列）</span>
+<button type="button" class="switch" id="swObsCheck" role="switch" aria-checked="false" aria-label="チェック列"></button>
+</div>
+<div id="obsCheckNameBox" class="hidden">
+<label class="lbl" for="obsCheckNameInput">チェック列の見出し</label>
+<input id="obsCheckNameInput" type="text" class="txt-input" maxlength="8">
+</div>
+<div>
+<span class="lbl">書き込む量（行の高さ）</span>
+<div class="seg" id="obsRowSeg" role="group" aria-label="書き込む量">
+<button type="button" data-obsrow="standard">標準</button>
+<button type="button" data-obsrow="roomy">ゆったり</button>
+<button type="button" data-obsrow="large">たっぷり</button>
+</div>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">ゆったり・たっぷりは、入りきらない人数分を自動で次のページに分けます。</p>
+</div>
 <div id="obsRowHeightWarning" class="hidden p-4 rounded-2xl space-y-3" style="background: #FBF3E4; border: 1px solid #E8CF9E;">
 <p class="font-bold text-sm leading-relaxed" style="color: #6B5518;">
 1人あたりの行の高さが狭くなっています（約 <span id="obsCalcRowHeightText" class="tnum">7.0</span> mm）。書きやすいよう、2ページに分けることもできます。
@@ -673,6 +712,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       showNumber: true,
       obsTitle: '児童観察記録',
       obsSplitTwoPages: false,
+      obsColCount: 1,
+      obsColNames: ['観察・気づきの記録', '様子', 'メモ'],
+      obsCheckCol: false,
+      obsCheckName: 'チェック',
+      obsRowSize: 'standard',
       headerFields: true,
       ruleMm: 8,
       decisionRow: true,
@@ -750,6 +794,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         state.showNumber = typeof p.showNumber === 'boolean' ? p.showNumber : true;
         if (typeof p.obsTitle === 'string') state.obsTitle = p.obsTitle;
         state.obsSplitTwoPages = typeof p.obsSplitTwoPages === 'boolean' ? p.obsSplitTwoPages : false;
+        state.obsColCount = clampNum(p.obsColCount, 1, 3, 1);
+        if (Array.isArray(p.obsColNames)) {
+          state.obsColNames = [0, 1, 2].map(i =>
+            typeof p.obsColNames[i] === 'string' && p.obsColNames[i].trim()
+              ? p.obsColNames[i].slice(0, 12)
+              : ['観察・気づきの記録', '様子', 'メモ'][i]
+          );
+        }
+        state.obsCheckCol = typeof p.obsCheckCol === 'boolean' ? p.obsCheckCol : false;
+        if (typeof p.obsCheckName === 'string' && p.obsCheckName.trim()) state.obsCheckName = p.obsCheckName.slice(0, 8);
+        if (['standard', 'roomy', 'large'].includes(p.obsRowSize)) state.obsRowSize = p.obsRowSize;
 
         state.headerFields = typeof p.headerFields === 'boolean' ? p.headerFields : true;
         state.ruleMm = [7, 8, 10].includes(Number(p.ruleMm)) ? Number(p.ruleMm) : 8;
@@ -1065,13 +1120,25 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const availTableH = contentH - titleH - 1.5 - headerRowH;
 
         const singlePageRowH = availTableH / state.students;
-        const useTwoPages = state.obsSplitTwoPages && state.students >= 2;
-        const pageChunks = useTwoPages
-          ? [
-              { startIdx: 1, count: Math.ceil(state.students / 2), pageLabel: '（1 / 2）' },
-              { startIdx: Math.ceil(state.students / 2) + 1, count: Math.floor(state.students / 2), pageLabel: '（2 / 2）' }
-            ]
-          : [{ startIdx: 1, count: state.students, pageLabel: '' }];
+        const minRowH = state.obsRowSize === 'roomy' ? 12 : state.obsRowSize === 'large' ? 18 : 0;
+        let pageChunks;
+        if (minRowH > 0) {
+          const perPage = Math.max(1, Math.floor(availTableH / minRowH));
+          pageChunks = [];
+          for (let s = 1; s <= state.students; s += perPage) {
+            pageChunks.push({ startIdx: s, count: Math.min(perPage, state.students - s + 1), pageLabel: '' });
+          }
+          if (pageChunks.length > 1) {
+            pageChunks.forEach((c, i) => { c.pageLabel = `（${i + 1} / ${pageChunks.length}）`; });
+          }
+        } else if (state.obsSplitTwoPages && state.students >= 2) {
+          pageChunks = [
+            { startIdx: 1, count: Math.ceil(state.students / 2), pageLabel: '（1 / 2）' },
+            { startIdx: Math.ceil(state.students / 2) + 1, count: Math.floor(state.students / 2), pageLabel: '（2 / 2）' }
+          ];
+        } else {
+          pageChunks = [{ startIdx: 1, count: state.students, pageLabel: '' }];
+        }
 
         const pages = pageChunks.map(chunk => {
           const pg = createEmptyPage();
@@ -1093,7 +1160,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const numColW = state.showNumber ? 9 : 0;
           const dateColW = state.columns === 'withDate' ? 20 : 0;
           const nameColW = Math.min(34, contentW * 0.22);
-          const recordColW = contentW - numColW - dateColW - nameColW;
+          const checkColW = state.obsCheckCol ? 13 : 0;
+          const recordAreaW = contentW - numColW - dateColW - nameColW - checkColW;
+          const colCount = clampNum(state.obsColCount, 1, 3, 1);
+          const recordColW = recordAreaW / colCount;
 
           addRect(pg, contentX, tableTop, contentW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
 
@@ -1112,7 +1182,18 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           colX += nameColW;
           addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
 
-          addText(pg, '観察・気づきの記録', colX + recordColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+          for (let ci = 0; ci < colCount; ci++) {
+            const nm = (state.obsColNames[ci] || '').trim() || ['観察・気づきの記録', '様子', 'メモ'][ci];
+            addText(pg, nm, colX + recordColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true, isTitle: true });
+            colX += recordColW;
+            if (ci < colCount - 1) {
+              addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+            }
+          }
+          if (state.obsCheckCol) {
+            addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+            addText(pg, (state.obsCheckName || 'チェック').trim() || 'チェック', colX + checkColW / 2, tableTop + 5.0, { fontSizeMm: 2.6, color: accentColor, align: 'center', bold: true, isTitle: true });
+          }
 
           addRect(pg, contentX, tableTop, contentW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
 
@@ -1352,7 +1433,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       wrapper.innerHTML = '';
 
       const warningBox = document.getElementById('obsRowHeightWarning');
-      if (state.layout === 'observation' && rowHeightMm < 8) {
+      if (state.layout === 'observation' && state.obsRowSize === 'standard' && rowHeightMm < 8) {
         warningBox.classList.remove('hidden');
         document.getElementById('obsCalcRowHeightText').textContent = rowHeightMm.toFixed(1);
       } else {
@@ -1694,6 +1775,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
     function getAllUserTexts() {
       const texts = [state.weeklyTitle, state.obsTitle, state.meetTitle, state.notebookTitle, state.seatingTitle, state.monthlyTitle, state.coverSubText];
+      if (Array.isArray(state.obsColNames)) texts.push(...state.obsColNames);
+      texts.push(state.obsCheckName);
       for (const sec of state.sections) { if (sec && sec.name) texts.push(sec.name); }
       if (Array.isArray(state.terms)) for (const t of state.terms) { if (t && t.name) texts.push(t.name); }
       if (state.subjectsEnabled) {
@@ -2194,6 +2277,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
       document.getElementById('obsTitleInput').value = state.obsTitle;
       document.getElementById('valStudents').textContent = String(state.students);
+      setSegPressed('obsColSeg', 'obscols', String(state.obsColCount));
+      setSegPressed('obsRowSeg', 'obsrow', state.obsRowSize);
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`obsColName${i}`).value = state.obsColNames[i] || '';
+        document.getElementById(`obsColNameBox${i}`).classList.toggle('hidden', i >= state.obsColCount);
+      });
+      document.getElementById('obsCheckNameInput').value = state.obsCheckName;
+      document.getElementById('obsCheckNameBox').classList.toggle('hidden', !state.obsCheckCol);
 
       document.getElementById('meetTitleInput').value = state.meetTitle;
       document.getElementById('meetTodoCountBox').classList.toggle('hidden', !state.todoRow);
@@ -2225,6 +2316,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       setSwitch('swDecisionRow', state.decisionRow);
       setSwitch('swTodoRow', state.todoRow);
       setSwitch('swSubjects', state.subjectsEnabled);
+      setSwitch('swObsCheck', state.obsCheckCol);
       setSwitch('swToc', state.tocEnabled);
       setSwitch('swWeekDates', state.weekDatesEnabled);
       setSwitch('swHolidays', state.holidaysEnabled);
@@ -2419,6 +2511,21 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     bindSeg('daysSeg', 'days', v => { state.days = Number(v); });
     bindSeg('periodsSeg', 'periods', v => { state.periods = Number(v); });
     bindSeg('columnsSeg', 'columns', v => { state.columns = v; });
+    bindSeg('obsColSeg', 'obscols', v => { state.obsColCount = Number(v); });
+    bindSeg('obsRowSeg', 'obsrow', v => { state.obsRowSize = v; });
+    bindSwitch('swObsCheck', v => { state.obsCheckCol = v; });
+    [0, 1, 2].forEach(i => {
+      document.getElementById(`obsColName${i}`).addEventListener('input', e => {
+        state.obsColNames[i] = e.target.value;
+        saveState();
+        renderSvgPreview();
+      });
+    });
+    document.getElementById('obsCheckNameInput').addEventListener('input', e => {
+      state.obsCheckName = e.target.value;
+      saveState();
+      renderSvgPreview();
+    });
     bindSeg('ruleSeg', 'rule', v => { state.ruleMm = Number(v); });
 
     bindSwitch('swTwoRows', v => { state.twoRows = v; });
