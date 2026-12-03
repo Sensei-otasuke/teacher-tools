@@ -1087,15 +1087,51 @@ A4 たて (210×297mm)
       throw new Error('日本語フォント（Noto Sans CJK JP）の取得に失敗しました。ネットワーク接続を確認してから再度お試しください。');
     }
 
+    // subset-font（harfbuzzベース）を遅延読み込みする。
+    // ページ初期化をブロックしないよう、PDF書き出し時に初めて読み込む。
+    let subsetFontFnCache = undefined;
+    async function loadSubsetFontFn() {
+      if (subsetFontFnCache !== undefined) return subsetFontFnCache;
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/subset-font@2.4.0/+esm',
+        'https://esm.sh/subset-font@2.4.0'
+      ];
+      for (const url of urls) {
+        try {
+          const mod = await import(url);
+          const fn = mod.default || mod;
+          if (typeof fn === 'function') {
+            subsetFontFnCache = fn;
+            return fn;
+          }
+        } catch (e) {}
+      }
+      subsetFontFnCache = null;
+      return null;
+    }
+
     /**
-     * 日本語フォントを埋め込む。subset=true のとき fontkit が「実際に描画した文字だけ」を残して埋め込む。
-     * サブセット化の失敗は pdfDoc.save() の時点で初めて表面化する場合があるため、
-     * 呼び出し側（exportPdf）が保存まで含めて試行し、失敗したら全体埋め込みで作り直す。
+     * 日本語フォントを埋め込む。
+     * fontMode='subset': subset-font で「実際に描画する文字だけ」に絞ったフォントを作って埋め込む（軽量・確実）。
+     * fontMode='full'  : フォント全体を埋め込む（重いが確実なフォールバック）。
+     * どちらも TrueType(glyf) 形式のフォントを使うこと（CFF形式の全体埋め込みは表示が崩れるため）。
      */
-    async function embedJapaneseFont(pdfDoc, subset) {
+    async function embedJapaneseFont(pdfDoc, fontMode, usedTextsArray) {
       const rawBytes = await fetchJapaneseFontBytes();
       pdfDoc.registerFontkit(window.fontkit);
-      return await pdfDoc.embedFont(rawBytes, { subset });
+
+      if (fontMode === 'subset') {
+        const subsetFont = await loadSubsetFontFn();
+        if (!subsetFont) throw new Error('サブセット化ライブラリを読み込めませんでした。');
+        const charSet = new Set('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz /-():（）〜・□年月日組名前年度　：'.split(''));
+        (usedTextsArray || []).forEach(str => {
+          for (const ch of String(str || '')) charSet.add(ch);
+        });
+        const subsetText = Array.from(charSet).join('');
+        const subsetBytes = await subsetFont(rawBytes, subsetText, { targetFormat: 'sfnt' });
+        return await pdfDoc.embedFont(subsetBytes, { subset: false });
+      }
+      return await pdfDoc.embedFont(rawBytes, { subset: false });
     }
 
     /**
@@ -1246,15 +1282,19 @@ A4 たて (210×297mm)
 
     /**
      * PDFドキュメントを構築してバイト列とファイル名を返す。
-     * subset の成否は save() まで分からないことがあるため、exportPdf から試行用に呼ばれる。
+     * fontMode='subset' で失敗した場合は exportPdf が 'full' で作り直す。
      */
-    async function buildPdfBytes(PDFLib, mode, subset) {
+    async function buildPdfBytes(PDFLib, mode, fontMode) {
       const spec = PAPER_SPECS[state.paper];
       const { pages: layoutPages } = buildLayoutPagesMm();
       const titleText = getCurrentTitleText();
 
+      // フォントのサブセット化に必要なので、描画する全文字列を集める（表紙の文言を含む）
+      const usedTexts = [titleText, '20　　年度', 'なまえ：　　　　　　　　　　　　'];
+      layoutPages.forEach(lp => lp.texts.forEach(t => usedTexts.push(t.text)));
+
       const pdfDoc = await PDFLib.PDFDocument.create();
-      const font = await embedJapaneseFont(pdfDoc, subset);
+      const font = await embedJapaneseFont(pdfDoc, fontMode, usedTexts);
 
       if (mode === 'template') {
         // 用紙テンプレPDF（1ページ、または2ページ分割有効時は2ページ）
@@ -1299,10 +1339,10 @@ A4 たて (210×297mm)
         // まずサブセット埋め込みで構築し、失敗したらフォント全体埋め込みで作り直す
         let built;
         try {
-          built = await buildPdfBytes(PDFLib, mode, true);
+          built = await buildPdfBytes(PDFLib, mode, 'subset');
         } catch (subErr) {
           console.warn('サブセット埋め込みに失敗したため、フォント全体埋め込みで作り直します:', subErr);
-          built = await buildPdfBytes(PDFLib, mode, false);
+          built = await buildPdfBytes(PDFLib, mode, 'full');
           setPdfAlert('warn', '※フォントの軽量化（サブセット化）をスキップしたため、フォント全体を埋め込んで出力しました（ファイルサイズが少し大きくなります）。');
         }
 
