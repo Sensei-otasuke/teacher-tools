@@ -2505,15 +2505,22 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       }
     }
 
+    // 生成の置き換え確認は、標準ダイアログではなくボタン自体の2段階タップで行う
+    let armedGen = null;
+    function armGenerate(key) {
+      const now = Date.now();
+      if (armedGen && armedGen.key === key && armedGen.until > now) {
+        armedGen = null;
+        return true;
+      }
+      armedGen = { key, until: now + 4000 };
+      return false;
+    }
+
     function generateOneTerm(term) {
       if (!term) return;
       const secs = generateTermSections(term);
       if (!secs.length) { alert('学期の期間を確認してください。'); return; }
-      const isFactoryDefault = state.sections.length === 1 && !state.sections[0].term;
-      const hasOthers = state.sections.some(s => s.term !== term.name);
-      if (hasOthers && !isFactoryDefault) {
-        if (!confirm(`今あるセクション（${state.sections.length}件）は、${term.name}のセット（全${secs.reduce((a, s) => a + s.count, 0)}ページ）に置き換わります。よろしいですか？`)) return;
-      }
       state.sections = secs;
       state.weekDatesEnabled = true;
       const firstWeekly = secs.find(s => s.layout === 'weekly');
@@ -2535,7 +2542,22 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
     document.getElementById('termsList').addEventListener('click', e => {
       const gen = e.target.closest('[data-term-gen]');
-      if (gen) { generateOneTerm(state.terms[Number(gen.dataset.termGen)]); return; }
+      if (gen) {
+        const t = state.terms[Number(gen.dataset.termGen)];
+        if (!t) return;
+        const isFactoryDefault = state.sections.length === 1 && !state.sections[0].term;
+        const needsConfirm = !isFactoryDefault && state.sections.some(s => s.term !== t.name);
+        if (needsConfirm && !armGenerate(`term:${t.name}`)) {
+          gen.textContent = '本当に置き換えますか？（もう一度タップで確定）';
+          gen.style.background = '#FDECEA';
+          gen.style.color = '#B3402A';
+          gen.style.borderColor = '#B3402A';
+          setTimeout(() => { renderTermsPanel(); }, 4200);
+          return;
+        }
+        generateOneTerm(t);
+        return;
+      }
       const exp = e.target.closest('[data-term-export]');
       if (exp) {
         const t = state.terms[Number(exp.dataset.termExport)];
@@ -2543,9 +2565,20 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       }
     });
 
-    document.getElementById('generateAllTermsBtn').addEventListener('click', () => {
-      if (state.sections.some(s => !s.term)) {
-        if (!confirm('学期セット以外のセクションが含まれています。全学期分で置き換えますか？')) return;
+    document.getElementById('generateAllTermsBtn').addEventListener('click', e => {
+      const btn = e.currentTarget;
+      if (state.sections.some(s => !s.term) && !armGenerate('all')) {
+        btn.textContent = '本当に全学期分で置き換えますか？（もう一度タップで確定）';
+        btn.style.background = '#FDECEA';
+        btn.style.color = '#B3402A';
+        btn.style.borderColor = '#B3402A';
+        setTimeout(() => {
+          btn.textContent = '全学期分をまとめて生成';
+          btn.style.background = '';
+          btn.style.color = '';
+          btn.style.borderColor = '';
+        }, 4200);
+        return;
       }
       let all = [];
       (state.terms || []).forEach(t => { all = all.concat(generateTermSections(t)); });
