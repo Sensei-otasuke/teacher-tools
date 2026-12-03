@@ -480,7 +480,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div id="termsList" class="space-y-2"></div>
 <p id="termSummary" class="text-xs font-bold leading-relaxed" style="color: var(--ink-soft);"></p>
 <button id="generateAllTermsBtn" type="button" class="btn-secondary w-full">全学期分をまとめて生成</button>
-<p class="text-[11px] font-bold leading-relaxed" style="color: var(--warm-gray);">日付は目安です。学校の行事予定に合わせて直してください。「この学期を生成」は、その学期のセクションだけを作り直します。時間割（教科）は学期ごとに変わるので、学期ごとに生成→書き出しがおすすめです。</p>
+<p class="text-[11px] font-bold leading-relaxed" style="color: var(--warm-gray);">日付は目安です。学校の行事予定に合わせて直してください。「この学期を生成」は、今あるセクションをその学期のセットに置き換えます（混ざりません）。時間割（教科）は学期ごとに変わるので、学期ごとに生成→書き出しがおすすめです。</p>
 </div>
 <div>
 <label class="lbl" for="notebookTitleInput">表紙のタイトル（空欄なら最初のレイアウト名）</label>
@@ -490,6 +490,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <label class="lbl" for="coverSubTextInput">表紙のサブタイトル（空欄可）</label>
 <input id="coverSubTextInput" type="text" class="txt-input" value="" placeholder="例：2026年度 3学期（1月8日〜3月24日）">
 </div>
+<p id="termGenMsg" class="hidden text-sm font-black rounded-xl px-4 py-3" style="background:#E7F5EC; color:#157347; border:1px solid #A7D8BC;"></p>
 <div id="sectionsList" class="space-y-2"></div>
 <button id="addSectionBtn" type="button" class="w-full min-h-[48px] rounded-xl font-black text-sm" style="border: 1.5px dashed var(--indigo); color: var(--indigo); background: #F4F7FB;">＋ セクションを追加</button>
 <div class="flex items-center justify-between gap-3 py-1">
@@ -2485,15 +2486,40 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       document.getElementById('valSchoolYear').textContent = String(state.schoolYear);
     }
 
+    function showTermGenDone(term, secs) {
+      const pages = secs.reduce((a, s) => a + s.count, 0);
+      const msg = document.getElementById('termGenMsg');
+      if (msg) {
+        msg.textContent = term
+          ? `✓ ${term.name}のセットを生成しました（全${pages}ページ）。下のセクション一覧が置き換わっています。`
+          : `✓ 全学期分を生成しました（全${pages}ページ）。下のセクション一覧が置き換わっています。`;
+        msg.classList.remove('hidden');
+        msg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      const list = document.getElementById('sectionsList');
+      if (list) {
+        list.style.transition = 'box-shadow 0.3s';
+        list.style.boxShadow = '0 0 0 3px var(--indigo)';
+        list.style.borderRadius = '14px';
+        setTimeout(() => { list.style.boxShadow = 'none'; }, 1800);
+      }
+    }
+
     function generateOneTerm(term) {
       if (!term) return;
       const secs = generateTermSections(term);
       if (!secs.length) { alert('学期の期間を確認してください。'); return; }
-      state.sections = [...state.sections.filter(s => s.term !== term.name), ...secs];
+      const isFactoryDefault = state.sections.length === 1 && !state.sections[0].term;
+      const hasOthers = state.sections.some(s => s.term !== term.name);
+      if (hasOthers && !isFactoryDefault) {
+        if (!confirm(`今あるセクション（${state.sections.length}件）は、${term.name}のセット（全${secs.reduce((a, s) => a + s.count, 0)}ページ）に置き換わります。よろしいですか？`)) return;
+      }
+      state.sections = secs;
       state.weekDatesEnabled = true;
       const firstWeekly = secs.find(s => s.layout === 'weekly');
       if (firstWeekly) state.termStartDate = firstWeekly.startMonday;
       updateAll();
+      showTermGenDone(term, secs);
     }
 
     document.getElementById('termsList').addEventListener('change', e => {
@@ -2529,6 +2555,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const firstWeekly = all.find(s => s.layout === 'weekly');
       if (firstWeekly) state.termStartDate = firstWeekly.startMonday;
       updateAll();
+      showTermGenDone(null, all);
     });
 
     document.getElementById('sectionsList').addEventListener('change', e => {
