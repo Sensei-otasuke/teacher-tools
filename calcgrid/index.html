@@ -147,6 +147,8 @@ font-weight: 800;
 }
 }
 </style>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
 
@@ -471,6 +473,10 @@ font-weight: 800;
             <button id="printBtn" type="button" class="w-full py-4 px-5 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-base sm:text-lg rounded-2xl shadow-md transition flex items-center justify-center gap-2.5">
               <i data-lucide="printer" class="w-6 h-6"></i>
               <span>印刷する（1枚目：問題 ／ 2枚目：答え）</span>
+            </button>
+            <button id="pdfBtn" type="button" class="w-full py-3.5 px-5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-sm sm:text-base rounded-2xl shadow-md transition flex items-center justify-center gap-2.5">
+              <i data-lucide="file-down" class="w-5 h-5"></i>
+              <span>PDFで保存（問題＋解答の2ページ）</span>
             </button>
 
             <!-- サブ：Word・Excel 書き出し -->
@@ -1611,6 +1617,45 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
     document.getElementById('printBtn').onclick = () => {
       window.print();
     };
+
+    document.getElementById('pdfBtn').onclick = () => downloadCalcPdf();
+
+    async function downloadCalcPdf() {
+      const btn = document.getElementById('pdfBtn');
+      const label = btn.querySelector('span');
+      if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+        alert('PDF保存の準備ができませんでした。通信環境を確認するか、「印刷する」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
+        return;
+      }
+      const box = document.getElementById('previewPaperBox');
+      const orig = label.textContent;
+      btn.disabled = true;
+      label.textContent = 'PDFを作成中…';
+      const was = showAnswersOnScreen;
+      const wait = () => new Promise(r => setTimeout(r, 90));
+      try {
+        showAnswersOnScreen = false; renderAll(); await wait();
+        const c1 = await html2canvas(box, { scale: 3, backgroundColor: '#ffffff', logging: false });
+        showAnswersOnScreen = true; renderAll(); await wait();
+        const c2 = await html2canvas(box, { scale: 3, backgroundColor: '#ffffff', logging: false });
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        [c1, c2].forEach((cv, i) => {
+          if (i > 0) pdf.addPage();
+          const m = 10, cw = 190, ch = 277;
+          let w = cw, h = cw * cv.height / cv.width;
+          if (h > ch) { h = ch; w = ch * cv.width / cv.height; }
+          pdf.addImage(cv.toDataURL('image/png'), 'PNG', (210 - w) / 2, m, w, h);
+        });
+        pdf.save('ます計算プリント.pdf');
+      } catch (e) {
+        alert('PDFの作成に失敗しました。「印刷する」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
+      } finally {
+        showAnswersOnScreen = was; renderAll();
+        btn.disabled = false;
+        label.textContent = orig;
+      }
+    }
 
     // 初期化
     window.addEventListener('DOMContentLoaded', () => {

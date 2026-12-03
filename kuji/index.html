@@ -84,6 +84,8 @@
       display: flex !important;
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-white">
 
@@ -361,6 +363,7 @@
             <div id="groupCardsGrid" class="hidden w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
               <!-- JSで1班〜N班のカードを生成 -->
             </div>
+            <button id="groupPdfBtn" type="button" class="hidden mt-4 w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-sm sm:text-base rounded-2xl shadow-md transition">📄 グループ分け結果をPDFで保存</button>
           </div>
 
         </div>
@@ -750,6 +753,7 @@
       document.getElementById('groupPlaceholder').classList.add('hidden');
       const grid = document.getElementById('groupCardsGrid');
       grid.classList.remove('hidden');
+      document.getElementById('groupPdfBtn').classList.remove('hidden');
       grid.innerHTML = '';
 
       const colors = [
@@ -1162,6 +1166,7 @@
         document.getElementById('multiWinnerGrid').classList.add('hidden');
         document.getElementById('lotteryPlaceholder').classList.remove('hidden');
         document.getElementById('groupCardsGrid').classList.add('hidden');
+        document.getElementById('groupPdfBtn').classList.add('hidden');
         document.getElementById('groupPlaceholder').classList.remove('hidden');
       };
 
@@ -1199,5 +1204,66 @@
 <strong style="color:#334155;">🔒 なぜ安全なの？</strong>
 このアプリは、入力した名前や文章をサーバーに送りません。すべての処理はこの端末のブラウザの中で完結し、データは端末の中にだけ保存されるため、運営者にも届きません。くわしい仕組みは<a href="https://sensei-otasuke.github.io/teacher-tools/#privacy" style="color:#2563eb;text-decoration:underline;">トップページの「個人情報と安全について」</a>をご覧ください。なお、端末の紛失やのぞき見など、端末側の管理に起因する情報の漏えい等について、本サイトの運営者は責任を負いかねます。
 </div>
+
+  <script>
+    async function elementToA4Pdf(el, filename) {
+      const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      const m = 10, cw = 190, ch = 277;
+      const imgH = cw * canvas.height / canvas.width;
+      const dataUrl = canvas.toDataURL('image/png');
+      if (imgH <= ch) {
+        pdf.addImage(dataUrl, 'PNG', m, m, cw, imgH);
+      } else {
+        let rendered = 0, page = 0;
+        while (rendered < imgH) {
+          if (page > 0) pdf.addPage();
+          pdf.addImage(dataUrl, 'PNG', m, m - rendered, cw, imgH);
+          rendered += ch;
+          page++;
+        }
+      }
+      pdf.save(filename);
+    }
+
+    document.getElementById('groupPdfBtn').addEventListener('click', async () => {
+      const grid = document.getElementById('groupCardsGrid');
+      if (grid.classList.contains('hidden')) {
+        alert('先に「グループ分けを実行！」を押してください。');
+        return;
+      }
+      if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+        alert('PDF保存の準備ができませんでした。通信環境を確認して、もう一度お試しください。');
+        return;
+      }
+      const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      let groupsHtml = '';
+      grid.querySelectorAll(':scope > div').forEach(card => {
+        const badge = card.children[0] ? card.children[0].querySelector('span').textContent : '';
+        const members = card.children[1] ? [...card.children[1].querySelectorAll('span')].map(s => s.textContent) : [];
+        groupsHtml += `<div style="border:1.5px solid #cbd5e1; border-radius:12px; padding:14px 16px;">
+          <div style="font-weight:900; font-size:17px; margin-bottom:8px;">${esc(badge)}<span style="font-size:13px; color:#64748b; margin-left:8px;">${members.length}人</span></div>
+          <ol style="margin:0; padding-left:22px; font-size:15px; line-height:1.9; font-weight:700;">${members.map(m => `<li>${esc(m)}</li>`).join('')}</ol>
+        </div>`;
+      });
+      const today = new Date();
+      const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+      const sheet = document.createElement('div');
+      sheet.style.cssText = 'position:fixed; left:-10000px; top:0; width:760px; background:#ffffff; padding:32px; color:#1e293b; z-index:-1;';
+      sheet.innerHTML = `<h2 style="font-size:24px; font-weight:900; margin:0 0 4px;">グループ分け結果</h2><p style="font-size:13px; color:#64748b; margin:0 0 18px;">${dateStr}　センセイボックス 教室くじ引き＆グループ分けメーカー</p><div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">${groupsHtml}</div>`;
+      document.body.appendChild(sheet);
+      const btn = document.getElementById('groupPdfBtn');
+      btn.disabled = true;
+      try {
+        await elementToA4Pdf(sheet, 'グループ分け結果.pdf');
+      } catch (e) {
+        alert('PDFの作成に失敗しました。');
+      } finally {
+        sheet.remove();
+        btn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>

@@ -49,6 +49,8 @@
       body { background: #ffffff !important; }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
@@ -82,6 +84,10 @@
         <button id="printBtn" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span class="hidden sm:inline">印刷</span>
+        </button>
+        <button id="pdfBtn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">PDFで保存</span>
         </button>
       </div>
     </div>
@@ -509,6 +515,46 @@
         document.getElementById('printDate').textContent = new Date().toLocaleDateString('ja-JP');
         window.print();
       };
+
+      // PDFで保存（A4最適化）
+      document.getElementById('pdfBtn').onclick = async () => {
+        if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+          alert('PDF保存の準備ができませんでした。通信環境を確認するか、「印刷」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
+          return;
+        }
+        document.getElementById('printDate').textContent = new Date().toLocaleDateString('ja-JP');
+        const btn = document.getElementById('pdfBtn');
+        btn.disabled = true;
+        try {
+          await elementToA4Pdf(document.querySelector('.print-area'), '当番表.pdf');
+        } catch (e) {
+          alert('PDFの作成に失敗しました。「印刷」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+
+    async function elementToA4Pdf(el, filename) {
+      const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+      const m = 10, cw = 190, ch = 277;
+      const imgH = cw * canvas.height / canvas.width;
+      const dataUrl = canvas.toDataURL('image/png');
+      if (imgH <= ch) {
+        pdf.addImage(dataUrl, 'PNG', m, m, cw, imgH);
+      } else {
+        let rendered = 0, page = 0;
+        while (rendered < imgH) {
+          if (page > 0) pdf.addPage();
+          pdf.addImage(dataUrl, 'PNG', m, m - rendered, cw, imgH);
+          rendered += ch;
+          page++;
+        }
+      }
+      pdf.save(filename);
+    }
+
     }
 
     window.addEventListener('DOMContentLoaded', () => {
