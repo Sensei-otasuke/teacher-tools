@@ -203,6 +203,11 @@
           <div id="rosterAbsentCheckList" class="hidden max-h-32 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-wrap gap-1.5">
             <!-- JSで名簿チェックボタン生成 -->
           </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button id="importRosterFromAppsBtn" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">席替え・グッドノートから名簿を取り込む（この端末）</button>
+            <button id="rosterQrBtn" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">席替えメーカーへ名簿を渡す（QR・リンク）</button>
+          </div>
+          <p id="kujiLinkMsg" class="text-[11px] font-bold text-indigo-700"></p>
         </div>
 
         <!-- C. カスタムお題・係くじ -->
@@ -956,6 +961,111 @@
         absentRosterIndices.clear();
         renderRosterCheckList();
       };
+      // ===== 名簿ネットワーク連携 =====
+      function applyImportedRoster(names, sourceLabel) {
+        const text = names.join('\n');
+        const ta = document.getElementById('rosterTextarea');
+        if (ta.value.trim() && !confirm(`今の名簿を、${sourceLabel}の名簿（${names.length}名）で上書きしますか？`)) return;
+        ta.value = text;
+        storageSet(ROSTER_STORAGE_KEY, text);
+        absentRosterIndices.clear();
+        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
+        renderRosterCheckList();
+        document.getElementById('kujiLinkMsg').textContent = `${sourceLabel}から名簿（${names.length}名）を取り込みました。`;
+      }
+      document.getElementById('importRosterFromAppsBtn').onclick = () => {
+        try {
+          const sk = JSON.parse(localStorage.getItem('sekigae_app_state') || 'null');
+          if (sk && Array.isArray(sk.roster)) {
+            const names = sk.roster.filter(n => typeof n === 'string' && n.trim());
+            if (names.length > 0) { applyImportedRoster(names, '席替えメーカー'); return; }
+          }
+        } catch (e) {}
+        try {
+          const gn = JSON.parse(localStorage.getItem('senseibox_goodnotes_v1') || 'null');
+          if (gn && Array.isArray(gn.studentNames)) {
+            const names = gn.studentNames.filter(n => typeof n === 'string' && n.trim());
+            if (names.length > 0) { applyImportedRoster(names, 'グッドノートメーカー'); return; }
+          }
+        } catch (e) {}
+        document.getElementById('kujiLinkMsg').textContent = 'この端末に、席替えメーカー／グッドノートメーカーの名簿が見つかりませんでした。';
+      };
+      function encodeRosterPayload(names) {
+        const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, names: names.join('\n') }));
+        let bin = '';
+        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      let kujiRosterUrlCache = '';
+      function buildSekigaeRosterUrl() {
+        const names = document.getElementById('rosterTextarea').value.split('\n').map(s => s.trim()).filter(Boolean);
+        if (names.length === 0) return '';
+        const url = new URL('../sekigae/', location.href);
+        url.searchParams.set('roster', encodeRosterPayload(names));
+        return url.toString();
+      }
+      function loadQrLibKuji() {
+        return new Promise((resolve, reject) => {
+          if (typeof window.qrcode === 'function') return resolve();
+          const s = document.createElement('script');
+          s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      document.getElementById('rosterQrBtn').onclick = async () => {
+        kujiRosterUrlCache = buildSekigaeRosterUrl();
+        if (!kujiRosterUrlCache) { document.getElementById('kujiLinkMsg').textContent = '先に名簿へ名前を入れてください。'; return; }
+        document.getElementById('kujiQrModal').classList.remove('hidden');
+        try {
+          await loadQrLibKuji();
+          const qr = window.qrcode(0, 'M');
+          qr.addData(kujiRosterUrlCache);
+          qr.make();
+          const box = document.getElementById('kujiQrBox');
+          box.innerHTML = qr.createSvgTag({ cellSize: 7, margin: 10, scalable: true });
+          const svg = box.querySelector('svg');
+          if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); }
+          document.getElementById('kujiQrFallback').classList.add('hidden');
+        } catch (e) {
+          document.getElementById('kujiQrFallback').classList.remove('hidden');
+        }
+      };
+      document.getElementById('kujiQrCloseBtn').onclick = () => document.getElementById('kujiQrModal').classList.add('hidden');
+      document.getElementById('kujiOpenHereBtn').onclick = () => { if (kujiRosterUrlCache) location.href = kujiRosterUrlCache; };
+      document.getElementById('kujiCopyLinkBtn').onclick = async () => {
+        if (!kujiRosterUrlCache) return;
+        try { await navigator.clipboard.writeText(kujiRosterUrlCache); document.getElementById('kujiLinkMsg').textContent = 'リンクをコピーしました。'; document.getElementById('kujiQrModal').classList.add('hidden'); }
+        catch (e) { window.prompt('このリンクをコピーしてください', kujiRosterUrlCache); }
+      };
+      // リンク（?roster=）からの取り込み
+      try {
+        const rp = new URLSearchParams(location.search).get('roster');
+        if (rp) {
+          let b = rp.replace(/-/g, '+').replace(/_/g, '/');
+          while (b.length % 4) b += '=';
+          const bin = atob(b);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const d = JSON.parse(new TextDecoder().decode(bytes));
+          if (d && typeof d.names === 'string' && d.names.trim()) {
+            const names = d.names.split('\n').map(s => s.trim()).filter(Boolean);
+            if (names.length > 0) {
+              const text = names.join('\n');
+              document.getElementById('rosterTextarea').value = text;
+              storageSet(ROSTER_STORAGE_KEY, text);
+              absentRosterIndices.clear();
+              renderRosterCheckList();
+              const tab = document.querySelector('.source-tab[data-source="roster"]');
+              if (tab) tab.click();
+              document.getElementById('kujiLinkMsg').textContent = `リンクから名簿（${names.length}名）を取り込みました。`;
+            }
+          }
+          history.replaceState(null, '', location.pathname);
+        }
+      } catch (e) { /* 壊れたリンクは無視 */ }
+
       document.getElementById('toggleRosterCheckListBtn').onclick = () => {
         document.getElementById('rosterAbsentCheckList').classList.toggle('hidden');
       };
@@ -1050,5 +1160,18 @@
     });
   </script>
 <style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">教室くじ引き＆グループ分けメーカーの使い方と特徴</h2><p>教室くじ引き＆グループ分けメーカーは、教室の大型テレビや電子黒板に映して使える無料のくじ引き・指名・班分けツールです。ドラムロールの演出で普通の抽選がイベントになり、欠席者の除外やグループ（班）分けまで、これ1つでまかなえます。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>対象メンバーを設定します。出席番号（クラスの人数）、児童名簿（名前）、お題・係くじの3種類から選べます。名簿はブラウザに自動で記憶されるので、毎回入力し直す必要はありません。</li><li>お休みの児童がいる場合は、番号をタップして欠席として除外します（グレー表示になります）。</li><li>引き方と演出を選びます。一度に引く人数は1人から6人まで。演出はドラムロール（約2秒）、サクッと演出（約0.8秒）、即表示から選べます。「一度当たった人は除外する」をオンにすると、重複なしで全員分を引けます。</li><li>発表画面のみモードに切り替えると、設定画面を隠して結果だけを大きく投影できます。スペースキーやエンターキーでも引けるので、PCから離れずに操作できます。</li><li>班分けをしたいときは「グループ（班）分け」に切り替えて、2班・4班・6班・8班、または任意の班数を指定して実行します。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>係や当番、発表の順番を公平に決めたいとき</li><li>お楽しみ会の抽選やレクのチーム分け</li><li>席替えの班、掃除の班などのグループ分けを短時間で終わらせたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 欠席した子が当たってしまうことはありますか？</dt><dd style="margin:4px 0 0 0;">A. ありません。番号をタップして欠席にしておけば、その子は抽選の対象から外れます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 同じ子が何度も当たりませんか？</dt><dd style="margin:4px 0 0 0;">A. 「一度当たった人は除外する」設定で重複なしにできます。履歴と残り人数も画面で確認できます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. テンプレートはありますか？</dt><dd style="margin:4px 0 0 0;">A. お楽しみくじ、席替え優先くじ、今日のラッキー係の3種類が用意されていて、係決めなどにそのまま使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録は必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザで開くだけで使え、名簿などの情報が外部サーバーに送信されることもありません。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
+<div id="kujiQrModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,.55);">
+  <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 text-center">
+    <p class="font-black text-slate-800 text-base mb-1">席替えメーカーへ名簿を渡す</p>
+    <p class="text-xs text-slate-500 font-bold mb-3">別の端末のカメラでQRコードを読むと、名簿がそのまま取り込めます</p>
+    <div class="flex justify-center my-2"><div id="kujiQrBox" style="width: 280px; height: 280px;"></div></div>
+    <p id="kujiQrFallback" class="hidden text-xs text-rose-500 font-bold">QRコードを表示できませんでした。下のリンクを使ってください。</p>
+    <div class="flex gap-2 mt-3">
+      <button id="kujiCopyLinkBtn" class="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl">リンクをコピー</button>
+      <button id="kujiOpenHereBtn" class="flex-1 py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl">この端末で開く</button>
+    </div>
+    <button id="kujiQrCloseBtn" class="mt-3 text-xs text-slate-400 hover:text-slate-600 font-bold">閉じる</button>
+  </div>
+</div>
 </body>
 </html>
