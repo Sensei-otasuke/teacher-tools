@@ -2819,6 +2819,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const list = document.getElementById('sectionsList');
       list.innerHTML = '';
       const btnStyle = 'width:44px; height:48px; flex:none; font-weight:900; font-size:17px; color: var(--indigo);';
+        const ymBtnStyle = 'width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; border:1px solid var(--hairline); border-radius:10px; background:#FFFDF8; font-weight:900; font-size:16px; color:var(--indigo);';
       const dragStyle = 'width:38px; height:48px; flex:none; font-weight:900; font-size:18px; color: var(--warm-gray); cursor: grab; touch-action: none;';
       state.sections.forEach((sec, i) => {
         const wrap = document.createElement('div');
@@ -2878,14 +2879,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (sec.layout === 'monthly') {
             const ym = sec.ym || `${state.monthlyYear}-${String(state.monthlyMonth).padStart(2, '0')}`;
             ymHtml = `
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="space-y-1">
               <span class="lbl" style="margin:0;">このセクションの年月</span>
-              <button type="button" data-act="ymY-" data-idx="${i}" style="${btnStyle}" aria-label="年を減らす">−</button>
-              <span class="tnum font-black text-sm">${Number(ym.slice(0, 4))}年</span>
-              <button type="button" data-act="ymY+" data-idx="${i}" style="${btnStyle}" aria-label="年を増やす">＋</button>
-              <button type="button" data-act="ymM-" data-idx="${i}" style="${btnStyle}" aria-label="月を減らす">−</button>
-              <span class="tnum font-black text-sm">${Number(ym.slice(5, 7))}月</span>
-              <button type="button" data-act="ymM+" data-idx="${i}" style="${btnStyle}" aria-label="月を増やす">＋</button>
+              <div class="flex items-center gap-1" style="flex-wrap:nowrap;">
+                <button type="button" data-act="ymY-" data-idx="${i}" style="${ymBtnStyle}" aria-label="年を減らす">−</button>
+                <span class="tnum font-black text-sm" style="min-width:54px; text-align:center;">${Number(ym.slice(0, 4))}年</span>
+                <button type="button" data-act="ymY+" data-idx="${i}" style="${ymBtnStyle}" aria-label="年を増やす">＋</button>
+                <span style="width:12px; flex:none;"></span>
+                <button type="button" data-act="ymM-" data-idx="${i}" style="${ymBtnStyle}" aria-label="月を減らす">−</button>
+                <span class="tnum font-black text-sm" style="min-width:38px; text-align:center;">${Number(ym.slice(5, 7))}月</span>
+                <button type="button" data-act="ymM+" data-idx="${i}" style="${ymBtnStyle}" aria-label="月を増やす">＋</button>
+              </div>
             </div>`;
           }
           edit.innerHTML = `
