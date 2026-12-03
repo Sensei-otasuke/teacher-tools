@@ -104,10 +104,10 @@ white-space: nowrap;
 /* プレビューの紙 */
 .sheet-shadow { box-shadow: 0 1px 2px rgba(35,42,53,.12), 0 10px 32px rgba(35,42,53,.16);}
 
-/* 下部固定バー */
+/* 下部固定バー（iPadでのスクロール残像対策でbackdrop-filterは使わない） */
 .action-bar {
 position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-background: rgba(255,253,248,.92); backdrop-filter: blur(10px);
+background: rgba(255,253,248,.98);
 border-top: 1px solid var(--hairline);
 padding-bottom: env(safe-area-inset-bottom);
 }
@@ -142,7 +142,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <body class="min-h-screen antialiased">
 
 <!-- ヘッダー -->
-<header class="sticky top-0 z-30" style="background: rgba(247,243,236,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--hairline);">
+<header class="sticky top-0 z-30" style="background: rgba(247,243,236,.98); border-bottom: 1px solid var(--hairline);">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
 <div class="flex items-center gap-3 min-w-0">
 <a href="../" class="w-11 h-11 flex items-center justify-center rounded-xl shrink-0" style="color: var(--warm-gray);" title="トップへ戻る" aria-label="トップへ戻る">
@@ -583,7 +583,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 
 <!-- 右：プレビュー -->
-<div class="lg:col-span-7 lg:sticky lg:top-24 space-y-4">
+<div class="lg:col-span-7 space-y-4">
 <section class="card p-4 sm:p-6 space-y-4">
 <div class="flex flex-wrap items-center justify-between gap-2">
 <h2 class="sec-title">仕上がり</h2>
