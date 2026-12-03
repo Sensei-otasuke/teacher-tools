@@ -307,6 +307,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <p class="text-xs font-bold leading-relaxed" style="color: var(--warm-gray);">曜日×コマに教科名を入れると、週案のマスの上段に印刷されます（6文字まで）。下段は手書き用に空きます。</p>
 <div id="subjectsGrid" class="space-y-1.5"></div>
 <button id="clearSubjectsBtn" type="button" class="text-xs font-black underline" style="color: var(--shu);">教科をすべて消す</button>
+<div class="rounded-2xl p-3 space-y-2" style="background: #F4F7FB; border: 1px solid #C9D6EA;">
+<span class="font-black text-xs" style="color: var(--indigo);">時間割セット（学期ごとの切替用）</span>
+<div class="flex gap-2">
+<input id="subjectSetNameInput" type="text" class="txt-input" style="flex: 1 1 auto;" maxlength="20" placeholder="例：2学期の時間割">
+<button type="button" id="subjectSetSaveBtn" class="btn-secondary" style="min-height: 48px; padding: 8px 14px; flex: 0 0 auto;">保存</button>
+</div>
+<div id="subjectSetsList" class="space-y-1.5"></div>
+</div>
 </div>
 </div>
 </div>
@@ -376,6 +384,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" data-obsrow="large">たっぷり</button>
 </div>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">ゆったり・たっぷりは、入りきらない人数分を自動で次のページに分けます。</p>
+</div>
+<div>
+<label class="lbl" for="studentNamesObs">名簿（任意・1行に1人）</label>
+<textarea id="studentNamesObs" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。座席表にも同じ名簿が使われます。</p>
 </div>
 <div id="obsRowHeightWarning" class="hidden p-4 rounded-2xl space-y-3" style="background: #FBF3E4; border: 1px solid #E8CF9E;">
 <p class="font-bold text-sm leading-relaxed" style="color: #6B5518;">
@@ -463,6 +476,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 <p class="text-xs font-bold" style="color: var(--warm-gray);">番号は黒板に近い列から順に振られます。</p>
 </div>
+<div>
+<label class="lbl" for="studentNamesSeat">名簿（任意・1行に1人）</label>
+<textarea id="studentNamesSeat" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">児童観察記録と共通の名簿です。名前はこの端末の中だけに保存され、共有リンクには含まれません。</p>
+</div>
 </div>
 
 <!-- 月間予定表 -->
@@ -490,6 +508,23 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 <p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">ノートブックの中で、週案の日付とそろえた月間予定表には週ごとに小さな「週案へ」ボタンが付きます。その週の週案ページへ移動できます（週案側の左下「予定表へ」からも戻れます）。</p>
+<div>
+<span class="lbl">週の始まり</span>
+<div class="seg" id="monthlyDowSeg" role="group" aria-label="週の始まり">
+<button type="button" data-monthlydow="sun">日曜日から</button>
+<button type="button" data-monthlydow="mon">月曜日から</button>
+</div>
+</div>
+<div class="space-y-2">
+<span class="lbl">行事（印刷されます）</span>
+<div class="flex gap-2">
+<input id="eventDateInput" type="date" class="txt-input" style="flex: 0 0 42%;" aria-label="行事の日付">
+<input id="eventTextInput" type="text" class="txt-input" style="flex: 1 1 auto;" maxlength="10" placeholder="例：運動会" aria-label="行事の名前">
+<button type="button" id="eventAddBtn" class="btn-secondary" style="min-height: 48px; padding: 8px 14px; flex: 0 0 auto;">追加</button>
+</div>
+<div id="eventsList" class="space-y-1.5"></div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">月間予定表と週案（日付表示のとき）に印刷されます。</p>
+</div>
 </div>
 </section>
 
@@ -750,6 +785,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       monthlyTitle: '',
       monthlyYear: 2026,
       monthlyMonth: 12,
+      monthlyStartDow: 'sun',
+      events: {},
+      studentNames: [],
       termSystem: 'three',
       schoolYear: 2026,
       terms: null,
@@ -843,6 +881,23 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         state.seatCols = clampNum(p.seatCols, 1, 8, 6);
         if (['bottom', 'top'].includes(p.boardPos)) state.boardPos = p.boardPos;
         if (typeof p.monthlyTitle === 'string') state.monthlyTitle = p.monthlyTitle;
+        if (p.monthlyStartDow === 'mon' || p.monthlyStartDow === 'sun') state.monthlyStartDow = p.monthlyStartDow;
+        if (p.events && typeof p.events === 'object' && !Array.isArray(p.events)) {
+          const ev = {};
+          for (const [k, v] of Object.entries(p.events)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string' && v.trim()) {
+              ev[k] = v.trim().slice(0, 10);
+              if (Object.keys(ev).length >= 200) break;
+            }
+          }
+          state.events = ev;
+        }
+        if (Array.isArray(p.studentNames)) {
+          state.studentNames = p.studentNames
+            .filter(n => typeof n === 'string')
+            .map(n => n.slice(0, 10))
+            .slice(0, 40);
+        }
         state.monthlyYear = clampNum(p.monthlyYear, 2025, 2030, 2026);
         state.monthlyMonth = clampNum(p.monthlyMonth, 1, 12, 12);
         if (['three', 'two'].includes(p.termSystem)) state.termSystem = p.termSystem;
@@ -1049,9 +1104,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
             });
             const hol = state.holidaysEnabled ? JP_HOLIDAYS[toIsoDate(dayDate)] : null;
-            if (hol) {
-              addText(pg, hol, cx, gridTop + 6.7, {
-                fontSizeMm: 1.7, color: isColor ? '#B3402A' : textMutedColor, align: 'center'
+            const ev = state.events ? state.events[toIsoDate(dayDate)] : null;
+            const sub = [hol, ev].filter(Boolean).join('・');
+            if (sub) {
+              addText(pg, sub, cx, gridTop + 6.7, {
+                fontSizeMm: 1.7, color: ev ? accentColor : (isColor ? '#B3402A' : textMutedColor),
+                align: 'center', bold: !!ev, isTitle: !!ev
               });
             }
           } else {
@@ -1220,6 +1278,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
                 fontSizeMm: numFont, color: textMutedColor, align: 'center'
               });
             }
+            const sName = state.studentNames[chunk.startIdx + i - 1];
+            if (sName) {
+              const nfs = Math.max(2.0, Math.min(3.0, (nameColW - 3) / Math.max(1, sName.length)));
+              addText(pg, sName, contentX + numColW + dateColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, {
+                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+              });
+            }
           }
 
           return pg;
@@ -1260,6 +1325,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             addRect(pg, x, y, cellW, cellH, { stroke: mainLineColor, strokeWidth: thinW });
             const no = rowFromFront * cols + c + 1;
             addText(pg, String(no), x + 1.8, y + 3.8, { fontSizeMm: 2.6, color: textMutedColor });
+            const sName = state.studentNames[no - 1];
+            if (sName) {
+              const nfs = Math.max(1.9, Math.min(3.4, (cellW - 4) / Math.max(1, sName.length)));
+              addText(pg, sName, x + cellW / 2, y + cellH / 2 + nfs * 0.35, {
+                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+              });
+            }
           }
         }
         return { pages: [pg], rowHeightMm: cellH };
@@ -1279,9 +1351,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         addText(pg, '　　年　　組　　なまえ：　　　　　　　', maxX, curY + 6.0, { fontSizeMm: 3.0, color: textMutedColor, align: 'right' });
         curY += 10;
 
-        const dowLabels = ['日', '月', '火', '水', '木', '金', '土'];
+        const startBase = state.monthlyStartDow === 'mon' ? 1 : 0;
+        const dowLabels = startBase === 1 ? ['月', '火', '水', '木', '金', '土', '日'] : ['日', '月', '火', '水', '木', '金', '土'];
         const first = new Date(y, mo - 1, 1);
-        const startDow = first.getDay();
+        const startDow = (first.getDay() - startBase + 7) % 7;
         const daysInMonth = new Date(y, mo, 0).getDate();
         const rows = Math.ceil((startDow + daysInMonth) / 7);
         const colW = contentW / 7;
@@ -1290,7 +1363,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
         addRect(pg, contentX, curY, contentW, headerH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
         dowLabels.forEach((d, i) => {
-          const c = isColor ? (i === 0 ? '#B3402A' : (i === 6 ? '#2E4A73' : textMainColor)) : textMainColor;
+          const dowVal = (startBase + i) % 7;
+          const c = isColor ? (dowVal === 0 ? '#B3402A' : (dowVal === 6 ? '#2E4A73' : textMainColor)) : textMainColor;
           addText(pg, d, contentX + colW * (i + 0.5), curY + 4.9, { fontSizeMm: 3.1, color: c, align: 'center', bold: true });
         });
         const gridTop = curY + headerH;
@@ -1305,21 +1379,30 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const dayNum = cell - startDow + 1;
           if (dayNum < 1 || dayNum > daysInMonth) continue;
           const r = Math.floor(cell / 7), cIdx = cell % 7;
-          const hol = state.holidaysEnabled ? JP_HOLIDAYS[toIsoDate(new Date(y, mo - 1, dayNum))] : null;
-          const numColor = hol && isColor ? '#B3402A' : (isColor ? (cIdx === 0 ? '#B3402A' : (cIdx === 6 ? '#2E4A73' : textMainColor)) : textMainColor);
+          const dateObj = new Date(y, mo - 1, dayNum);
+          const dowVal = dateObj.getDay();
+          const hol = state.holidaysEnabled ? JP_HOLIDAYS[toIsoDate(dateObj)] : null;
+          const ev = state.events ? state.events[toIsoDate(dateObj)] : null;
+          const numColor = hol && isColor ? '#B3402A' : (isColor ? (dowVal === 0 ? '#B3402A' : (dowVal === 6 ? '#2E4A73' : textMainColor)) : textMainColor);
           addText(pg, String(dayNum), contentX + colW * cIdx + 1.8, gridTop + cellH * r + 4.4, {
-            fontSizeMm: 3.0, color: numColor, bold: cIdx === 0 || cIdx === 6 || !!hol
+            fontSizeMm: 3.0, color: numColor, bold: dowVal === 0 || dowVal === 6 || !!hol
           });
           if (hol) {
             addText(pg, hol, contentX + colW * cIdx + 1.8, gridTop + cellH * r + 8.0, {
               fontSizeMm: 1.9, color: isColor ? '#B3402A' : textMutedColor
             });
           }
+          if (ev) {
+            addText(pg, ev, contentX + colW * cIdx + 1.8, gridTop + cellH * r + (hol ? 11.8 : 8.2), {
+              fontSizeMm: 2.2, color: accentColor, bold: true, isTitle: true
+            });
+          }
         }
         // 週案リンク用メタ（各週行の月曜日と、右下の小さなボタンの矩形）
         const weekLinks = [];
         for (let r = 0; r < rows; r++) {
-          const monday = new Date(y, mo - 1, 1 - startDow + r * 7 + 1);
+          const rowStart = new Date(y, mo - 1, 1 - startDow + r * 7);
+          const monday = addDays(rowStart, (1 - startBase + 7) % 7);
           weekLinks.push({
             mondayIso: toIsoDate(monday),
             chipRectMm: { x: maxX - 23, y: gridTop + cellH * (r + 1) - 7.5, w: 21, h: 6 }
@@ -1790,6 +1873,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const texts = [state.weeklyTitle, state.obsTitle, state.meetTitle, state.notebookTitle, state.seatingTitle, state.monthlyTitle, state.coverSubText];
       if (Array.isArray(state.obsColNames)) texts.push(...state.obsColNames);
       texts.push(state.obsCheckName);
+      if (state.events) texts.push(...Object.values(state.events));
+      if (Array.isArray(state.studentNames)) texts.push(...state.studentNames);
       for (const sec of state.sections) { if (sec && sec.name) texts.push(sec.name); }
       if (Array.isArray(state.terms)) for (const t of state.terms) { if (t && t.name) texts.push(t.name); }
       if (state.subjectsEnabled) {
@@ -2003,7 +2088,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const pdfBytes = await pdfDoc.save();
         return {
           pdfBytes,
-          filename: `ノートテンプレ_${LAYOUT_JP_NAMES[state.layout]}_${spec.fileLabel}.pdf`,
+          filename: state.layout === 'monthly'
+            ? `ノートテンプレ_月間予定表_${state.monthlyYear}年${state.monthlyMonth}月_${spec.fileLabel}.pdf`
+            : `ノートテンプレ_${LAYOUT_JP_NAMES[state.layout]}_${spec.fileLabel}.pdf`,
           fontMode: fonts.mode
         };
       }
@@ -2200,7 +2287,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const pdfBytes = await pdfDoc.save();
       return {
         pdfBytes,
-        filename: `ノートブック_${spec.fileLabel}.pdf`,
+        filename: `ノートブック_${coverTitle.replace(/[\\/:*?"<>|]/g, '')}_${spec.fileLabel}.pdf`,
         fontMode: fonts.mode
       };
     }
@@ -2340,6 +2427,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       renderSectionsList();
       renderTermsPanel();
       renderPresetsList();
+      renderEventsList();
+      renderSubjectSetsList();
+      setSegPressed('monthlyDowSeg', 'monthlydow', state.monthlyStartDow);
+      document.querySelectorAll('.studentNamesInput').forEach(t => {
+        if (document.activeElement !== t) t.value = state.studentNames.join('\n');
+      });
     }
 
     // 教科エディタ（曜日×コマの入力欄）。構造が変わったときだけ作り直す
@@ -2538,6 +2631,75 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       state.obsCheckName = e.target.value;
       saveState();
       renderSvgPreview();
+    });
+
+    bindSeg('monthlyDowSeg', 'monthlydow', v => { state.monthlyStartDow = v; });
+
+    // 行事の追加・削除
+    document.getElementById('eventAddBtn').addEventListener('click', () => {
+      const d = document.getElementById('eventDateInput').value;
+      const t = document.getElementById('eventTextInput').value.trim();
+      if (!d || !t) return;
+      state.events[d] = t.slice(0, 10);
+      document.getElementById('eventTextInput').value = '';
+      updateAll();
+    });
+    document.getElementById('eventsList').addEventListener('click', e => {
+      const del = e.target.closest('[data-event-del]');
+      if (!del) return;
+      delete state.events[del.dataset.eventDel];
+      updateAll();
+    });
+
+    // 名簿テキストエリア（観察記録と座席表で共通）
+    document.querySelectorAll('.studentNamesInput').forEach(t => {
+      t.addEventListener('input', () => {
+        state.studentNames = t.value.split('\n').map(x => x.slice(0, 10)).slice(0, 40);
+        document.querySelectorAll('.studentNamesInput').forEach(o => {
+          if (o !== t) o.value = state.studentNames.join('\n');
+        });
+        saveState();
+        renderSvgPreview();
+      });
+    });
+
+    // 時間割セットの保存・適用・削除
+    document.getElementById('subjectSetSaveBtn').addEventListener('click', () => {
+      const nameInput = document.getElementById('subjectSetNameInput');
+      const name = nameInput.value.trim();
+      if (!name) { nameInput.focus(); return; }
+      const sets = loadSubjectSets();
+      const existing = sets.findIndex(s => s.name === name);
+      const entry = { name, subjects: JSON.parse(JSON.stringify(state.subjects)) };
+      if (existing >= 0) {
+        if (!window.confirm(`「${name}」は既にあります。今の教科で上書きしますか？`)) return;
+        sets[existing] = entry;
+      } else {
+        sets.push(entry);
+      }
+      saveSubjectSets(sets);
+      nameInput.value = '';
+      renderSubjectSetsList();
+    });
+    document.getElementById('subjectSetsList').addEventListener('click', e => {
+      const applyBtn = e.target.closest('[data-sset-apply]');
+      const delBtn = e.target.closest('[data-sset-del]');
+      const sets = loadSubjectSets();
+      if (applyBtn) {
+        const set = sets[Number(applyBtn.dataset.ssetApply)];
+        if (set) {
+          state.subjects = JSON.parse(JSON.stringify(set.subjects));
+          state.subjectsEnabled = true;
+          updateAll();
+        }
+      } else if (delBtn) {
+        const set = sets[Number(delBtn.dataset.ssetDel)];
+        if (set && window.confirm(`時間割セット「${set.name}」を削除しますか？`)) {
+          sets.splice(Number(delBtn.dataset.ssetDel), 1);
+          saveSubjectSets(sets);
+          renderSubjectSetsList();
+        }
+      }
     });
 
     // 仕上がりシート（小さい画面用）：開くたびに最新のプレビューを複製して表示
@@ -2891,7 +3053,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     });
 
     document.getElementById('shareLinkBtn').addEventListener('click', async () => {
-      const url = `${location.origin}${location.pathname}?s=${encodeStateToParam(state)}`;
+      // 児童の名前は共有リンクに含めない（プライバシー配慮）
+      const url = `${location.origin}${location.pathname}?s=${encodeStateToParam({ ...state, studentNames: [] })}`;
       const msg = document.getElementById('shareLinkMsg');
       try {
         await navigator.clipboard.writeText(url);
@@ -2946,6 +3109,78 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           <button type="button" data-preset-del="${i}" class="font-black text-sm" style="width:44px; height:44px; color: var(--shu);">✕</button>
         `;
         row.querySelector('span').textContent = preset.name;
+        list.appendChild(row);
+      });
+    }
+
+    // 行事リストの表示
+    function renderEventsList() {
+      const list = document.getElementById('eventsList');
+      if (!list) return;
+      list.innerHTML = '';
+      const keys = Object.keys(state.events || {}).sort();
+      if (keys.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-xs font-bold';
+        p.style.color = 'var(--warm-gray)';
+        p.textContent = '登録した行事はまだありません。';
+        list.appendChild(p);
+        return;
+      }
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+      keys.forEach(k => {
+        const d = parseIso(k);
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 px-3 py-2 rounded-xl';
+        row.style.background = '#FFFDF8';
+        row.style.border = '1px solid var(--hairline)';
+        row.innerHTML = `
+          <span class="font-black text-sm" style="flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" data-event-del="${k}" class="font-black text-sm" style="width:40px; height:40px; color: var(--shu);" aria-label="行事を削除">✕</button>
+        `;
+        row.querySelector('span').textContent = d
+          ? `${d.getMonth() + 1}月${d.getDate()}日（${dowNames[d.getDay()]}） ${state.events[k]}`
+          : `${k} ${state.events[k]}`;
+        list.appendChild(row);
+      });
+    }
+
+    // 時間割セット（教科だけの保存・切替）
+    const SUBJECT_SETS_KEY = 'senseibox_goodnotes_subjectsets_v1';
+    function loadSubjectSets() {
+      try {
+        const raw = localStorage.getItem(SUBJECT_SETS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(p => p && typeof p.name === 'string' && p.subjects && typeof p.subjects === 'object') : [];
+      } catch (e) { return []; }
+    }
+    function saveSubjectSets(list) {
+      try { localStorage.setItem(SUBJECT_SETS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function renderSubjectSetsList() {
+      const list = document.getElementById('subjectSetsList');
+      if (!list) return;
+      const sets = loadSubjectSets();
+      list.innerHTML = '';
+      if (sets.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-xs font-bold';
+        p.style.color = 'var(--warm-gray)';
+        p.textContent = '保存した時間割セットはまだありません。';
+        list.appendChild(p);
+        return;
+      }
+      sets.forEach((set, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 p-2 rounded-xl';
+        row.style.background = '#FFFDF8';
+        row.style.border = '1px solid var(--hairline)';
+        row.innerHTML = `
+          <span class="font-black text-sm" style="flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" data-sset-apply="${i}" class="btn-secondary" style="min-height:44px; padding:8px 14px;">使う</button>
+          <button type="button" data-sset-del="${i}" class="font-black text-sm" style="width:44px; height:44px; color: var(--shu);">✕</button>
+        `;
+        row.querySelector('span').textContent = set.name;
         list.appendChild(row);
       });
     }
