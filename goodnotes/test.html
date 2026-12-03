@@ -100,12 +100,13 @@ white-space: nowrap;
 }
 
 /* プレビューの紙 */
-.sheet-shadow { box-shadow: 0 1px 2px rgba(35,42,53,.12), 0 10px 32px rgba(35,42,53,.16);}
+.sheet-shadow { box-shadow: 0 1px 2px rgba(35,42,53,.14), 0 3px 8px rgba(35,42,53,.10); border: 1px solid #E3DCC8; }
 
 /* 下部固定バー（iPadでのスクロール残像対策でbackdrop-filterは使わない） */
 .action-bar {
 position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
 background: rgba(255,253,248,.98);
+transform: translateZ(0);
 border-top: 1px solid var(--hairline);
 padding-bottom: env(safe-area-inset-bottom);
 }
@@ -818,7 +819,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </main>
 
 <!-- 仕上がりプレビュー（小さい画面用フローティングボタン＋全画面シート） -->
-<button type="button" id="previewFab" class="lg:hidden font-black text-sm" style="position: fixed; right: 16px; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 45; background: var(--indigo); color: #FFFDF8; border-radius: 999px; padding: 13px 20px; box-shadow: 0 6px 20px rgba(34,56,90,.4);">仕上がりを見る</button>
+<button type="button" id="previewFab" class="lg:hidden font-black text-sm" style="position: fixed; right: 16px; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 45; background: var(--indigo); color: #FFFDF8; border-radius: 999px; padding: 13px 20px; box-shadow: 0 6px 20px rgba(34,56,90,.4); transform: translateZ(0);">仕上がりを見る</button>
 <div id="previewSheet" class="hidden" style="position: fixed; inset: 0; z-index: 60; background: var(--paper);">
 <div class="flex items-center justify-between gap-3 px-4 py-3" style="border-bottom: 1px solid var(--hairline); background: rgba(255,253,248,.98);">
 <span class="font-mincho font-bold text-lg" style="color: var(--ink);">仕上がり</span>
@@ -2808,7 +2809,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     function renderSectionsList() {
       const list = document.getElementById('sectionsList');
       list.innerHTML = '';
-      const btnStyle = 'width:40px; height:48px; flex:none; font-weight:900; font-size:16px; color: var(--indigo);';
+      const btnStyle = 'width:44px; height:48px; flex:none; font-weight:900; font-size:17px; color: var(--indigo);';
+      const dragStyle = 'width:38px; height:48px; flex:none; font-weight:900; font-size:18px; color: var(--warm-gray); cursor: grab; touch-action: none;';
       state.sections.forEach((sec, i) => {
         const wrap = document.createElement('div');
         wrap.className = 'p-2 rounded-xl space-y-2';
@@ -2819,11 +2821,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         if (sec.layout === 'divider') {
           const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
           row.innerHTML = `
+            <button type="button" data-drag="${i}" style="${dragStyle}" aria-label="ドラッグで並び替え">≡</button>
             <span class="font-black text-sm px-3 flex items-center rounded-lg" style="background:#E3EAF4; color: var(--indigo); flex:1 1 auto; min-height:48px;">区切り｜${esc(sec.name || sec.term || '学期')}${sec.periodLabel ? `（${esc(sec.periodLabel)}）` : ''}</span>
             <button type="button" data-act="edit" data-idx="${i}" style="${btnStyle} ${editingSectionIdx === i ? 'background:#E3EAF4; border-radius:10px;' : ''}" aria-label="セクションを編集">✎</button>
             <button type="button" data-act="up" data-idx="${i}" style="${btnStyle}" aria-label="上へ">↑</button>
             <button type="button" data-act="down" data-idx="${i}" style="${btnStyle}" aria-label="下へ">↓</button>
-            <button type="button" data-act="del" data-idx="${i}" style="${btnStyle} color: var(--shu);" aria-label="削除">✕</button>
           `;
           wrap.appendChild(row);
           if (editingSectionIdx === i) {
@@ -2834,6 +2836,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
                 <label class="lbl" style="margin-bottom:4px;">目次での表示名</label>
                 <input type="text" class="txt-input" data-sec-name="${i}" maxlength="30" placeholder="例：2学期">
               </div>
+              <button type="button" data-act="del" data-idx="${i}" class="btn-secondary w-full" style="min-height:48px; color: var(--shu); border-color: var(--shu);">このセクションを削除</button>
             `;
             edit.querySelector('input').value = sec.name || '';
             wrap.appendChild(edit);
@@ -2842,6 +2845,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           return;
         }
         row.innerHTML = `
+          <button type="button" data-drag="${i}" style="${dragStyle}" aria-label="ドラッグで並び替え">≡</button>
           <select data-sec-layout="${i}" aria-label="レイアウト" class="txt-input" style="flex:1 1 auto; width:auto; min-height:48px; padding:8px;">
             <option value="weekly" ${sec.layout === 'weekly' ? 'selected' : ''}>週案</option>
             <option value="observation" ${sec.layout === 'observation' ? 'selected' : ''}>児童観察記録</option>
@@ -2856,7 +2860,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           <button type="button" data-act="edit" data-idx="${i}" style="${btnStyle} ${editingSectionIdx === i ? 'background:#E3EAF4; border-radius:10px;' : ''}" aria-label="セクションを編集">✎</button>
           <button type="button" data-act="up" data-idx="${i}" style="${btnStyle}" aria-label="上へ">↑</button>
           <button type="button" data-act="down" data-idx="${i}" style="${btnStyle}" aria-label="下へ">↓</button>
-          <button type="button" data-act="del" data-idx="${i}" style="${btnStyle} color: var(--shu);" aria-label="削除">✕</button>
         `;
         wrap.appendChild(row);
         if (editingSectionIdx === i) {
@@ -2883,6 +2886,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               <input type="text" class="txt-input" data-sec-name="${i}" maxlength="30" placeholder="例：1組の観察記録">
             </div>
             <button type="button" data-act="openSettings" data-idx="${i}" class="btn-secondary w-full" style="min-height:48px;">このレイアウトの設定を開く</button>
+            <button type="button" data-act="del" data-idx="${i}" class="btn-secondary w-full" style="min-height:48px; color: var(--shu); border-color: var(--shu);">このセクションを削除</button>
             <p class="text-[11px] font-bold" style="color: var(--warm-gray);">コマ数や児童数などの細かい設定は、レイアウトごとに共通です。「設定を開く」と上の「項目を合わせる」がそのレイアウトに切り替わります。</p>
           `;
           edit.querySelector('input').value = sec.name || '';
@@ -2891,6 +2895,57 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         list.appendChild(wrap);
       });
     }
+
+    // セクションのドラッグ並び替え（≡ハンドルを掴んだときだけ動く。通常のスクロールには干渉しない）
+    (() => {
+      const list = document.getElementById('sectionsList');
+      let drag = null;
+      list.addEventListener('pointerdown', e => {
+        const handle = e.target.closest('[data-drag]');
+        if (!handle) return;
+        e.preventDefault();
+        const wrap = handle.closest('#sectionsList > div');
+        if (!wrap) return;
+        drag = {
+          from: Number(handle.dataset.drag),
+          wrap,
+          startY: e.clientY,
+          step: wrap.offsetHeight + 8,
+          count: list.children.length,
+          cur: Number(handle.dataset.drag)
+        };
+        wrap.style.position = 'relative';
+        wrap.style.zIndex = '30';
+        wrap.style.boxShadow = '0 10px 28px rgba(35,42,53,.28)';
+        wrap.style.background = '#FFFDF8';
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      list.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dy = e.clientY - drag.startY;
+        const clamped = Math.max(-drag.from * drag.step, Math.min((drag.count - 1 - drag.from) * drag.step, dy));
+        drag.wrap.style.transform = `translateY(${clamped}px)`;
+        drag.cur = drag.from + Math.round(clamped / drag.step);
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        const { from, cur, wrap } = drag;
+        drag = null;
+        wrap.style.transform = '';
+        wrap.style.boxShadow = '';
+        wrap.style.zIndex = '';
+        wrap.style.background = '#F7F3EC';
+        if (cur !== from) {
+          const [moved] = state.sections.splice(from, 1);
+          state.sections.splice(cur, 0, moved);
+          if (editingSectionIdx === from) editingSectionIdx = cur;
+          saveState();
+        }
+        renderSectionsList();
+      };
+      list.addEventListener('pointerup', endDrag);
+      list.addEventListener('pointercancel', endDrag);
+    })();
 
     function updateAll() {
       saveState();
