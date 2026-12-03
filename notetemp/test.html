@@ -381,15 +381,6 @@ A4 たて (210×297mm)
 </main>
 
   <script type="module">
-    // subset-font (ESM CDN: フォントを実際に使う文字だけにサブセット化して軽量化)
-    let subsetFontFn = null;
-    try {
-      const mod = await import('https://cdn.jsdelivr.net/npm/subset-font@2.4.0/+esm');
-      subsetFontFn = mod.default || mod;
-    } catch (e) {
-      subsetFontFn = null;
-    }
-
     // ==========================================
     // 1. 厳密なページサイズ定義（MediaBox: pt単位）
     // ==========================================
@@ -1067,16 +1058,18 @@ A4 たて (210×297mm)
     }
 
     /**
-     * CDN上の Noto Sans CJK JP 単一フォントファイルを取得する
+     * CDN上の日本語フォントファイルを取得する。
+     * 先頭は TrueType(glyf) 形式の Noto Sans JP（pdf-lib/fontkit のサブセット埋め込みと相性がよい）。
+     * CFF形式(OTF)の全体埋め込みは表示が崩れるため、サブセット前提のフォールバックとして後ろに置く。
      * 取得自体に失敗した場合は例外を投げ、PDF生成を停止する（文字化け防止）
      */
     async function fetchJapaneseFontBytes() {
       if (cachedRawFontBytes) return cachedRawFontBytes;
 
       const candidateUrls = [
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf',
         'https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf',
-        'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf',
-        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf'
+        'https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf'
       ];
 
       for (const url of candidateUrls) {
@@ -1095,35 +1088,14 @@ A4 たて (210×297mm)
     }
 
     /**
-     * PDF内に描画する全テキストから使用文字集合を抽出し、サブセット化して埋め込む。
-     * サブセット化に失敗した場合はフォント全体の埋め込みにフォールバックし、画面へ通知する。
+     * 日本語フォントを埋め込む。subset=true のとき fontkit が「実際に描画した文字だけ」を残して埋め込む。
+     * サブセット化の失敗は pdfDoc.save() の時点で初めて表面化する場合があるため、
+     * 呼び出し側（exportPdf）が保存まで含めて試行し、失敗したら全体埋め込みで作り直す。
      */
-    async function embedOptimizedJapaneseFont(pdfDoc, usedTextsArray) {
+    async function embedJapaneseFont(pdfDoc, subset) {
       const rawBytes = await fetchJapaneseFontBytes();
       pdfDoc.registerFontkit(window.fontkit);
-
-      // 使用する全文字（重複除去＋基本ASCII）を収集
-      const charSet = new Set('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz /-():（）〜・□年月日組名前年度'.split(''));
-      usedTextsArray.forEach(str => {
-        for (const ch of String(str || '')) {
-          charSet.add(ch);
-        }
-      });
-      const subsetText = Array.from(charSet).join('');
-
-      if (subsetFontFn) {
-        try {
-          const subsetBytes = await subsetFontFn(rawBytes, subsetText, { targetFormat: 'sfnt' });
-          const embedded = await pdfDoc.embedFont(subsetBytes, { subset: false });
-          return { font: embedded, fallbackUsed: false };
-        } catch (subErr) {
-          console.warn('サブセット化に失敗したため全体フォント埋め込みにフォールバックします:', subErr);
-        }
-      }
-
-      // フォールバック：フォント全体埋め込み
-      const embeddedFull = await pdfDoc.embedFont(rawBytes, { subset: false });
-      return { font: embeddedFull, fallbackUsed: true };
+      return await pdfDoc.embedFont(rawBytes, { subset });
     }
 
     /**
@@ -1272,6 +1244,44 @@ A4 たて (210×297mm)
       return (state.meetTitle || '会議メモ').trim() || '会議メモ';
     }
 
+    /**
+     * PDFドキュメントを構築してバイト列とファイル名を返す。
+     * subset の成否は save() まで分からないことがあるため、exportPdf から試行用に呼ばれる。
+     */
+    async function buildPdfBytes(PDFLib, mode, subset) {
+      const spec = PAPER_SPECS[state.paper];
+      const { pages: layoutPages } = buildLayoutPagesMm();
+      const titleText = getCurrentTitleText();
+
+      const pdfDoc = await PDFLib.PDFDocument.create();
+      const font = await embedJapaneseFont(pdfDoc, subset);
+
+      if (mode === 'template') {
+        // 用紙テンプレPDF（1ページ、または2ページ分割有効時は2ページ）
+        layoutPages.forEach(lp => {
+          const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+          drawLayoutPageToPdf(page, lp, font, PDFLib);
+        });
+      } else {
+        // ノートブックPDF（表紙1ページ ＋ レイアウトを repeatCount 回繰り返し）
+        const coverPage = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+        drawNotebookCoverPage(coverPage, spec, titleText, font, PDFLib);
+
+        const repeat = clampNum(state.repeatCount, 1, 30, 10);
+        for (let r = 0; r < repeat; r++) {
+          layoutPages.forEach(lp => {
+            const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+            drawLayoutPageToPdf(page, lp, font, PDFLib);
+          });
+        }
+      }
+
+      const pdfBytes = await pdfDoc.save();
+      const prefix = mode === 'template' ? 'ノートテンプレ' : 'ノートブック';
+      const filename = `${prefix}_${LAYOUT_JP_NAMES[state.layout]}_${spec.fileLabel}.pdf`;
+      return { pdfBytes, filename };
+    }
+
     async function exportPdf(mode) {
       const btn = mode === 'template'
         ? document.getElementById('exportTemplatePdfBtn')
@@ -1286,50 +1296,21 @@ A4 たて (210×297mm)
         const PDFLib = window.PDFLib;
         if (!PDFLib) throw new Error('PDF生成ライブラリの読み込みが完了していません。');
 
-        const spec = PAPER_SPECS[state.paper];
-        const { pages: layoutPages } = buildLayoutPagesMm();
-        const titleText = getCurrentTitleText();
-
-        // 使用する全文字列を収集
-        const allTexts = [titleText, '20年度なまえ：'];
-        layoutPages.forEach(lp => lp.texts.forEach(t => allTexts.push(t.text)));
-
-        const pdfDoc = await PDFLib.PDFDocument.create();
-        const { font, fallbackUsed } = await embedOptimizedJapaneseFont(pdfDoc, allTexts);
-
-        if (fallbackUsed) {
+        // まずサブセット埋め込みで構築し、失敗したらフォント全体埋め込みで作り直す
+        let built;
+        try {
+          built = await buildPdfBytes(PDFLib, mode, true);
+        } catch (subErr) {
+          console.warn('サブセット埋め込みに失敗したため、フォント全体埋め込みで作り直します:', subErr);
+          built = await buildPdfBytes(PDFLib, mode, false);
           setPdfAlert('warn', '※フォントの軽量化（サブセット化）をスキップしたため、フォント全体を埋め込んで出力しました（ファイルサイズが少し大きくなります）。');
         }
 
-        if (mode === 'template') {
-          // 用紙テンプレPDF（1ページ、または2ページ分割有効時は2ページ）
-          layoutPages.forEach(lp => {
-            const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
-            drawLayoutPageToPdf(page, lp, font, PDFLib);
-          });
-        } else {
-          // ノートブックPDF（表紙1ページ ＋ レイアウトを repeatCount 回繰り返し）
-          const coverPage = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
-          drawNotebookCoverPage(coverPage, spec, titleText, font, PDFLib);
-
-          const repeat = clampNum(state.repeatCount, 1, 30, 10);
-          for (let r = 0; r < repeat; r++) {
-            layoutPages.forEach(lp => {
-              const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
-              drawLayoutPageToPdf(page, lp, font, PDFLib);
-            });
-          }
-        }
-
-        const pdfBytes = await pdfDoc.save();
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        const prefix = mode === 'template' ? 'ノートテンプレ' : 'ノートブック';
-        const filename = `${prefix}_${LAYOUT_JP_NAMES[state.layout]}_${spec.fileLabel}.pdf`;
-
+        const blob = new Blob([built.pdfBytes], { type: 'application/pdf' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = filename;
+        a.download = built.filename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
