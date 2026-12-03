@@ -139,7 +139,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 .lbl { display: block; font-size: 12px; font-weight: 900; color: var(--ink-soft); letter-spacing:.04em; margin-bottom: 6px;}
 </style>
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen antialiased lg:flex lg:flex-col lg:h-[100dvh] lg:overflow-hidden">
 
 <!-- ヘッダー -->
 <header class="sticky top-0 z-30" style="background: rgba(247,243,236,.98); border-bottom: 1px solid var(--hairline);">
@@ -160,10 +160,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </header>
 
-<main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-36 space-y-6">
+<main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-36 space-y-6 w-full lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:pb-6">
 
 <!-- 3ステップ -->
-<section class="card px-5 py-4">
+<section class="card px-5 py-4 lg:flex-none">
 <ol class="grid grid-cols-1 sm:grid-cols-3 gap-3">
 <li class="flex items-center gap-3">
 <span class="font-mincho w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none" style="background: var(--indigo); color: #FFFDF8;">1</span>
@@ -180,10 +180,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </ol>
 </section>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<div id="mainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:flex-1 lg:min-h-0 lg:items-stretch">
 
 <!-- 左：設定 -->
-<div class="lg:col-span-5 space-y-5">
+<div id="colSettings" class="lg:col-span-5 space-y-5 lg:h-full lg:overflow-y-auto lg:pb-32 lg:pr-1">
 
 <!-- 用紙とレイアウト -->
 <section class="card p-5 space-y-5">
@@ -580,23 +580,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button id="shareLinkBtn" type="button" class="btn-secondary w-full">設定の共有リンクをコピー</button>
 <p id="shareLinkMsg" class="hidden text-xs font-black" style="color: var(--indigo);">リンクをコピーしました。同僚の先生に送ると、同じ設定で開けます。</p>
 </section>
-</div>
-
-<!-- 右：プレビュー -->
-<div class="lg:col-span-7 space-y-4">
-<section class="card p-4 sm:p-6 space-y-4">
-<div class="flex flex-wrap items-center justify-between gap-2">
-<h2 class="sec-title">仕上がり</h2>
-<span id="previewSpecBadge" class="text-xs font-black px-3 py-1.5 rounded-full" style="background: #EEF2F8; color: var(--indigo); border: 1px solid #C9D6EA;">A4 たて (210×297mm)</span>
-</div>
-<div class="rounded-2xl p-4 sm:p-8" style="background: #EDE6D6; background-image: radial-gradient(#DDD2BA 0.6px, transparent 0.6px); background-size: 18px 18px;">
-<div id="svgPreviewWrapper" class="flex flex-col items-center gap-6"></div>
-</div>
-<p class="text-[11px] font-bold" style="color: var(--warm-gray);">※プレビューは実際のPDFと同じ寸法比率です。書き出したPDFはGoodNotesの用紙サイズにぴったり合います。</p>
-</section>
-</div>
-</div>
-
 <!-- 使い方 -->
 <section class="card p-5 sm:p-7 space-y-5">
 <h2 class="sec-title">使い方と、GoodNotesへの取り込み方</h2>
@@ -620,7 +603,37 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <p class="text-sm font-black" style="color: var(--shu);">※PDFのサイズはGoodNotesの用紙に合わせて作っています。取り込み時に拡大・縮小しないでください。</p>
 <p class="text-xs font-bold" style="color: var(--warm-gray);">設定はこのiPad（ブラウザ）に自動で保存されます。入力した文字が外部に送信されることはありません。</p>
 </section>
+
+</div>
+
+<!-- 右：プレビュー -->
+<div id="colPreview" class="lg:col-span-7 space-y-4 lg:h-full lg:overflow-y-auto lg:pb-32">
+<section class="card p-4 sm:p-6 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<h2 class="sec-title">仕上がり</h2>
+<span id="previewSpecBadge" class="text-xs font-black px-3 py-1.5 rounded-full" style="background: #EEF2F8; color: var(--indigo); border: 1px solid #C9D6EA;">A4 たて (210×297mm)</span>
+</div>
+<div class="rounded-2xl p-4 sm:p-8" style="background: #EDE6D6; background-image: radial-gradient(#DDD2BA 0.6px, transparent 0.6px); background-size: 18px 18px;">
+<div id="svgPreviewWrapper" class="flex flex-col items-center gap-6"></div>
+</div>
+<p class="text-[11px] font-bold" style="color: var(--warm-gray);">※プレビューは実際のPDFと同じ寸法比率です。書き出したPDFはGoodNotesの用紙サイズにぴったり合います。</p>
+</section>
+</div>
+</div>
+
 </main>
+
+<!-- 仕上がりプレビュー（小さい画面用フローティングボタン＋全画面シート） -->
+<button type="button" id="previewFab" class="lg:hidden font-black text-sm" style="position: fixed; right: 16px; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 45; background: var(--indigo); color: #FFFDF8; border-radius: 999px; padding: 13px 20px; box-shadow: 0 6px 20px rgba(34,56,90,.4);">仕上がりを見る</button>
+<div id="previewSheet" class="hidden" style="position: fixed; inset: 0; z-index: 60; background: var(--paper);">
+<div class="flex items-center justify-between gap-3 px-4 py-3" style="border-bottom: 1px solid var(--hairline); background: rgba(255,253,248,.98);">
+<span class="font-mincho font-bold text-lg" style="color: var(--ink);">仕上がり</span>
+<button type="button" id="previewSheetClose" class="font-black text-sm px-4 py-2 rounded-full" style="background: var(--indigo); color: #FFFDF8; min-height: 44px;">閉じる</button>
+</div>
+<div id="previewSheetBody" class="p-4 sm:p-8" style="overflow-y: auto; height: calc(100% - 65px); background: #EDE6D6; background-image: radial-gradient(#DDD2BA 0.6px, transparent 0.6px); background-size: 18px 18px;">
+<div id="previewSheetContent" class="flex flex-col items-center gap-6 max-w-3xl mx-auto"></div>
+</div>
+</div>
 
 <!-- 下部固定アクションバー -->
 <div class="action-bar">
@@ -2525,6 +2538,20 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       state.obsCheckName = e.target.value;
       saveState();
       renderSvgPreview();
+    });
+
+    // 仕上がりシート（小さい画面用）：開くたびに最新のプレビューを複製して表示
+    const previewSheet = document.getElementById('previewSheet');
+    document.getElementById('previewFab').addEventListener('click', () => {
+      document.getElementById('previewSheetContent').innerHTML =
+        document.getElementById('svgPreviewWrapper').innerHTML;
+      previewSheet.classList.remove('hidden');
+      document.getElementById('previewSheetBody').scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    });
+    document.getElementById('previewSheetClose').addEventListener('click', () => {
+      previewSheet.classList.add('hidden');
+      document.body.style.overflow = '';
     });
     bindSeg('ruleSeg', 'rule', v => { state.ruleMm = Number(v); });
 
