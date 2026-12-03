@@ -206,6 +206,7 @@
           <div class="flex flex-wrap gap-1.5 pt-1">
             <button id="importRosterFromAppsBtn" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">席替え・グッドノートから名簿を取り込む（この端末）</button>
             <button id="rosterQrBtn" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-lg">席替えメーカーへ名簿を渡す（QR・リンク）</button>
+            <button id="undoKujiRosterBtn" class="hidden text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded-lg">↩ 連携前に戻す</button>
           </div>
           <p id="kujiLinkMsg" class="text-[11px] font-bold text-indigo-700"></p>
         </div>
@@ -962,10 +963,28 @@
         renderRosterCheckList();
       };
       // ===== 名簿ネットワーク連携 =====
+      let kujiRosterUndo = null;
+      function snapshotKujiRoster() {
+        kujiRosterUndo = document.getElementById('rosterTextarea').value;
+        document.getElementById('undoKujiRosterBtn').classList.remove('hidden');
+      }
+      document.getElementById('undoKujiRosterBtn').onclick = () => {
+        if (kujiRosterUndo === null) return;
+        const ta = document.getElementById('rosterTextarea');
+        ta.value = kujiRosterUndo;
+        storageSet(ROSTER_STORAGE_KEY, kujiRosterUndo);
+        kujiRosterUndo = null;
+        document.getElementById('undoKujiRosterBtn').classList.add('hidden');
+        absentRosterIndices.clear();
+        if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
+        renderRosterCheckList();
+        document.getElementById('kujiLinkMsg').textContent = '連携前の名簿に戻しました。';
+      };
       function applyImportedRoster(names, sourceLabel) {
         const text = names.join('\n');
         const ta = document.getElementById('rosterTextarea');
         if (ta.value.trim() && !confirm(`今の名簿を、${sourceLabel}の名簿（${names.length}名）で上書きしますか？`)) return;
+        snapshotKujiRoster();
         ta.value = text;
         storageSet(ROSTER_STORAGE_KEY, text);
         absentRosterIndices.clear();
@@ -1053,6 +1072,7 @@
             const names = d.names.split('\n').map(s => s.trim()).filter(Boolean);
             if (names.length > 0) {
               const text = names.join('\n');
+              snapshotKujiRoster();
               document.getElementById('rosterTextarea').value = text;
               storageSet(ROSTER_STORAGE_KEY, text);
               absentRosterIndices.clear();

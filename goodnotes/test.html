@@ -505,6 +505,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" id="importSekigaeBtn" class="btn-secondary w-full">席替えの結果を取り込む（この端末）</button>
 <button type="button" id="openSekigaeBtn" class="btn-secondary w-full">席替えメーカーで開く（名簿を渡す）</button>
 <button type="button" id="rosterQrBtn" class="btn-secondary w-full">席替えメーカーへ渡す（QR・リンク）</button>
+<button type="button" id="undoSekigaeImportBtn" class="btn-secondary w-full hidden">↩ 席替えの取り込み前に戻す</button>
 </div>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">同じ端末・同じブラウザで連携します。別の端末へは、どちらの向きもQRコードで渡せます。取り込むと、名簿は座席の順に並び替わります。</p>
 <p id="sekigaeLinkMsg" class="text-xs font-bold mt-1.5" style="color: var(--indigo);"></p>
@@ -2672,6 +2673,19 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     bindSeg('nameSizeSegObs', 'namesize', v => { state.nameSize = v; });
     bindSeg('nameSizeSegSeat', 'namesize', v => { state.nameSize = v; });
     document.getElementById('importSekigaeBtn').addEventListener('click', importSekigaeFromStorage);
+    document.getElementById('undoSekigaeImportBtn').addEventListener('click', () => {
+      if (!sekigaeUndoSnapshot) return;
+      state.seatRows = sekigaeUndoSnapshot.seatRows;
+      state.seatCols = sekigaeUndoSnapshot.seatCols;
+      state.boardPos = sekigaeUndoSnapshot.boardPos;
+      state.studentNames = [...sekigaeUndoSnapshot.studentNames];
+      sekigaeUndoSnapshot = null;
+      document.getElementById('undoSekigaeImportBtn').classList.add('hidden');
+      saveState();
+      updateAll();
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      if (msgEl) msgEl.textContent = '取り込み前に戻しました。';
+    });
     document.getElementById('openSekigaeBtn').addEventListener('click', openSekigaeWithRoster);
     document.getElementById('rosterQrBtn').addEventListener('click', openRosterQr);
     document.getElementById('rosterQrCloseBtn').addEventListener('click', () => document.getElementById('rosterQrModal').classList.add('hidden'));
@@ -3261,10 +3275,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       }
       return names;
     }
+    let sekigaeUndoSnapshot = null;
     function applySekigaeArrangement(d) {
       const rows = Number(d.rows), cols = Number(d.cols);
       if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 8 || cols > 8) return '席替えの表が8×8を超えているため、取り込めませんでした。';
       if (!Array.isArray(d.seats)) return '席替えのデータが壊れています。';
+      sekigaeUndoSnapshot = { seatRows: state.seatRows, seatCols: state.seatCols, boardPos: state.boardPos, studentNames: [...state.studentNames] };
+      const undoBtn = document.getElementById('undoSekigaeImportBtn');
+      if (undoBtn) undoBtn.classList.remove('hidden');
       state.layout = 'seating';
       state.seatRows = rows;
       state.seatCols = cols;
@@ -3275,13 +3293,32 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const n = state.studentNames.filter(x => x).length;
       return `席替えの結果を取り込みました（${cols}列×${rows}行・${n}名）。`;
     }
-    function importSekigaeFromStorage() {
+    function askLinkConfirm(title, body) {
+      return new Promise(resolve => {
+        document.getElementById('linkConfirmTitle').textContent = title;
+        document.getElementById('linkConfirmBody').textContent = body;
+        const modal = document.getElementById('linkConfirmModal');
+        modal.classList.remove('hidden');
+        const ok = document.getElementById('linkConfirmOkBtn');
+        const cancel = document.getElementById('linkConfirmCancelBtn');
+        const done = (v) => { modal.classList.add('hidden'); ok.onclick = null; cancel.onclick = null; resolve(v); };
+        ok.onclick = () => done(true);
+        cancel.onclick = () => done(false);
+      });
+    }
+    async function importSekigaeFromStorage() {
       const msgEl = document.getElementById('sekigaeLinkMsg');
       try {
         const raw = localStorage.getItem('sekigae_app_state');
         if (!raw) { if (msgEl) msgEl.textContent = 'この端末に席替えメーカーのデータが見つかりませんでした。先に席替えメーカーで席を決めてください。'; return; }
-        const msg = applySekigaeArrangement(JSON.parse(raw));
-        if (msgEl) msgEl.textContent = msg;
+        const d = JSON.parse(raw);
+        const rows = Number(d.rows), cols = Number(d.cols);
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 8 || cols > 8) { if (msgEl) msgEl.textContent = '席替えの表が8×8を超えているため、取り込めませんでした。'; return; }
+        if (!Array.isArray(d.seats)) { if (msgEl) msgEl.textContent = '席替えのデータが壊れています。'; return; }
+        const n = sekigaeNamesInSeatOrder(d).filter(x => x).length;
+        const ok = await askLinkConfirm('席替えの結果を取り込みますか？', `座席表（${cols}列×${rows}行・${n}名）で、今の座席表と名簿を上書きします。`);
+        if (!ok) { if (msgEl) msgEl.textContent = '取り込みをやめました。'; return; }
+        if (msgEl) msgEl.textContent = applySekigaeArrangement(d);
       } catch (e) { if (msgEl) msgEl.textContent = '取り込みに失敗しました。'; }
     }
     function encodeLinkPayload(obj) {
@@ -3389,6 +3426,16 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       <button type="button" id="rosterOpenHereBtn" class="btn-secondary" style="flex: 1; min-height: 48px;">この端末で開く</button>
     </div>
     <button type="button" id="rosterQrCloseBtn" class="text-xs font-bold mt-3" style="color: var(--warm-gray);">閉じる</button>
+  </div>
+</div>
+<div id="linkConfirmModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="background: rgba(35,42,53,.55); z-index: 85;">
+  <div class="card p-5 text-center" style="max-width: 360px; width: 100%; background: #FDFBF7;">
+    <p id="linkConfirmTitle" class="font-black" style="color: var(--ink); font-size: 17px;"></p>
+    <p id="linkConfirmBody" class="text-xs font-bold mt-1" style="color: var(--warm-gray);"></p>
+    <div class="flex gap-2 mt-4">
+      <button type="button" id="linkConfirmOkBtn" class="btn-primary" style="flex: 1; min-height: 48px;">取り込む</button>
+      <button type="button" id="linkConfirmCancelBtn" class="btn-secondary" style="flex: 1; min-height: 48px;">やめる</button>
+    </div>
   </div>
 </div>
 </body>
