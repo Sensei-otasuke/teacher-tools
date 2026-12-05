@@ -186,6 +186,36 @@
       </div>
     </section>
 
+    <!-- 学校のパソコンでの開き方 -->
+    <section class="bg-white/95 rounded-[2rem] border border-slate-200/90 p-6 sm:p-8 shadow-xs space-y-4">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">💻</span>
+        <h2 class="text-base sm:text-lg font-black text-slate-800">学校のパソコンで開くには？</h2>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 font-bold leading-relaxed">「学校のパソコンでどうやって開くの？」とよく聞かれます。インストールは不要で、ブラウザで開くだけです。開き方は3つあります。</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
+          <h3 class="text-sm font-black text-slate-800">⌨️ 1. URLを直接入力</h3>
+          <p class="text-xs text-slate-600 font-bold leading-relaxed">ブラウザのアドレスバーに、このURLを入力してください。</p>
+          <p class="font-mono-tech text-[11px] sm:text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-2 break-all text-slate-700">sensei-otasuke.github.io/teacher-tools/</p>
+          <button type="button" onclick="copySbUrl(this)" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition">URLをコピー</button>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
+          <h3 class="text-sm font-black text-slate-800">🔍 2. 検索で開く</h3>
+          <p class="text-xs text-slate-600 font-bold leading-relaxed">Googleで <span class="text-indigo-700">「センセイボックス ルビ振り」</span> のように、サイトの名前と使いたい道具の名前を一緒に入れて検索すると、一番上に出ます。</p>
+          <p class="text-xs text-slate-500 font-bold leading-relaxed">※「センセイボックス」だけだと、別の製品が先に出ることがあります。</p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
+          <h3 class="text-sm font-black text-slate-800">📱 3. スマホから送る</h3>
+          <p class="text-xs text-slate-600 font-bold leading-relaxed">スマホでこのページを開いて、URLを学校のメールアドレスに送ったり、TeamsやGoogleクラスルームに投稿したりすると、学校のパソコンでそのまま開けます。</p>
+        </div>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 font-bold leading-relaxed">一度開けたら、<span class="text-indigo-700">ブックマーク（お気に入り）</span>に入れておくと、次からは1クリックで開けます。</p>
+    </section>
+    <script>
+    function copySbUrl(btn){var url='https://sensei-otasuke.github.io/teacher-tools/';function done(){var o=btn.textContent;btn.textContent='コピーしました！';setTimeout(function(){btn.textContent=o;},2000);}function fallback(){var ta=document.createElement('textarea');ta.value=url;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){btn.textContent='コピーできませんでした';}document.body.removeChild(ta);}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done).catch(fallback);}else{fallback();}}
+    </script>
+
     <!-- ピン留め（お気に入り）セクション（1つ以上ピン留め時のみ自動表示） -->
     <section id="pinnedSection" class="hidden space-y-3">
       <div class="flex items-center gap-2 px-1">
