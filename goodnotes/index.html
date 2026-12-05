@@ -1,0 +1,3866 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="index, follow">
+<title>グッドノートメーカー｜GoodNotesで使える先生用ノート用紙</title>
+<link rel="icon" href="../logo.png" type="image/png">
+
+<!-- Tailwind CSS (jsDelivr) -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<!-- Google Fonts: 見出し=しっぽり明朝 / 本文=Zen Kaku Gothic New -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<!-- pdf-lib / fontkit (jsDelivr) -->
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+
+<style>
+:root {
+--paper: #F7F3EC;
+--paper-panel: #FFFDF8;
+--ink: #232A35;
+--ink-soft: #4A4438;
+--indigo: #2E4A73;
+--indigo-deep: #22385A;
+--shu: #B3402A;
+--hairline: #E3DACB;
+--warm-gray: #7A736A;
+}
+html { -webkit-text-size-adjust: 100%;}
+body {
+font-family: 'Zen Kaku Gothic New', sans-serif;
+background-color: var(--paper);
+color: var(--ink);
+touch-action: manipulation;
+-webkit-tap-highlight-color: transparent;
+}
+.font-mincho { font-family: 'Shippori Mincho B1', serif;}
+.tnum { font-variant-numeric: tabular-nums;}
+
+/* セグメントコントロール */
+.seg { display: flex; background: #EFE9DC; border: 1px solid var(--hairline); border-radius: 14px; padding: 4px; gap: 4px;}
+.seg > button {
+flex: 1 1 0%; min-height: 44px; padding: 8px 6px; border-radius: 10px;
+font-weight: 700; font-size: 13px; color: var(--ink-soft); line-height: 1.25;
+transition: all.15s ease;
+}
+.seg > button[aria-pressed="true"] {
+background: var(--paper-panel); color: var(--ink);
+box-shadow: 0 1px 3px rgba(35,42,53,.18), inset 0 0 0 1px var(--hairline);
+}
+.seg-indigo > button[aria-pressed="true"] { background: var(--indigo); color: #FFFDF8; box-shadow: 0 1px 3px rgba(35,42,53,.25);}
+
+/* 用紙ボタン */
+.paper-btn {
+min-height: 52px; padding: 10px 12px; border-radius: 12px; text-align: left;
+border: 1.5px solid var(--hairline); background: var(--paper-panel);
+transition: all.15s ease;
+}
+.paper-btn[aria-pressed="true"] { border-color: var(--indigo); background: #EEF2F8; box-shadow: inset 0 0 0 1px var(--indigo);}
+.paper-btn.pname { font-weight: 900; font-size: 13px; color: var(--ink); display: block;}
+.paper-btn.psize { font-weight: 500; font-size: 11px; color: var(--warm-gray); display: block; margin-top: 1px;}
+
+/* スイッチ */
+.switch {
+position: relative; width: 52px; height: 32px; border-radius: 999px; flex: none;
+background: #D8D0BE; transition: background.15s ease;
+}
+.switch::after {
+content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px;
+border-radius: 999px; background: #FFFDF8; box-shadow: 0 1px 3px rgba(35,42,53,.3);
+transition: left.15s ease;
+}
+.switch[aria-checked="true"] { background: var(--indigo);}
+.switch[aria-checked="true"]::after { left: 23px;}
+
+/* ステッパー */
+.stepper { display: flex; align-items: stretch; border: 1.5px solid var(--hairline); border-radius: 12px; overflow: hidden; background: var(--paper-panel);}
+.stepper > button { width: 48px; min-height: 48px; font-size: 20px; font-weight: 900; color: var(--indigo); background: #F1EBDD;}
+.stepper > button:active { background: #E7DFCB;}
+.stepper >.step-val { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; min-width: 56px;}
+
+/* テキスト入力（iPadでズームしないよう16px以上） */
+.txt-input {
+width: 100%; min-height: 48px; padding: 10px 14px; font-size: 16px; font-weight: 700;
+background: var(--paper-panel); border: 1.5px solid var(--hairline); border-radius: 12px; color: var(--ink);
+}
+.txt-input:focus { outline: none; border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(46,74,115,.15);}
+
+/* 朱色の判子風バッジ */
+.stamp {
+display: inline-flex; align-items: center; justify-content: center;
+color: var(--shu); border: 2px solid var(--shu); border-radius: 8px;
+padding: 5px 9px; font-weight: 900; font-size: 11px; letter-spacing:.12em;
+transform: rotate(-4deg); background: rgba(255,253,248,.7);
+box-shadow: inset 0 0 0 1px rgba(179,64,42,.35);
+white-space: nowrap;
+}
+
+/* プレビューの紙 */
+.sheet-shadow { box-shadow: 0 1px 2px rgba(35,42,53,.14), 0 3px 8px rgba(35,42,53,.10); border: 1px solid #E3DCC8; }
+
+/* 下部固定バー（iPadでのスクロール残像対策でbackdrop-filterは使わない） */
+.action-bar {
+position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+background: rgba(255,253,248,.98);
+transform: translateZ(0);
+border-top: 1px solid var(--hairline);
+padding-bottom: env(safe-area-inset-bottom);
+}
+.fold { border: 1px solid #E7DFCE; border-radius: 14px; background: #FDFBF7; }
+.fold-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; min-height: 48px; font-weight: 900; font-size: 13px; color: var(--indigo); background: transparent; border: none; cursor: pointer; text-align: left; }
+.fold-arrow { transition: transform .2s ease; font-size: 12px; }
+.fold-body { display: none; padding: 2px 14px 14px; }
+.fold.open .fold-body { display: block; }
+
+.btn-primary {
+min-height: 52px; border-radius: 14px; background: var(--indigo); color: #FFFDF8;
+font-weight: 900; font-size: 15px; padding: 12px 18px; transition: background.15s ease;
+box-shadow: 0 2px 8px rgba(34,56,90,.3);
+}
+.btn-primary:active { background: var(--indigo-deep);}
+.btn-primary:disabled { background: #9AA5B5; box-shadow: none;}
+.btn-secondary {
+min-height: 52px; border-radius: 14px; background: var(--paper-panel); color: var(--indigo);
+border: 1.5px solid var(--indigo); font-weight: 900; font-size: 14px; padding: 12px 16px;
+}
+.btn-secondary:disabled { opacity:.5;}
+.export-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding-top: 9px; padding-bottom: 9px; }
+.export-btn-title { font-size: 15px; font-weight: 900; line-height: 1.25; }
+.export-btn-sub { font-size: 11px; font-weight: 700; opacity: .72; line-height: 1.3; }
+
+.card {
+background: var(--paper-panel); border: 1px solid var(--hairline); border-radius: 20px;
+box-shadow: 0 1px 2px rgba(35,42,53,.05);
+}
+.sec-title {
+display: flex; align-items: center; gap: 10px;
+font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; color: var(--ink);
+}
+.sec-title::before { content: ''; width: 9px; height: 9px; background: var(--indigo); flex: none;}
+.lbl { display: block; font-size: 12px; font-weight: 900; color: var(--ink-soft); letter-spacing:.04em; margin-bottom: 6px;}
+</style>
+</head>
+<body class="min-h-screen antialiased">
+
+<!-- ヘッダー -->
+<header style="background: rgba(247,243,236,.98); border-bottom: 1px solid var(--hairline);">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<a href="../" class="w-11 h-11 flex items-center justify-center rounded-xl shrink-0" style="color: var(--warm-gray);" title="トップへ戻る" aria-label="トップへ戻る">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+</a>
+<div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: var(--indigo);">
+<svg class="w-6 h-6" fill="none" stroke="#FFFDF8" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 2.5h9L19 6.5v15H6z"/><path stroke-linecap="round" d="M9 8.5h6M9 12h6M9 15.5h6"/></svg>
+</div>
+<div class="min-w-0">
+<h1 class="font-mincho font-bold text-lg sm:text-xl leading-tight truncate" style="color: var(--ink);">グッドノートメーカー</h1>
+<p class="text-[11px] sm:text-xs font-bold truncate" style="color: var(--warm-gray);">GoodNotesで使える、先生のためのノート用紙メーカー</p>
+</div>
+</div>
+<a href="./howto.html" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center font-black text-xs px-4" style="min-height: 40px; border: 1.5px solid var(--indigo); color: var(--indigo); border-radius: 999px; background: #FDFBF7;">使い方ページ →</a>
+</div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-36 space-y-6">
+
+<!-- 3ステップ -->
+<section class="card px-5 py-4">
+<ol class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+<li class="flex items-center gap-3">
+<span class="font-mincho w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none" style="background: var(--indigo); color: #FFFDF8;">1</span>
+<span class="font-bold text-sm">用紙とレイアウトを選ぶ</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="font-mincho w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none" style="background: var(--indigo); color: #FFFDF8;">2</span>
+<span class="font-bold text-sm">学級に合わせて項目を調整</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="font-mincho w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-none" style="background: var(--indigo); color: #FFFDF8;">3</span>
+<span class="font-bold text-sm">PDFを書き出して取り込む</span>
+</li>
+</ol>
+</section>
+
+<div id="mainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+<!-- 左：設定 -->
+<div id="colSettings" class="lg:col-span-5 space-y-5">
+
+<!-- 用紙とレイアウト -->
+<section class="card p-5 space-y-5">
+<h2 class="sec-title">用紙とレイアウト</h2>
+
+<div>
+<span class="lbl">レイアウト（用途）</span>
+<div class="grid grid-cols-3 gap-2" id="layoutSeg" role="group" aria-label="レイアウト">
+<button type="button" class="paper-btn" data-layout="weekly"><span class="pname">週案</span></button>
+<button type="button" class="paper-btn" data-layout="observation"><span class="pname">児童観察記録</span></button>
+<button type="button" class="paper-btn" data-layout="meeting"><span class="pname">会議メモ</span></button>
+<button type="button" class="paper-btn" data-layout="seating"><span class="pname">座席表</span></button>
+<button type="button" class="paper-btn" data-layout="monthly"><span class="pname">月間予定表</span></button>
+<button type="button" class="paper-btn" data-layout="roster"><span class="pname">児童名簿</span></button>
+</div>
+</div>
+
+<div>
+<span class="lbl">用紙サイズ</span>
+<div class="grid grid-cols-2 gap-2" id="paperGrid">
+<button type="button" class="paper-btn" data-paper="A4"><span class="pname">A4 たて</span><span class="psize">210×297mm</span></button>
+<button type="button" class="paper-btn" data-paper="A4L"><span class="pname">A4 よこ</span><span class="psize">297×210mm</span></button>
+<button type="button" class="paper-btn" data-paper="B5"><span class="pname">B5 たて</span><span class="psize">182×257mm</span></button>
+<button type="button" class="paper-btn" data-paper="A5"><span class="pname">A5 たて</span><span class="psize">148×210mm</span></button>
+<button type="button" class="paper-btn" data-paper="GN"><span class="pname">GoodNotes標準 たて</span><span class="psize">約161×208mm・画面用</span></button>
+<button type="button" class="paper-btn" data-paper="GNL"><span class="pname">GoodNotes標準 よこ</span><span class="psize">約208×161mm・画面用</span></button>
+</div>
+</div>
+
+<div class="grid grid-cols-1 gap-4">
+<div>
+<span class="lbl">余白</span>
+<div class="seg" id="marginSeg" role="group" aria-label="余白">
+<button type="button" data-margin="screen">画面用 8mm</button>
+<button type="button" data-margin="print">印刷用 12mm</button>
+<button type="button" data-margin="file">とじしろ用 左18mm</button>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<span class="lbl">色</span>
+<div class="seg" id="colorSeg" role="group" aria-label="色">
+<button type="button" data-color="mono">モノクロ</button>
+<button type="button" data-color="color">カラー</button>
+</div>
+</div>
+<div>
+<span class="lbl">線の濃さ</span>
+<div class="seg" id="shadeSeg" role="group" aria-label="線の濃さ">
+<button type="button" data-shade="normal">ふつう</button>
+<button type="button" data-shade="light">うすい</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 項目を合わせる -->
+<section class="card p-5 space-y-5">
+<h2 class="sec-title">項目を合わせる</h2>
+
+<!-- 週案 -->
+<div id="settingsWeekly" class="space-y-4">
+<div>
+<label class="lbl" for="weeklyTitleInput">見出しタイトル</label>
+<input id="weeklyTitleInput" type="text" class="txt-input" value="週間指導計画">
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<span class="lbl">曜日</span>
+<div class="seg" id="daysSeg" role="group" aria-label="曜日">
+<button type="button" data-days="5">月〜金</button>
+<button type="button" data-days="6">月〜土</button>
+</div>
+</div>
+<div>
+<span class="lbl">1日のコマ数</span>
+<div class="seg" id="periodsSeg" role="group" aria-label="コマ数">
+<button type="button" data-periods="4">4</button>
+<button type="button" data-periods="5">5</button>
+<button type="button" data-periods="6">6</button>
+<button type="button" data-periods="7">7</button>
+</div>
+</div>
+</div>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（2段・時刻・週の目標など）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div class="space-y-1">
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">各コマを「教科」＋「内容」の2段にする</span>
+<button type="button" class="switch" id="swTwoRows" role="switch" aria-checked="true" aria-label="2段にする"></button>
+</div>
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">左端に開始時刻を表示する</span>
+<button type="button" class="switch" id="swShowTime" role="switch" aria-checked="false" aria-label="開始時刻を表示"></button>
+</div>
+<div id="weeklyTimeSubBox" class="hidden pl-1 pt-1 grid grid-cols-2 gap-3">
+<div>
+<label class="lbl" for="weeklyStartTimeInput">1時間目の開始</label>
+<input id="weeklyStartTimeInput" type="time" value="08:45" class="txt-input tnum">
+</div>
+<div>
+<span class="lbl">1コマの長さ（分）</span>
+<div class="stepper" data-stepper="periodMinutes">
+<button type="button" data-step="-5" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valPeriodMinutes">45</span>
+<button type="button" data-step="5" aria-label="増やす">＋</button>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">上部に「週の目標」欄をつける</span>
+<button type="button" class="switch" id="swGoalRow" role="switch" aria-checked="true" aria-label="週の目標欄"></button>
+</div>
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">下部に「行事・メモ」欄をつける</span>
+<button type="button" class="switch" id="swMemoRow" role="switch" aria-checked="true" aria-label="行事・メモ欄"></button>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-1">
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">教科を入れる（時間割マスター）</span>
+<button type="button" class="switch" id="swSubjects" role="switch" aria-checked="false" aria-label="教科を入れる"></button>
+</div>
+<div id="subjectsEditor" class="hidden space-y-3 pt-1">
+<p class="text-xs font-bold leading-relaxed" style="color: var(--warm-gray);">曜日×コマに教科名を入れると、週案のマスの上段に印刷されます（6文字まで）。下段は手書き用に空きます。</p>
+<div id="subjectsGrid" class="space-y-1.5"></div>
+<button id="clearSubjectsBtn" type="button" class="text-xs font-black underline" style="color: var(--shu);">教科をすべて消す</button>
+<div class="rounded-2xl p-3 space-y-2" style="background: #F4F7FB; border: 1px solid #C9D6EA;">
+<span class="font-black text-xs" style="color: var(--indigo);">時間割セット（学期ごとの切替用）</span>
+<div class="flex gap-2">
+<input id="subjectSetNameInput" type="text" class="txt-input" style="flex: 1 1 auto;" maxlength="20" placeholder="例：2学期の時間割">
+<button type="button" id="subjectSetSaveBtn" class="btn-secondary" style="min-height: 48px; padding: 8px 14px; flex: 0 0 auto;">保存</button>
+</div>
+<div id="subjectSetsList" class="space-y-1.5"></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 児童観察記録 -->
+<div id="settingsObservation" class="hidden space-y-4">
+<div>
+<label class="lbl" for="obsTitleInput">見出しタイトル</label>
+<input id="obsTitleInput" type="text" class="txt-input" value="児童観察記録">
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<span class="lbl">児童数（1〜40人）</span>
+<div class="stepper" data-stepper="students">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valStudents">35</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+<div>
+<span class="lbl">列の構成</span>
+<div class="seg" id="columnsSeg" role="group" aria-label="列の構成">
+<button type="button" data-columns="simple">名前＋記録</button>
+<button type="button" data-columns="withDate">日付つき</button>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">出席番号の自動連番を入れる</span>
+<button type="button" class="switch" id="swShowNumber" role="switch" aria-checked="true" aria-label="出席番号"></button>
+</div>
+<div>
+<span class="lbl">記録列の数</span>
+<div class="seg" id="obsColSeg" role="group" aria-label="記録列の数">
+<button type="button" data-obscols="1">1列</button>
+<button type="button" data-obscols="2">2列</button>
+<button type="button" data-obscols="3">3列</button>
+</div>
+</div>
+<div class="space-y-2">
+<div id="obsColNameBox0">
+<label class="lbl" for="obsColName0">列1の見出し</label>
+<input id="obsColName0" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="obsColNameBox1" class="hidden">
+<label class="lbl" for="obsColName1">列2の見出し</label>
+<input id="obsColName1" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="obsColNameBox2" class="hidden">
+<label class="lbl" for="obsColName2">列3の見出し</label>
+<input id="obsColName2" type="text" class="txt-input" maxlength="12">
+</div>
+</div>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（チェック列・書き込む量）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">チェック列を入れる（右端の細い列）</span>
+<button type="button" class="switch" id="swObsCheck" role="switch" aria-checked="false" aria-label="チェック列"></button>
+</div>
+<div id="obsCheckNameBox" class="hidden">
+<label class="lbl" for="obsCheckNameInput">チェック列の見出し</label>
+<input id="obsCheckNameInput" type="text" class="txt-input" maxlength="8">
+</div>
+<div>
+<span class="lbl">書き込む量（行の高さ）</span>
+<div class="seg" id="obsRowSeg" role="group" aria-label="書き込む量">
+<button type="button" data-obsrow="standard">標準</button>
+<button type="button" data-obsrow="roomy">ゆったり</button>
+<button type="button" data-obsrow="large">たっぷり</button>
+</div>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">ゆったり・たっぷりは、入りきらない人数分を自動で次のページに分けます。</p>
+</div>
+</div>
+</div>
+<div>
+<label class="lbl" for="studentNamesObs">名簿（任意・1行に1人）</label>
+<textarea id="studentNamesObs" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。座席表にも同じ名簿が使われます。</p>
+</div>
+<div class="fold">
+<button type="button" class="fold-head"><span>名前の大きさ</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div>
+<span class="lbl">名前の大きさ</span>
+<div class="seg" id="nameSizeSegObs" role="group" aria-label="名前の大きさ">
+<button type="button" data-namesize="std">標準</button>
+<button type="button" data-namesize="big">大きめ</button>
+<button type="button" data-namesize="max">最大</button>
+</div>
+</div>
+</div>
+</div>
+
+<div id="obsRowHeightWarning" class="hidden p-4 rounded-2xl space-y-3" style="background: #FBF3E4; border: 1px solid #E8CF9E;">
+<p class="font-bold text-sm leading-relaxed" style="color: #6B5518;">
+1人あたりの行の高さが狭くなっています（約 <span id="obsCalcRowHeightText" class="tnum">7.0</span> mm）。書きやすいよう、2ページに分けることもできます。
+</p>
+<div class="flex items-center justify-between gap-3">
+<span class="font-black text-sm" style="color: #6B5518;">2ページに分ける</span>
+<button type="button" class="switch" id="swSplit" role="switch" aria-checked="false" aria-label="2ページに分ける"></button>
+</div>
+</div>
+</div>
+
+<!-- 児童名簿 -->
+<div id="settingsRoster" class="hidden space-y-4">
+<div>
+<label class="lbl" for="rosterTitleInput">見出しタイトル</label>
+<input id="rosterTitleInput" type="text" class="txt-input" value="提出物チェック">
+</div>
+<div>
+<span class="lbl">児童数（1〜40人）</span>
+<div class="stepper" data-stepper="students">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valStudentsRoster">35</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+<div>
+<span class="lbl">チェック列の数</span>
+<div class="seg" id="rosterColSeg" role="group" aria-label="チェック列の数">
+<button type="button" data-rostercols="1">1列</button>
+<button type="button" data-rostercols="2">2列</button>
+<button type="button" data-rostercols="3">3列</button>
+<button type="button" data-rostercols="4">4列</button>
+<button type="button" data-rostercols="5">5列</button>
+<button type="button" data-rostercols="6">6列</button>
+</div>
+</div>
+<div class="space-y-2">
+<div id="rosterColNameBox0">
+<label class="lbl" for="rosterColName0">列1の見出し（提出物の名前など）</label>
+<input id="rosterColName0" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="rosterColNameBox1" class="hidden">
+<label class="lbl" for="rosterColName1">列2の見出し</label>
+<input id="rosterColName1" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="rosterColNameBox2" class="hidden">
+<label class="lbl" for="rosterColName2">列3の見出し</label>
+<input id="rosterColName2" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="rosterColNameBox3" class="hidden">
+<label class="lbl" for="rosterColName3">列4の見出し</label>
+<input id="rosterColName3" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="rosterColNameBox4" class="hidden">
+<label class="lbl" for="rosterColName4">列5の見出し</label>
+<input id="rosterColName4" type="text" class="txt-input" maxlength="12">
+</div>
+<div id="rosterColNameBox5" class="hidden">
+<label class="lbl" for="rosterColName5">列6の見出し</label>
+<input id="rosterColName5" type="text" class="txt-input" maxlength="12">
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">チェックボックスを入れる</span>
+<button type="button" class="switch" id="swRosterBoxes" role="switch" aria-checked="true" aria-label="チェックボックス"></button>
+</div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">見出しは空欄のままでも使えます。プレビューの四角はタップで✓を入れられ、そのままPDFに印刷されます。書き出したPDFは対応アプリ（PDF Expert・Acrobatなど）でもタップでチェックできます。GoodNotesではペンで✓を書いてください。</p>
+<div class="fold">
+<button type="button" class="fold-head"><span>名簿・名前の大きさ・チェックの消去</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div>
+<label class="lbl" for="studentNamesRoster">名簿（任意・1行に1人）</label>
+<textarea id="studentNamesRoster" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。観察記録・座席表にも同じ名簿が使われます。</p>
+</div>
+<div>
+<span class="lbl">名前の大きさ</span>
+<div class="seg" id="nameSizeSegRoster" role="group" aria-label="名前の大きさ">
+<button type="button" data-namesize="std">標準</button>
+<button type="button" data-namesize="big">大きめ</button>
+<button type="button" data-namesize="max">最大</button>
+</div>
+</div>
+<button type="button" id="clearRosterChecksBtn" class="btn-secondary w-full">入れたチェックをすべて消す</button>
+</div>
+</div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">横向きの用紙では名簿を左右2つに分けて印刷するので、行が間延びしません。</p>
+</div>
+
+<!-- 会議メモ -->
+<div id="settingsMeeting" class="hidden space-y-4">
+<div>
+<label class="lbl" for="meetTitleInput">見出しタイトル</label>
+<input id="meetTitleInput" type="text" class="txt-input" value="会議メモ">
+</div>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（罫線の幅）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div>
+<span class="lbl">メモ罫線の幅</span>
+<div class="seg" id="ruleSeg" role="group" aria-label="罫線の幅">
+<button type="button" data-rule="7">7mm</button>
+<button type="button" data-rule="8">8mm</button>
+<button type="button" data-rule="10">10mm</button>
+</div>
+</div>
+</div>
+</div>
+<div class="space-y-1">
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">見出し欄（日付・会議名・場所・出席者）</span>
+<button type="button" class="switch" id="swHeaderFields" role="switch" aria-checked="true" aria-label="見出し欄"></button>
+</div>
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">下部に「決定事項」欄をつける</span>
+<button type="button" class="switch" id="swDecisionRow" role="switch" aria-checked="true" aria-label="決定事項欄"></button>
+</div>
+<div class="flex items-center justify-between gap-3 py-2">
+<span class="font-bold text-sm">最下部に「ToDo」欄をつける</span>
+<button type="button" class="switch" id="swTodoRow" role="switch" aria-checked="true" aria-label="ToDo欄"></button>
+</div>
+<div id="meetTodoCountBox" class="pt-1">
+<span class="lbl">ToDoの行数（1〜10行）</span>
+<div class="stepper" data-stepper="todoCount">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valTodoCount">5</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- 座席表 -->
+<div id="settingsSeating" class="hidden space-y-4">
+<div>
+<label class="lbl" for="seatingTitleInput">見出しタイトル</label>
+<input id="seatingTitleInput" type="text" class="txt-input" value="座席表">
+</div>
+<div>
+<span class="lbl">マス目（タップで大きさを選ぶ）</span>
+<div id="seatGridPicker" class="grid gap-[3px]" style="grid-template-columns: repeat(8, 1fr); max-width: 330px;" role="group" aria-label="座席表のマス目"></div>
+<p id="seatGridLabel" class="text-xs font-black mt-2" style="color: var(--indigo);"></p>
+</div>
+<div class="fold">
+<button type="button" class="fold-head"><span>列数・行数を数字で指定</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div class="grid grid-cols-2 gap-3">
+<div>
+<span class="lbl">横の列数（1〜8）</span>
+<div class="stepper" data-stepper="seatCols">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valSeatCols">6</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+<div>
+<span class="lbl">縦の列数（1〜8）</span>
+<div class="stepper" data-stepper="seatRows">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valSeatRows">5</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<span class="lbl">黒板の位置と目線</span>
+<div class="seg" id="boardSeg" role="group" aria-label="黒板の位置">
+<button type="button" data-board="bottom">下（先生目線）</button>
+<button type="button" data-board="top">上（児童目線）</button>
+</div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">番号は黒板に近い列から順に振られます。</p>
+</div>
+<div>
+<label class="lbl" for="studentNamesSeat">名簿（任意・1行に1人）</label>
+<textarea id="studentNamesSeat" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">児童観察記録と共通の名簿です。名前はこの端末の中だけに保存され、共有リンクには含まれません。</p>
+</div>
+<div class="fold">
+<button type="button" class="fold-head"><span>名前の大きさ</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div>
+<span class="lbl">名前の大きさ</span>
+<div class="seg" id="nameSizeSegSeat" role="group" aria-label="名前の大きさ">
+<button type="button" data-namesize="std">標準</button>
+<button type="button" data-namesize="big">大きめ</button>
+<button type="button" data-namesize="max">最大</button>
+</div>
+</div>
+</div>
+</div>
+
+<div>
+<span class="lbl">席替えメーカーと連携</span>
+<div class="space-y-2">
+<button type="button" id="importSekigaeBtn" class="btn-secondary w-full">席替えの結果を取り込む（この端末）</button>
+<button type="button" id="openSekigaeBtn" class="btn-secondary w-full">席替えメーカーで開く（名簿を渡す）</button>
+<button type="button" id="rosterQrBtn" class="btn-secondary w-full">席替えメーカーへ渡す（QR・リンク）</button>
+<button type="button" id="undoSekigaeImportBtn" class="btn-secondary w-full hidden" style="background: #F6C453; border-color: #D9A62E; color: #4A3803;">↩ 席替えの取り込み前に戻す</button>
+</div>
+<p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">同じ端末・同じブラウザで連携します。別の端末へは、どちらの向きもQRコードで渡せます。取り込むと、名簿は座席の順に並び替わります。</p>
+<p id="sekigaeLinkMsg" class="text-xs font-bold mt-1.5" style="color: var(--indigo);"></p>
+</div>
+</div>
+
+<!-- 月間予定表 -->
+<div id="settingsMonthly" class="hidden space-y-4">
+<div>
+<label class="lbl" for="monthlyTitleInput">見出しタイトル（空欄なら「○年○月 予定表」）</label>
+<input id="monthlyTitleInput" type="text" class="txt-input" value="" placeholder="例：1月の予定">
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<span class="lbl">年</span>
+<div class="stepper" data-stepper="monthlyYear">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valMonthlyYear">2026</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+<div>
+<span class="lbl">月</span>
+<div class="stepper" data-stepper="monthlyMonth">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valMonthlyMonth">12</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+</div>
+<p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">ノートブックの中で、週案の日付とそろえた月間予定表には週ごとに小さな「週案へ」ボタンが付きます。その週の週案ページへ移動できます（週案側の左下「予定表へ」からも戻れます）。</p>
+<div class="fold">
+<button type="button" class="fold-head"><span>くわしい設定（週の始まり）</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div>
+<span class="lbl">週の始まり</span>
+<div class="seg" id="monthlyDowSeg" role="group" aria-label="週の始まり">
+<button type="button" data-monthlydow="sun">日曜日から</button>
+<button type="button" data-monthlydow="mon">月曜日から</button>
+</div>
+</div>
+</div>
+</div>
+<div class="space-y-2">
+<span class="lbl">行事（印刷されます）</span>
+<div class="flex gap-2">
+<input id="eventDateInput" type="date" class="txt-input" style="flex: 0 0 42%;" aria-label="行事の日付">
+<input id="eventTextInput" type="text" class="txt-input" style="flex: 1 1 auto;" maxlength="10" placeholder="例：運動会" aria-label="行事の名前">
+<button type="button" id="eventAddBtn" class="btn-secondary" style="min-height: 48px; padding: 8px 14px; flex: 0 0 auto;">追加</button>
+</div>
+<div id="eventsList" class="space-y-1.5"></div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">月間予定表と週案（日付表示のとき）に印刷されます。</p>
+</div>
+</div>
+</section>
+
+<!-- ノートブック・ビルダー -->
+<section class="card p-5 space-y-4">
+<h2 class="sec-title">ノートブック・ビルダー</h2>
+<p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">レイアウトを組み合わせて、表紙と目次つきの1冊にできます。各レイアウトの細かい設定は、上の「項目を合わせる」で選んだ内容が使われます。</p>
+<div class="fold open">
+<button type="button" class="fold-head"><span>学期セット・セクション・表紙の設定</span><span class="fold-arrow">▾</span></button>
+<div class="fold-body">
+<div class="rounded-2xl p-4 space-y-3" style="background: #F4F7FB; border: 1px solid #C9D6EA;">
+<div class="flex items-center justify-between gap-3">
+<span class="font-black text-sm" style="color: var(--indigo);">学期セットで作る</span>
+<span class="text-[11px] font-bold" style="color: var(--warm-gray);">月間予定表＋週案を自動生成</span>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div>
+<span class="lbl">学期制</span>
+<div class="seg" id="termSystemSeg" role="group" aria-label="学期制">
+<button type="button" data-tsys="three">3学期制</button>
+<button type="button" data-tsys="two">2学期制</button>
+</div>
+</div>
+<div>
+<span class="lbl">年度</span>
+<div class="stepper" data-stepper="schoolYear">
+<button type="button" data-step="-1" aria-label="減らす">−</button>
+<span class="step-val tnum" id="valSchoolYear">2026</span>
+<button type="button" data-step="1" aria-label="増やす">＋</button>
+</div>
+</div>
+</div>
+<div id="termsList" class="space-y-2"></div>
+<p id="termSummary" class="text-xs font-bold leading-relaxed" style="color: var(--ink-soft);"></p>
+<button id="generateAllTermsBtn" type="button" class="btn-secondary w-full">全学期分をまとめて生成</button>
+<p class="text-[11px] font-bold leading-relaxed" style="color: var(--warm-gray);">日付は目安です。学校の行事予定に合わせて直してください。「この学期を生成」は、今あるセクションをその学期のセットに置き換えます（混ざりません）。時間割（教科）は学期ごとに変わるので、学期ごとに生成→書き出しがおすすめです。</p>
+</div>
+<div>
+<label class="lbl" for="notebookTitleInput">表紙のタイトル（空欄なら最初のレイアウト名）</label>
+<input id="notebookTitleInput" type="text" class="txt-input" value="" placeholder="例：3学期の週案ノート">
+</div>
+<div>
+<label class="lbl" for="coverSubTextInput">表紙のサブタイトル（空欄可）</label>
+<input id="coverSubTextInput" type="text" class="txt-input" value="" placeholder="例：2026年度 3学期（1月8日〜3月24日）">
+</div>
+<p id="termGenMsg" class="hidden text-sm font-black rounded-xl px-4 py-3" style="background:#E7F5EC; color:#157347; border:1px solid #A7D8BC;"></p>
+<div id="sectionsList" class="space-y-2"></div>
+<button id="addSectionBtn" type="button" class="w-full min-h-[48px] rounded-xl font-black text-sm" style="border: 1.5px dashed var(--indigo); color: var(--indigo); background: #F4F7FB;">＋ セクションを追加</button>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">目次ページを入れる（タップで移動できるリンクつき）</span>
+<button type="button" class="switch" id="swToc" role="switch" aria-checked="true" aria-label="目次ページ"></button>
+</div>
+<div>
+<span class="lbl">表紙デザイン</span>
+<div class="seg" id="coverSeg" role="group" aria-label="表紙デザイン">
+<button type="button" data-cover="frame">シンプル枠</button>
+<button type="button" data-cover="ruled">罫線ノート</button>
+<button type="button" data-cover="minimal">無地</button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">週案に日付を自動で入れる（学期カレンダー）</span>
+<button type="button" class="switch" id="swWeekDates" role="switch" aria-checked="false" aria-label="週案に日付を入れる"></button>
+</div>
+<div id="termStartBox" class="hidden space-y-1.5">
+<label class="lbl" for="termStartDateInput">最初の週の月曜日</label>
+<input id="termStartDateInput" type="date" class="txt-input">
+<p class="text-xs font-bold" style="color: var(--warm-gray);">ノートブック書き出しのとき、週案の日付欄に週ごとの日付が自動で入ります。</p>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">祝日を表示する（週案・月間予定表）</span>
+<button type="button" class="switch" id="swHolidays" role="switch" aria-checked="true" aria-label="祝日を表示"></button>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">全ページにノート名とページ番号を入れる</span>
+<button type="button" class="switch" id="swPageNumbers" role="switch" aria-checked="true" aria-label="ページ番号"></button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- マイプリセット・共有 -->
+<section class="card p-5 space-y-4">
+<h2 class="sec-title">マイプリセット・共有</h2>
+<p class="text-sm font-bold leading-relaxed" style="color: var(--ink-soft);">よく使う設定に名前をつけて保存できます（このiPadの中だけ）。同僚の先生へは、共有リンクを渡すと全く同じ設定で開けます。</p>
+<div class="fold">
+<button type="button" class="fold-head"><span>プリセットの保存・共有リンク</span><span class="fold-arrow">▸</span></button>
+<div class="fold-body">
+<div class="flex gap-2">
+<input id="presetNameInput" type="text" class="txt-input" style="flex:1 1 auto;" placeholder="例：うちの学級の週案">
+<button id="savePresetBtn" type="button" class="btn-secondary" style="min-height:48px; flex:none;">保存</button>
+</div>
+<div id="presetsList" class="space-y-2"></div>
+<button id="shareLinkBtn" type="button" class="btn-secondary w-full">設定の共有リンクをコピー</button>
+<p id="shareLinkMsg" class="hidden text-xs font-black" style="color: var(--indigo);">リンクをコピーしました。同僚の先生に送ると、同じ設定で開けます。</p>
+</div>
+</div>
+</section>
+
+
+</div>
+
+<!-- 右：プレビュー -->
+<div id="colPreview" class="lg:col-span-7 lg:sticky lg:top-6 space-y-4">
+<section class="card p-4 sm:p-6 space-y-4">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<h2 class="sec-title">仕上がり</h2>
+<span id="previewSpecBadge" class="text-xs font-black px-3 py-1.5 rounded-full" style="background: #EEF2F8; color: var(--indigo); border: 1px solid #C9D6EA;">A4 たて (210×297mm)</span>
+</div>
+<div class="rounded-2xl p-4 sm:p-8" style="background: #EDE6D6;">
+<div id="svgPreviewWrapper" class="flex flex-col items-center gap-6"></div>
+</div>
+<p class="text-[11px] font-bold" style="color: var(--warm-gray);">※プレビューは実際のPDFと同じ寸法比率です。書き出したPDFはGoodNotesの用紙サイズにぴったり合います。</p>
+</section>
+</div>
+</div>
+
+<!-- 使い方 -->
+<section class="card p-5 sm:p-7 space-y-5">
+<h2 class="sec-title">使い方と、GoodNotesへの取り込み方</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+<div class="p-4 rounded-2xl" style="background: #F7F3EC; border: 1px solid var(--hairline);">
+<div class="font-mincho font-bold mb-1.5" style="color: var(--indigo);">一、用紙テンプレとして登録</div>
+<p class="font-bold leading-relaxed" style="color: var(--ink-soft);">書き出したPDFをiPadに保存し、GoodNotesの「ノートのテンプレートを管理」→ PAPER → Import から読み込むと、用紙として何度でも使えます。</p>
+</div>
+<div class="p-4 rounded-2xl" style="background: #F7F3EC; border: 1px solid var(--hairline);">
+<div class="font-mincho font-bold mb-1.5" style="color: var(--indigo);">二、ノートブックで開く</div>
+<p class="font-bold leading-relaxed" style="color: var(--ink-soft);">ノートブックPDFは、GoodNotesでファイルとして開けば、そのまま1冊のノートになります。</p>
+</div>
+<div class="p-4 rounded-2xl" style="background: #F7F3EC; border: 1px solid var(--hairline);">
+<div class="font-mincho font-bold mb-1.5" style="color: var(--indigo);">三、Evernoteでは</div>
+<p class="font-bold leading-relaxed" style="color: var(--ink-soft);">書き出したPDFをノートに添付して使えます。</p>
+</div>
+</div>
+<div class="mt-4">
+<a href="./howto.html" target="_blank" rel="noopener" class="btn-secondary w-full" style="display:flex; align-items:center; justify-content:center; text-decoration:none;">くわしい使い方ページを開く</a>
+</div>
+<p class="text-sm font-black" style="color: var(--shu);">※PDFのサイズはGoodNotesの用紙に合わせて作っています。取り込み時に拡大・縮小しないでください。</p>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">設定はこのiPad（ブラウザ）に自動で保存されます。入力した文字が外部に送信されることはありません。</p>
+</section>
+
+</main>
+
+<!-- 仕上がりプレビュー（小さい画面用フローティングボタン＋全画面シート） -->
+<button type="button" id="previewFab" class="lg:hidden font-black text-sm" style="position: fixed; right: 16px; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 45; background: var(--indigo); color: #FFFDF8; border-radius: 999px; padding: 13px 20px; box-shadow: 0 6px 20px rgba(34,56,90,.4); transform: translateZ(0);">仕上がりを見る</button>
+<div id="previewSheet" class="hidden" style="position: fixed; inset: 0; z-index: 60; background: var(--paper);">
+<div class="flex items-center justify-between gap-3 px-4 py-3" style="border-bottom: 1px solid var(--hairline); background: rgba(255,253,248,.98);">
+<span class="font-mincho font-bold text-lg" style="color: var(--ink);">仕上がり</span>
+<button type="button" id="previewSheetClose" class="font-black text-sm px-4 py-2 rounded-full" style="background: var(--indigo); color: #FFFDF8; min-height: 44px;">閉じる</button>
+</div>
+<div id="previewSheetBody" class="p-4 sm:p-8" style="overflow-y: auto; height: calc(100% - 65px); background: #EDE6D6;">
+<div id="previewSheetContent" class="flex flex-col items-center gap-6 max-w-3xl mx-auto"></div>
+</div>
+</div>
+
+<!-- 下部固定アクションバー -->
+<div class="action-bar">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+<div id="pdfStatusText" class="hidden md:block flex-1 text-xs font-bold leading-snug" style="color: var(--warm-gray);">書き出しは数秒〜数十秒かかります</div>
+<button id="exportTemplatePdfBtn" type="button" class="btn-primary flex-1 md:flex-none md:px-10 export-btn"><span class="export-btn-title">1枚の用紙として書き出す</span><span class="export-btn-sub">選んだレイアウトをそのままPDFに</span></button>
+<button id="exportNotebookPdfBtn" type="button" class="btn-secondary flex-1 md:flex-none md:px-8 export-btn"><span class="export-btn-title">ノートブックとして書き出す</span><span class="export-btn-sub">表紙・目次つきで1冊にまとめる</span></button>
+</div>
+<div id="pdfStatusAlert" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pb-3">
+<p class="text-xs font-bold leading-relaxed px-4 py-3 rounded-xl" style="background: #FBF3E4; border: 1px solid #E8CF9E; color: #6B5518;"></p>
+</div>
+</div>
+
+  <script type="module">
+    // ==========================================
+    // 0. フォント文字セット（同梱サブセットフォントの収録文字）
+    // ==========================================
+    const LABEL_CHARSET = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~―　〜぀ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをんゔゕゖ゗゘゙゚゛゜ゝゞゟ゠ァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶヷヸヹヺ・ーヽヾヿ一丁七三下丸主九予事二五交人今仕付仮任休会伝体作例価便係保信修俳健傘備働儀元兄先光児入全八公六共典写冬出分判別制刷刻則削前割創力加助動務勝化十卒協単博印危参友反収口古句史合名告味和品員唱商問善営四回図国園土地報場境声変夏外大奏妹姉始委子字存季学安定実客室家宿察寧対導小少尿展工布席帳常平年度座庭康廊式弟当役律徒徳心思性情想意感態慣憲懇成戻所手打技担拶指挨振掃授掌探接描提改放政教敬数整文料断方旅族日早明易星春時暗曜更書月有朗朝期木末本材束来板析林果校案検業楽標権欠次歌歯歴段母比毛民気水求決治泊法注洗活清済測源準漁演漢濯火災点無熟父片版物特献玄現理環生産用由画番発的目直相省知短研硬確示礼社祖秋科移種究立童競笑第筆答策算箱節簿約紙級終組経結絡給絵総線練縫績罫美習考者聴職育能膳臓自色英行術表裁製要見規視観解言計討訓記設診証評詩話誌認語説読課調談論識議護費貿資賞足路較農返追退送通連週進遅運道達遠適選避部配重金針鉱録鑑長開間関防除険階随際集難非靴音項順頓頭頼題顔類食館駅験高黒齢！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝～建念天皇誕昭替海山老勤労謝";
+    const JIS_CHARSET = "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\n\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~¢£¥§¨¬°±´¶×÷ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψωЁАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяё‐―‖‘’“”†‡‥…‰′″※‾℃Å←↑→↓⇒⇔∀∂∃∇∈∋−√∝∞∠∧∨∩∪∫∬∴∵∽≒≠≡≦≧≪≫⊂⊃⊆⊇⊥⌒①②③④⑤⑥⑦⑧⑨⑩─━│┃┌┏┐┓└┗┘┛├┝┠┣┤┥┨┫┬┯┰┳┴┷┸┻┼┿╂╋■□▲△▼▽◆◇○◎●◯★☆♀♂♪♭♯✓✔　、。〃々〆〇〈〉《》「」『』【】〒〓〔〕〜ぁあぃいぅうぇえぉおかがきぎくぐけげこごさざしじすずせぜそぞただちぢっつづてでとどなにぬねのはばぱひびぴふぶぷへべぺほぼぽまみむめもゃやゅゆょよらりるれろゎわゐゑをん゛゜ゝゞァアィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲンヴヵヶ・ーヽヾ一丁七万丈三上下不与丐丑且丕世丗丘丙丞両並个中丱串丶丸丹主丼丿乂乃久之乍乎乏乕乖乗乘乙九乞也乢乱乳乾亀亂亅了予争亊事二于云互五井亘亙些亜亞亟亠亡亢交亥亦亨享京亭亮亰亳亶人什仁仂仄仆仇今介仍从仏仔仕他仗付仙仝仞仟代令以仭仮仰仲件价任企伉伊伍伎伏伐休会伜伝伯估伴伶伸伺似伽佃但佇位低住佐佑体何佗余佚佛作佝佞佩佯佰佳併佶佻佼使侃來侈例侍侏侑侖侘供依侠価侫侭侮侯侵侶便係促俄俊俎俐俑俔俗俘俚俛保俟信俣俤俥修俯俳俵俶俸俺俾倅倆倉個倍倏們倒倔倖候倚借倡倣値倥倦倨倩倪倫倬倭倶倹偃假偈偉偏偐偕偖做停健偬偲側偵偶偸偽傀傅傍傑傘備傚催傭傲傳傴債傷傾僂僅僉僊働像僑僕僖僚僞僣僥僧僭僮僵價僻儀儁儂億儉儒儔儕儖儘儚償儡優儲儷儺儻儼儿兀允元兄充兆兇先光克兌免兎児兒兔党兜兢入全兩兪八公六兮共兵其具典兼冀冂内円冉冊册再冏冐冑冒冓冕冖冗写冠冢冤冥冦冨冩冪冫冬冰冱冲决冴况冶冷冽凄凅准凉凋凌凍凖凛凜凝几凡処凧凩凪凭凰凱凵凶凸凹出函凾刀刃刄分切刈刊刋刎刑刔列初判別刧利刪刮到刳制刷券刹刺刻剃剄則削剋剌前剏剔剖剛剞剣剤剥剩剪副剰剱割剳剴創剽剿劃劇劈劉劍劑劒劔力功加劣助努劫劬劭励労劵効劼劾勁勃勅勇勉勍勒動勗勘務勝勞募勠勢勣勤勦勧勲勳勵勸勹勺勾勿匁匂包匆匈匍匏匐匕化北匙匚匝匠匡匣匪匯匱匳匸匹区医匿區十千卅卆升午卉半卍卑卒卓協南単博卜卞占卦卩卮卯印危即却卵卷卸卻卿厂厄厖厘厚原厠厥厦厨厩厭厮厰厳厶去参參又叉及友双反収叔取受叙叛叟叡叢口古句叨叩只叫召叭叮可台叱史右叶号司叺吁吃各合吉吊吋同名后吏吐向君吝吟吠否吩含听吭吮吶吸吹吻吼吽吾呀呂呆呈呉告呎呑呟周呪呰呱味呵呶呷呻呼命咀咄咆咋和咎咏咐咒咢咤咥咨咫咬咯咲咳咸咼咽咾哀品哂哄哇哈哉哘員哢哥哦哨哩哭哮哲哺哽唄唆唇唏唐唔唖售唯唱唳唸唹唾啀啄啅商啌問啓啖啗啜啝啣啻啼啾喀喃善喇喉喊喋喘喙喚喜喝喞喟喧喨喩喪喫喬單喰営嗄嗅嗇嗔嗚嗜嗟嗣嗤嗷嗹嗽嗾嘆嘉嘔嘖嘗嘘嘛嘩嘯嘱嘲嘴嘶嘸噂噌噎噐噛噤器噪噫噬噴噸噺嚀嚆嚇嚊嚏嚔嚠嚢嚥嚮嚴嚶嚼囀囁囂囃囈囎囑囓囗囘囚四回因団囮困囲図囹固国囿圀圃圄圈圉國圍圏園圓圖團圜土圦圧在圭地圷圸圻址坂均坊坎坏坐坑坡坤坦坩坪坿垂垈垉型垓垠垢垣垤垪垰垳埀埃埆埋城埒埓埔埖埜域埠埣埴執培基埼堀堂堅堆堊堋堕堙堝堡堤堪堯堰報場堵堺堽塀塁塊塋塑塒塔塗塘塙塚塞塢塩填塰塲塵塹塾境墅墓増墜墟墨墫墮墳墸墹墺墻墾壁壅壇壊壌壑壓壕壗壘壙壜壞壟壤壥士壬壮壯声壱売壷壹壺壻壼壽夂変夊夏夐夕外夘夙多夛夜夢夥大天太夫夬夭央失夲夷夸夾奄奇奈奉奎奏奐契奔奕套奘奚奠奢奥奧奨奩奪奬奮女奴奸好妁如妃妄妊妍妓妖妙妛妝妣妥妨妬妲妹妻妾姆姉始姐姑姓委姙姚姜姥姦姨姪姫姶姻姿威娃娉娑娘娚娜娟娠娥娩娯娵娶娼婀婁婆婉婚婢婦婪婬婿媒媚媛媼媽媾嫁嫂嫉嫋嫌嫐嫖嫗嫡嫣嫦嫩嫺嫻嬉嬋嬌嬖嬢嬪嬬嬰嬲嬶嬾孀孃孅子孑孔孕字存孚孛孜孝孟季孤孥学孩孫孰孱孳孵學孺宀它宅宇守安宋完宍宏宕宗官宙定宛宜宝実客宣室宥宦宮宰害宴宵家宸容宿寂寃寄寅密寇寉富寐寒寓寔寛寝寞察寡寢寤寥實寧寨審寫寮寰寳寵寶寸寺対寿封専射尅将將專尉尊尋對導小少尓尖尚尠尢尤尨尭就尸尹尺尻尼尽尾尿局屁居屆屈届屋屍屎屏屐屑屓展属屠屡層履屬屮屯山屶屹岌岐岑岔岡岨岩岫岬岱岳岶岷岸岻岼岾峅峇峙峠峡峨峩峪峭峯峰島峺峻峽崇崋崎崑崔崕崖崗崘崙崚崛崟崢崩嵋嵌嵎嵐嵒嵜嵩嵬嵯嵳嵶嶂嶄嶇嶋嶌嶐嶝嶢嶬嶮嶷嶺嶼嶽巉巌巍巒巓巖巛川州巡巣工左巧巨巫差己已巳巴巵巷巻巽巾市布帆帋希帑帖帙帚帛帝帥師席帯帰帳帶帷常帽幀幃幄幅幇幌幎幔幕幗幟幡幢幣幤干平年幵并幸幹幺幻幼幽幾广庁広庄庇床序底庖店庚府庠度座庫庭庵庶康庸廁廂廃廈廉廊廏廐廓廖廚廛廝廟廠廡廢廣廨廩廬廰廱廳廴延廷廸建廻廼廾廿弁弃弄弉弊弋弌弍式弐弑弓弔引弖弗弘弛弟弥弦弧弩弭弯弱張強弸弼弾彁彈彊彌彎彑当彖彗彙彜彝彡形彦彩彪彫彬彭彰影彳彷役彼彿往征徂徃径待徇很徊律後徐徑徒従得徘徙從徠御徨復循徭微徳徴徹徼徽心必忌忍忖志忘忙応忝忠忤快忰忱念忸忻忽忿怎怏怐怒怕怖怙怛怜思怠怡急怦性怨怩怪怫怯怱怺恁恂恃恆恊恋恍恐恒恕恙恚恟恠恢恣恤恥恨恩恪恫恬恭息恰恵恷悁悃悄悉悋悌悍悒悔悖悗悚悛悟悠患悦悧悩悪悲悳悴悵悶悸悼悽情惆惇惑惓惘惚惜惟惠惡惣惧惨惰惱想惴惶惷惹惺惻愀愁愃愆愈愉愍愎意愕愚愛感愡愧愨愬愴愼愽愾愿慂慄慇慈慊態慌慍慎慓慕慘慙慚慝慟慢慣慥慧慨慫慮慯慰慱慳慴慵慶慷慾憂憇憊憎憐憑憔憖憙憚憤憧憩憫憬憮憲憶憺憾懃懆懇懈應懊懋懌懍懐懣懦懲懴懶懷懸懺懼懽懾懿戀戈戉戊戌戍戎成我戒戔或戚戛戝戞戟戡戦截戮戯戰戲戳戴戸戻房所扁扇扈扉手才扎打払托扛扞扠扣扨扮扱扶批扼找承技抂抃抄抉把抑抒抓抔投抖抗折抛抜択披抬抱抵抹抻押抽拂担拆拇拈拉拊拌拍拏拐拑拒拓拔拗拘拙招拜拝拠拡括拭拮拯拱拳拵拶拷拾拿持挂指挈按挌挑挙挟挧挨挫振挺挽挾挿捉捌捍捏捐捕捗捜捧捨捩捫据捲捶捷捺捻掀掃授掉掌掎掏排掖掘掛掟掠採探掣接控推掩措掫掬掲掴掵掻掾揀揃揄揆揉描提插揖揚換握揣揩揮援揶揺搆損搏搓搖搗搜搦搨搬搭搴搶携搾摂摎摘摧摩摯摶摸摺撃撈撒撓撕撚撞撤撥撩撫播撮撰撲撹撻撼擁擂擅擇操擒擔擘據擠擡擢擣擦擧擬擯擱擲擴擶擺擽擾攀攅攘攜攝攣攤攪攫攬支攴攵收攷攸改攻放政故效敍敏救敕敖敗敘教敝敞敢散敦敬数敲整敵敷數斂斃文斈斉斌斎斐斑斗料斛斜斟斡斤斥斧斫斬断斯新斷方於施旁旃旄旅旆旋旌族旒旗旙旛无旡既日旦旧旨早旬旭旱旺旻昂昃昆昇昊昌明昏易昔昜星映春昧昨昭是昴昵昶昼昿晁時晃晄晉晋晏晒晝晞晟晢晤晦晧晨晩普景晰晴晶智暁暃暄暇暈暉暎暑暖暗暘暝暢暦暫暮暴暸暹暼暾曁曄曇曉曖曙曚曜曝曠曦曩曰曲曳更曵曷書曹曼曽曾替最會月有朋服朏朔朕朖朗望朝朞期朦朧木未末本札朮朱朴朶朷朸机朽朿杁杆杉李杏材村杓杖杙杜杞束杠条杢杣杤来杪杭杯杰東杲杳杵杷杼松板枅枇枉枋枌析枕林枚果枝枠枡枢枦枩枯枳枴架枷枸枹柁柄柆柊柎柏某柑染柔柘柚柝柞柢柤柧柩柬柮柯柱柳柴柵査柾柿栂栃栄栓栖栗栞校栢栩株栫栲栴核根格栽桀桁桂桃框案桍桎桐桑桓桔桙桜桝桟档桧桴桶桷桾桿梁梃梅梍梏梓梔梗梛條梟梠梢梦梧梨梭梯械梱梳梵梶梹梺梼棄棆棉棊棋棍棒棔棕棗棘棚棟棠棡棣棧森棯棲棹棺椀椁椄椅椈椋椌植椎椏椒椙椚椛検椡椢椣椥椦椨椪椰椴椶椹椽椿楊楓楔楕楙楚楜楝楞楠楡楢楪楫業楮楯楳楴極楷楸楹楼楽楾榁概榊榎榑榔榕榛榜榠榧榮榱榲榴榻榾榿槁槃槇槊構槌槍槎槐槓様槙槝槞槧槨槫槭槲槹槻槽槿樂樅樊樋樌樒樓樔樗標樛樞樟模樢樣権横樫樮樵樶樸樹樺樽橄橇橈橋橘橙機橡橢橦橲橸橿檀檄檍檎檐檗檜檠檢檣檪檬檮檳檸檻櫁櫂櫃櫑櫓櫚櫛櫞櫟櫨櫪櫺櫻欄欅權欒欖欝欟欠次欣欧欲欷欸欹欺欽款歃歇歉歌歎歐歓歔歙歛歟歡止正此武歩歪歯歳歴歸歹死歿殀殃殄殆殉殊残殍殕殖殘殞殤殪殫殯殱殲殳殴段殷殺殻殼殿毀毅毆毋母毎毒毓比毘毛毟毫毬毯毳氈氏民氓气気氛氣氤水氷永氾汀汁求汎汐汕汗汚汝汞江池汢汨汪汰汲汳決汽汾沁沂沃沈沌沍沐沒沓沖沙沚沛没沢沫沮沱河沸油沺治沼沽沾沿況泄泅泉泊泌泓法泗泙泛泝泡波泣泥注泪泯泰泱泳洋洌洒洗洙洛洞洟津洩洪洫洲洳洵洶洸活洽派流浄浅浙浚浜浣浤浦浩浪浬浮浴海浸浹涅消涌涎涓涕涙涛涜涯液涵涸涼淀淅淆淇淋淌淑淒淕淘淙淞淡淤淦淨淪淫淬淮深淳淵混淹淺添清渇済渉渊渋渓渕渙渚減渝渟渠渡渣渤渥渦温渫測渭渮港游渺渾湃湊湍湎湖湘湛湟湧湫湮湯湲湶湾湿満溂溌溏源準溘溜溝溟溢溥溪溯溲溶溷溺溽滂滄滅滉滋滌滑滓滔滕滝滞滬滯滲滴滷滸滾滿漁漂漆漉漏漑漓演漕漠漢漣漫漬漱漲漸漾漿潁潅潔潘潛潜潟潤潦潭潮潯潰潴潸潺潼澀澁澂澄澆澎澑澗澡澣澤澪澱澳澹激濁濂濃濆濔濕濘濛濟濠濡濤濫濬濮濯濱濳濶濺濾瀁瀉瀋瀏瀑瀕瀘瀚瀛瀝瀞瀟瀦瀧瀬瀰瀲瀾灌灑灘灣火灯灰灸灼災炉炊炎炒炙炬炭炮炯炳炸点為烈烋烏烙烝烟烱烹烽焉焔焙焚焜無焦然焼煉煌煎煕煖煙煢煤煥煦照煩煬煮煽熄熈熊熏熔熕熙熟熨熬熱熹熾燃燈燉燎燐燒燔燕燗營燠燥燦燧燬燭燮燵燹燻燼燿爆爍爐爛爨爪爬爭爰爲爵父爺爻爼爽爾爿牀牆片版牋牌牒牘牙牛牝牟牡牢牧物牲牴特牽牾犀犁犂犇犒犖犠犢犧犬犯犲状犹狂狃狄狆狎狐狒狗狙狛狠狡狢狩独狭狷狸狹狼狽猊猖猗猛猜猝猟猥猩猪猫献猯猴猶猷猾猿獄獅獎獏獗獣獨獪獰獲獵獸獺獻玄率玉王玖玩玲玳玻珀珂珈珊珍珎珞珠珥珪班珮珱珸現球琅理琉琢琥琲琳琴琵琶琺琿瑁瑕瑙瑚瑛瑜瑞瑟瑠瑣瑤瑩瑪瑯瑰瑳瑶瑾璃璋璞璢璧環璽瓊瓏瓔瓜瓠瓢瓣瓦瓧瓩瓮瓰瓱瓲瓶瓷瓸甃甄甅甌甍甎甑甓甕甘甚甜甞生産甥甦用甫甬田由甲申男甸町画甼畄畆畉畊畋界畍畏畑畔留畚畛畜畝畠畢畤略畦畧畩番畫畭異畳畴當畷畸畿疂疆疇疉疊疋疎疏疑疔疚疝疣疥疫疱疲疳疵疸疹疼疽疾痂痃病症痊痍痒痔痕痘痙痛痞痢痣痩痰痲痳痴痺痼痾痿瘁瘉瘋瘍瘟瘠瘡瘢瘤瘧瘰瘴瘻療癆癇癈癌癒癖癘癜癡癢癧癨癩癪癬癰癲癶癸発登發白百皀皃的皆皇皈皋皎皐皓皖皙皚皮皰皴皷皸皹皺皿盂盃盆盈益盍盒盖盗盛盜盞盟盡監盤盥盧盪目盲直相盻盾省眄眇眈眉看県眛眞真眠眤眥眦眩眷眸眺眼着睇睚睛睡督睥睦睨睫睹睾睿瞋瞎瞑瞞瞠瞥瞬瞭瞰瞳瞶瞹瞻瞼瞽瞿矇矍矗矚矛矜矢矣知矧矩短矮矯石矼砂砌砒研砕砠砥砦砧砲破砺砿硅硝硫硬硯硲硴硼碁碆碇碌碍碎碑碓碕碗碚碣碧碩碪碯碵確碼碾磁磅磆磊磋磐磑磔磚磧磨磬磯磴磽礁礇礎礑礒礙礦礪礫礬示礼社祀祁祇祈祉祐祓祕祖祗祚祝神祟祠祢祥票祭祷祺祿禀禁禄禅禊禍禎福禝禦禧禪禮禰禳禹禺禽禾禿秀私秉秋科秒秕秘租秡秣秤秦秧秩秬称移稀稈程稍税稔稗稘稙稚稜稟稠種稱稲稷稻稼稽稾稿穀穂穃穆穉積穎穏穐穗穡穢穣穩穫穰穴究穹空穽穿突窃窄窈窒窓窕窖窗窘窟窩窪窮窯窰窶窺窿竃竄竅竇竈竊立竍竏竒竓竕站竚竜竝竟章竡竢竣童竦竪竭端竰競竸竹竺竿笂笄笆笈笊笋笏笑笘笙笛笞笠笥符笨第笳笵笶笹筅筆筈等筋筌筍筏筐筑筒答策筝筥筧筬筮筰筱筴筵筺箆箇箋箍箏箒箔箕算箘箙箚箜箝箟管箪箭箱箴箸節篁範篆篇築篋篌篏篝篠篤篥篦篩篭篳篶篷簀簇簍簑簒簓簔簗簟簡簣簧簪簫簷簸簽簾簿籀籃籌籍籏籐籔籖籘籟籠籤籥籬米籵籾粁粂粃粉粋粍粐粒粕粗粘粛粟粡粢粤粥粧粨粫粭粮粱粲粳粹粽精糀糂糅糊糎糒糖糘糜糞糟糠糢糧糯糲糴糶糸糺系糾紀紂約紅紆紊紋納紐純紕紗紘紙級紛紜素紡索紫紬紮累細紲紳紵紹紺紿終絃組絅絆絋経絎絏結絖絛絞絡絢絣給絨絮統絲絳絵絶絹絽綉綏經継続綛綜綟綢綣綫綬維綮綯綰綱網綴綵綸綺綻綽綾綿緇緊緋総緑緒緕緘線緜緝緞締緡緤編緩緬緯緲練緻縁縄縅縉縊縋縒縛縞縟縡縢縣縦縫縮縱縲縵縷縹縺縻總績繁繃繆繊繋繍織繕繖繙繚繝繞繦繧繩繪繭繰繹繻繼繽繿纂纃纈纉續纎纏纐纒纓纔纖纛纜缶缸缺罅罌罍罎罐网罔罕罘罟罠罧罨罩罪罫置罰署罵罷罸罹羂羃羅羆羇羈羊羌美羔羚羝羞羣群羨義羮羯羲羶羸羹羽翁翅翆翊翌習翔翕翠翡翦翩翫翰翳翹翻翼耀老考耄者耆耋而耐耒耕耗耘耙耜耡耨耳耶耻耽耿聆聊聒聖聘聚聞聟聡聢聨聯聰聲聳聴聶職聹聽聾聿肄肅肆肇肉肋肌肓肖肘肚肛肝股肢肥肩肪肬肭肯肱育肴肺胃胄胆背胎胖胙胚胛胝胞胡胤胥胯胱胴胸胼能脂脅脆脇脈脉脊脚脛脣脩脯脱脳脹脾腆腋腎腐腑腓腔腕腟腥腦腫腮腰腱腴腸腹腺腿膀膂膃膈膊膏膓膕膚膜膝膠膣膤膨膩膰膳膵膸膺膽膾膿臀臂臆臈臉臍臑臓臘臙臚臟臠臣臥臧臨自臭至致臺臻臼臾舁舂舅與興舉舊舌舍舎舐舒舖舗舘舛舜舞舟舩航舫般舮舳舵舶舷舸船艀艇艘艙艚艝艟艢艤艦艨艪艫艮良艱色艶艷艸艾芋芍芒芙芝芟芥芦芫芬芭芯花芳芸芹芻芽苅苑苒苓苔苗苙苛苜苞苟苡苣若苦苧苫英苳苴苹苺苻茂范茄茅茆茉茎茖茗茘茜茣茨茫茯茱茲茴茵茶茸茹荀荅草荊荏荐荒荘荳荵荷荻荼莅莇莉莊莎莓莖莚莞莟莠莢莨莪莫莱莵莽菁菅菊菌菎菓菖菘菜菟菠菩菫華菰菱菲菴菷菻菽萃萄萇萋萌萍萎萓萠萢萩萪萬萱萵萸萼落葆葉葎著葛葡葢董葦葩葫葬葭葮葯葱葵葷葹葺蒂蒄蒋蒐蒔蒙蒜蒟蒡蒭蒲蒸蒹蒻蒼蒿蓁蓄蓆蓉蓊蓋蓍蓐蓑蓖蓙蓚蓬蓮蓴蓼蓿蔀蔆蔑蔓蔔蔕蔗蔘蔚蔟蔡蔦蔬蔭蔵蔽蕀蕁蕃蕈蕉蕊蕋蕎蕕蕗蕘蕚蕣蕨蕩蕪蕭蕷蕾薀薄薇薈薊薐薑薔薗薙薛薜薤薦薨薩薪薫薬薮薯薹薺藁藉藍藏藐藕藜藝藤藥藩藪藷藹藺藻藾蘂蘆蘇蘊蘋蘓蘖蘗蘚蘢蘭蘯蘰蘿虍虎虐虔處虚虜虞號虧虫虱虹虻蚊蚋蚌蚓蚕蚣蚤蚩蚪蚫蚯蚰蚶蛄蛆蛇蛉蛋蛍蛎蛔蛙蛛蛞蛟蛤蛩蛬蛭蛮蛯蛸蛹蛻蛾蜀蜂蜃蜆蜈蜉蜊蜍蜑蜒蜘蜚蜜蜥蜩蜴蜷蜻蜿蝉蝋蝌蝎蝓蝕蝗蝙蝟蝠蝣蝦蝨蝪蝮蝴蝶蝸蝿螂融螟螢螫螯螳螺螻螽蟀蟄蟆蟇蟋蟐蟒蟠蟯蟲蟶蟷蟹蟻蟾蠅蠍蠎蠏蠑蠕蠖蠡蠢蠣蠧蠱蠶蠹蠻血衂衄衆行衍衒術街衙衛衝衞衡衢衣表衫衰衲衵衷衽衾衿袁袂袈袋袍袒袖袗袙袞袢袤被袮袰袱袴袵袷袿裁裂裃裄装裏裔裕裘裙補裝裟裡裨裲裳裴裸裹裼製裾褂褄複褊褌褐褒褓褝褞褥褪褫褶褸褻襁襃襄襌襍襖襞襟襠襤襦襪襭襯襲襴襷襾西要覃覆覇覈覊見規覓視覗覘覚覡覦覧覩親覬覯覲観覺覽覿觀角觚觜觝解触觧觴觸言訂訃計訊訌討訐訓訖託記訛訝訟訣訥訪設許訳訴訶診註証詁詆詈詐詑詒詔評詛詞詠詢詣試詩詫詬詭詮詰話該詳詼誂誄誅誇誉誌認誑誓誕誘誚語誠誡誣誤誥誦誨説読誰課誹誼調諂諄談請諌諍諏諒論諚諛諜諞諠諡諢諤諦諧諫諭諮諱諳諷諸諺諾謀謁謂謄謇謌謎謐謔謖謗謙謚講謝謠謡謦謨謫謬謳謹謾譁證譌譎譏譖識譚譛譜譟警譫譬譯議譱譲譴護譽讀讃變讌讎讐讒讓讖讙讚谷谺谿豁豆豈豊豌豎豐豕豚象豢豪豫豬豸豹豺豼貂貅貉貊貌貍貎貔貘貝貞負財貢貧貨販貪貫責貭貮貯貰貲貳貴貶買貸費貼貽貿賀賁賂賃賄資賈賊賍賎賑賓賚賛賜賞賠賢賣賤賦質賭賺賻購賽贄贅贇贈贊贋贍贏贐贓贔贖赤赦赧赫赭走赱赳赴起趁超越趙趣趨足趺趾跂跋跌跏跖跚跛距跟跡跣跨跪跫路跳践跼跿踈踉踊踏踐踝踞踟踪踰踴踵蹂蹄蹇蹈蹉蹊蹌蹐蹕蹙蹟蹠蹣蹤蹲蹴蹶蹼躁躄躅躇躊躋躍躑躓躔躙躡躪身躬躯躰躱躾軅軆軈車軋軌軍軒軛軟転軣軫軸軻軼軽軾較輅載輊輌輒輓輔輕輙輛輜輝輟輦輩輪輯輳輸輹輻輾輿轂轄轅轆轉轌轍轎轗轜轟轡轢轣轤辛辜辞辟辣辧辨辭辮辯辰辱農辷辺辻込辿迂迄迅迎近返迚迢迥迦迩迪迫迭迯述迴迷迸迹迺追退送逃逅逆逋逍逎透逐逑逓途逕逖逗這通逝逞速造逡逢連逧逮週進逵逶逸逹逼逾遁遂遅遇遉遊運遍過遏遐遑遒道達違遖遘遙遜遞遠遡遣遥遨適遭遮遯遲遵遶遷選遺遼遽避邀邁邂邃還邇邉邊邏邑那邦邨邪邯邱邵邸郁郊郎郛郡郢郤部郭郵郷都鄂鄒鄙鄭鄰鄲酉酊酋酌配酎酒酔酖酘酢酣酥酩酪酬酲酳酵酷酸醂醇醉醋醍醐醒醗醜醢醤醪醫醯醴醵醸醺釀釁釆采釈釉釋里重野量釐金釖釘釛釜針釟釡釣釦釧釵釶釼釿鈍鈎鈑鈔鈕鈞鈩鈬鈴鈷鈿鉄鉅鉈鉉鉋鉐鉗鉚鉛鉞鉢鉤鉦鉱鉾銀銃銅銑銓銕銖銘銚銛銜銭銷銹鋏鋒鋤鋩鋪鋭鋲鋳鋸鋺鋼錆錏錐錘錙錚錠錢錣錦錨錫錬錮錯録錵錺錻鍄鍋鍍鍔鍖鍛鍜鍠鍬鍮鍵鍼鍾鎌鎔鎖鎗鎚鎧鎬鎭鎮鎰鎹鏃鏈鏐鏑鏖鏗鏘鏝鏡鏤鏥鏨鐃鐇鐐鐓鐔鐘鐙鐚鐡鐫鐵鐶鐸鐺鑁鑄鑑鑒鑓鑚鑛鑞鑠鑢鑪鑰鑵鑷鑼鑽鑾鑿钁長門閂閃閇閉閊開閏閑間閔閖閘閙閠関閣閤閥閧閨閭閲閹閻閼閾闃闇闊闌闍闔闕闖闘關闡闢闥阜阡阨阪阮阯防阻阿陀陂附陋陌降陏限陛陜陝陞陟院陣除陥陦陪陬陰陲陳陵陶陷陸険陽隅隆隈隊隋隍階随隔隕隗隘隙際障隠隣隧隨險隰隱隲隴隶隷隸隹隻隼雀雁雄雅集雇雉雋雌雍雎雑雕雖雙雛雜離難雨雪雫雰雲零雷雹電需霄霆震霈霊霍霎霏霑霓霖霙霜霞霤霧霪霰露霸霹霽霾靂靄靆靈靉青靖静靜非靠靡面靤靦靨革靫靭靱靴靹靺靼鞁鞄鞅鞆鞋鞍鞏鞐鞘鞜鞠鞣鞦鞨鞫鞭鞳鞴韃韆韈韋韓韜韭韮韲音韵韶韻響頁頂頃項順須頌頏預頑頒頓頗領頚頡頤頬頭頴頷頸頻頼頽顆顋題額顎顏顔顕願顛類顧顫顯顰顱顳顴風颪颯颱颶飃飄飆飛飜食飢飩飫飭飮飯飲飴飼飽飾餃餅餉養餌餐餒餓餔餘餝餞餠餡餤館餬餮餽餾饂饅饉饋饌饐饑饒饕饗首馗馘香馥馨馬馭馮馳馴馼駁駄駅駆駈駐駑駒駕駘駛駝駟駢駭駮駱駲駸駻駿騁騅騎騏騒験騙騨騫騰騷騾驀驂驃驅驍驕驗驚驛驟驢驤驥驩驪驫骨骭骰骸骼髀髄髏髑髓體高髞髟髢髣髦髪髫髭髮髯髱髴髷髻鬆鬘鬚鬟鬢鬣鬥鬧鬨鬩鬪鬮鬯鬱鬲鬻鬼魁魂魃魄魅魍魎魏魑魔魘魚魯魴鮃鮎鮑鮒鮓鮖鮗鮟鮠鮨鮪鮫鮭鮮鮴鮹鯀鯆鯉鯊鯏鯑鯒鯔鯖鯛鯡鯢鯣鯤鯨鯰鯱鯲鯵鰄鰆鰈鰉鰊鰌鰍鰐鰒鰓鰔鰕鰛鰡鰤鰥鰭鰮鰯鰰鰲鰹鰺鰻鰾鱆鱇鱈鱒鱗鱚鱠鱧鱶鱸鳥鳧鳩鳫鳬鳰鳳鳴鳶鴃鴆鴇鴈鴉鴎鴒鴕鴛鴟鴣鴦鴨鴪鴫鴬鴻鴾鴿鵁鵄鵆鵈鵐鵑鵙鵜鵝鵞鵠鵡鵤鵬鵯鵲鵺鶇鶉鶏鶚鶤鶩鶫鶯鶲鶴鶸鶺鶻鷁鷂鷄鷆鷏鷓鷙鷦鷭鷯鷲鷸鷹鷺鷽鸚鸛鸞鹵鹸鹹鹽鹿麁麈麋麌麑麒麓麕麗麝麟麥麦麩麪麭麸麹麺麻麼麾麿黄黌黍黎黏黐黒黔默黙黛黜黝點黠黥黨黯黴黶黷黹黻黼黽鼇鼈鼎鼓鼕鼠鼡鼬鼻鼾齊齋齎齏齒齔齟齠齡齢齣齦齧齪齬齲齶齷龍龕龜龝龠！＃＄％＆（）＊＋，．／０１２３４５６７８９：；＜＝＞？＠ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ［＼］＾＿｀ａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ｛｜｝｡｢｣､･ｦｧｨｩｪｫｬｭｮｯｰｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝﾞﾟ￣￥";
+    const LABEL_SET = new Set(LABEL_CHARSET);
+    const JIS_SET = new Set(JIS_CHARSET);
+
+    // 日本の祝日（2026年1月〜2028年3月、振替休日・国民の休日を含む）
+    const JP_HOLIDAYS = {
+      '2026-01-01': '元日', '2026-01-12': '成人の日', '2026-02-11': '建国記念の日', '2026-02-23': '天皇誕生日', '2026-03-20': '春分の日',
+      '2026-04-29': '昭和の日', '2026-05-03': '憲法記念日', '2026-05-04': 'みどりの日', '2026-05-05': 'こどもの日', '2026-05-06': '振替休日',
+      '2026-07-20': '海の日', '2026-08-11': '山の日', '2026-09-21': '敬老の日', '2026-09-22': '国民の休日', '2026-09-23': '秋分の日',
+      '2026-10-12': 'スポーツの日', '2026-11-03': '文化の日', '2026-11-23': '勤労感謝の日',
+      '2027-01-01': '元日', '2027-01-11': '成人の日', '2027-02-11': '建国記念の日', '2027-02-23': '天皇誕生日', '2027-03-20': '春分の日',
+      '2027-04-29': '昭和の日', '2027-05-03': '憲法記念日', '2027-05-04': 'みどりの日', '2027-05-05': 'こどもの日',
+      '2027-07-19': '海の日', '2027-08-11': '山の日', '2027-09-20': '敬老の日', '2027-09-23': '秋分の日',
+      '2027-10-11': 'スポーツの日', '2027-11-03': '文化の日', '2027-11-23': '勤労感謝の日',
+      '2028-01-01': '元日', '2028-01-10': '成人の日', '2028-02-11': '建国記念の日', '2028-02-23': '天皇誕生日', '2028-03-20': '春分の日',
+      '2028-04-29': '昭和の日', '2028-05-03': '憲法記念日', '2028-05-04': 'みどりの日', '2028-05-05': 'こどもの日',
+      '2028-07-17': '海の日', '2028-08-11': '山の日', '2028-09-18': '敬老の日', '2028-09-22': '秋分の日',
+      '2028-10-09': 'スポーツの日', '2028-11-03': '文化の日', '2028-11-23': '勤労感謝の日'
+    };
+
+    // ==========================================
+    // 1. 厳密なページサイズ定義（MediaBox: pt単位）
+    // ==========================================
+    const PAPER_SPECS = {
+      A4:  { label: 'A4 たて (210×297mm)', fileLabel: 'A4たて', widthPt: 595.28, heightPt: 841.89 },
+      A4L: { label: 'A4 よこ (297×210mm)', fileLabel: 'A4よこ', widthPt: 841.89, heightPt: 595.28 },
+      B5:  { label: 'B5 たて (182×257mm)', fileLabel: 'B5たて', widthPt: 515.91, heightPt: 728.50 },
+      A5:  { label: 'A5 たて (148×210mm)', fileLabel: 'A5たて', widthPt: 419.53, heightPt: 595.28 },
+      GN:  { label: 'GoodNotes標準 たて (約161×208mm)', fileLabel: 'GoodNotes標準たて', widthPt: 455.04, heightPt: 588.45 },
+      GNL: { label: 'GoodNotes標準 よこ (約208×161mm)', fileLabel: 'GoodNotes標準よこ', widthPt: 588.45, heightPt: 455.04 }
+    };
+
+    const LAYOUT_JP_NAMES = {
+      weekly: '週案',
+      observation: '児童観察記録',
+      meeting: '会議メモ',
+      seating: '座席表',
+      monthly: '月間予定表',
+      roster: '児童名簿'
+    };
+    const LAYOUT_KEYS = Object.keys(LAYOUT_JP_NAMES);
+    const SECTION_LAYOUTS = [...LAYOUT_KEYS, 'divider'];
+
+    const mmToPt = (mm) => (mm / 25.4) * 72;
+    const ptToMm = (pt) => (pt / 72) * 25.4;
+
+    function getMarginsMm(preset) {
+      if (preset === 'screen') return { top: 8, right: 8, bottom: 8, left: 8 };
+      if (preset === 'file')   return { top: 12, right: 12, bottom: 12, left: 18 };
+      return { top: 12, right: 12, bottom: 12, left: 12 };
+    }
+
+    // ==========================================
+    // 2. 状態管理 ＆ localStorage 保存・復元
+    // ==========================================
+    const STORAGE_KEY = 'senseibox_goodnotes_v1';
+
+    const DEFAULT_STATE = {
+      paper: 'A4',
+      marginPreset: 'print',
+      colorMode: 'mono',
+      lineShade: 'normal',
+      layout: 'weekly',
+      days: 5,
+      periods: 6,
+      twoRows: true,
+      showTime: false,
+      startTime: '08:45',
+      periodMinutes: 45,
+      goalRow: true,
+      memoRow: true,
+      weeklyTitle: '週間指導計画',
+      students: 35,
+      columns: 'simple',
+      showNumber: true,
+      obsTitle: '児童観察記録',
+      obsSplitTwoPages: false,
+      obsColCount: 1,
+      obsColNames: ['観察・気づきの記録', '様子', 'メモ'],
+      obsCheckCol: false,
+      obsCheckName: 'チェック',
+      obsRowSize: 'standard',
+      rosterTitle: '提出物チェック',
+      rosterColCount: 3,
+      rosterColNames: ['提出物1', '提出物2', '提出物3', '提出物4', '提出物5', '提出物6'],
+      rosterBoxes: true,
+      rosterChecks: [],
+      headerFields: true,
+      ruleMm: 8,
+      decisionRow: true,
+      todoRow: true,
+      todoCount: 5,
+      meetTitle: '会議メモ',
+      subjectsEnabled: false,
+      subjects: {},
+      tocEnabled: true,
+      notebookTitle: '',
+      coverDesign: 'frame',
+      weekDatesEnabled: false,
+      termStartDate: '',
+      seatingTitle: '座席表',
+      seatRows: 5,
+      seatCols: 6,
+      boardPos: 'bottom',
+      monthlyTitle: '',
+      monthlyYear: 2026,
+      monthlyMonth: 12,
+      monthlyStartDow: 'sun',
+      events: {},
+      studentNames: [],
+      nameSize: 'big',
+      termSystem: 'three',
+      schoolYear: 2026,
+      terms: null,
+      holidaysEnabled: true,
+      pageNumbersEnabled: true,
+      coverSubText: '',
+      sections: [{ layout: 'weekly', count: 10, name: '' }]
+    };
+
+    let state = { ...DEFAULT_STATE };
+
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(n)));
+    }
+
+    function freshDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        applyRawState(JSON.parse(raw));
+      } catch (e) {
+        state = freshDefaultState();
+      }
+    }
+
+    function applyRawState(p) {
+      if (!p || typeof p !== 'object') return;
+      state = freshDefaultState();
+      try {
+
+        if (PAPER_SPECS[p.paper]) state.paper = p.paper;
+        if (['screen', 'print', 'file'].includes(p.marginPreset)) state.marginPreset = p.marginPreset;
+        if (['mono', 'color'].includes(p.colorMode)) state.colorMode = p.colorMode;
+        if (['normal', 'light'].includes(p.lineShade)) state.lineShade = p.lineShade;
+        if (LAYOUT_KEYS.includes(p.layout)) state.layout = p.layout;
+
+        state.days = [5, 6].includes(Number(p.days)) ? Number(p.days) : 5;
+        state.periods = clampNum(p.periods, 4, 7, 6);
+        state.twoRows = typeof p.twoRows === 'boolean' ? p.twoRows : true;
+        state.showTime = typeof p.showTime === 'boolean' ? p.showTime : false;
+        if (typeof p.startTime === 'string' && /^\d{2}:\d{2}$/.test(p.startTime)) state.startTime = p.startTime;
+        state.periodMinutes = clampNum(p.periodMinutes, 15, 120, 45);
+        state.goalRow = typeof p.goalRow === 'boolean' ? p.goalRow : true;
+        state.memoRow = typeof p.memoRow === 'boolean' ? p.memoRow : true;
+        if (typeof p.weeklyTitle === 'string') state.weeklyTitle = p.weeklyTitle.slice(0, 50);
+
+        state.students = clampNum(p.students, 1, 40, 35);
+        if (['simple', 'withDate'].includes(p.columns)) state.columns = p.columns;
+        state.showNumber = typeof p.showNumber === 'boolean' ? p.showNumber : true;
+        if (typeof p.obsTitle === 'string') state.obsTitle = p.obsTitle.slice(0, 50);
+        state.obsSplitTwoPages = typeof p.obsSplitTwoPages === 'boolean' ? p.obsSplitTwoPages : false;
+        state.obsColCount = clampNum(p.obsColCount, 1, 3, 1);
+        if (Array.isArray(p.obsColNames)) {
+          state.obsColNames = [0, 1, 2].map(i =>
+            typeof p.obsColNames[i] === 'string' && p.obsColNames[i].trim()
+              ? p.obsColNames[i].slice(0, 12)
+              : ['観察・気づきの記録', '様子', 'メモ'][i]
+          );
+        }
+        state.obsCheckCol = typeof p.obsCheckCol === 'boolean' ? p.obsCheckCol : false;
+        if (typeof p.obsCheckName === 'string' && p.obsCheckName.trim()) state.obsCheckName = p.obsCheckName.slice(0, 8);
+        if (['standard', 'roomy', 'large'].includes(p.obsRowSize)) state.obsRowSize = p.obsRowSize;
+        if (typeof p.rosterTitle === 'string') state.rosterTitle = p.rosterTitle.slice(0, 50);
+        state.rosterColCount = clampNum(p.rosterColCount, 1, 6, 3);
+        if (Array.isArray(p.rosterColNames)) {
+          state.rosterColNames = [0, 1, 2, 3, 4, 5].map(i =>
+            typeof p.rosterColNames[i] === 'string'
+              ? p.rosterColNames[i].slice(0, 12)
+              : ['提出物1', '提出物2', '提出物3', '提出物4', '提出物5', '提出物6'][i]
+          );
+        }
+        state.rosterBoxes = typeof p.rosterBoxes === 'boolean' ? p.rosterBoxes : true;
+        state.rosterChecks = Array.isArray(p.rosterChecks)
+          ? [...new Set(p.rosterChecks.filter(k => typeof k === 'string' && /^\d{1,2}-[0-5]$/.test(k)))].slice(0, 240)
+          : [];
+
+        state.headerFields = typeof p.headerFields === 'boolean' ? p.headerFields : true;
+        state.ruleMm = [7, 8, 10].includes(Number(p.ruleMm)) ? Number(p.ruleMm) : 8;
+        state.decisionRow = typeof p.decisionRow === 'boolean' ? p.decisionRow : true;
+        state.todoRow = typeof p.todoRow === 'boolean' ? p.todoRow : true;
+        state.todoCount = clampNum(p.todoCount, 1, 10, 5);
+        if (typeof p.meetTitle === 'string') state.meetTitle = p.meetTitle.slice(0, 50);
+
+        state.subjectsEnabled = typeof p.subjectsEnabled === 'boolean' ? p.subjectsEnabled : false;
+        state.subjects = {};
+        if (p.subjects && typeof p.subjects === 'object') {
+          for (const [k, v] of Object.entries(p.subjects)) {
+            if (/^[0-5]_[0-6]$/.test(k) && typeof v === 'string') state.subjects[k] = v.slice(0, 6);
+          }
+        }
+        state.tocEnabled = typeof p.tocEnabled === 'boolean' ? p.tocEnabled : true;
+        if (typeof p.notebookTitle === 'string') state.notebookTitle = p.notebookTitle.slice(0, 50);
+        if (['frame', 'ruled', 'minimal'].includes(p.coverDesign)) state.coverDesign = p.coverDesign;
+        state.weekDatesEnabled = typeof p.weekDatesEnabled === 'boolean' ? p.weekDatesEnabled : false;
+        if (typeof p.termStartDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.termStartDate)) state.termStartDate = p.termStartDate;
+        if (typeof p.seatingTitle === 'string') state.seatingTitle = p.seatingTitle.slice(0, 50);
+        state.seatRows = clampNum(p.seatRows, 1, 8, 5);
+        state.seatCols = clampNum(p.seatCols, 1, 8, 6);
+        if (['bottom', 'top'].includes(p.boardPos)) state.boardPos = p.boardPos;
+        if (typeof p.monthlyTitle === 'string') state.monthlyTitle = p.monthlyTitle.slice(0, 50);
+        if (p.monthlyStartDow === 'mon' || p.monthlyStartDow === 'sun') state.monthlyStartDow = p.monthlyStartDow;
+        if (p.events && typeof p.events === 'object' && !Array.isArray(p.events)) {
+          const ev = {};
+          for (const [k, v] of Object.entries(p.events)) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string' && v.trim()) {
+              ev[k] = v.trim().slice(0, 10);
+              if (Object.keys(ev).length >= 200) break;
+            }
+          }
+          state.events = ev;
+        }
+        if (Array.isArray(p.studentNames)) {
+          state.studentNames = p.studentNames
+            .filter(n => typeof n === 'string')
+            .map(n => n.slice(0, 10))
+            .slice(0, 64);
+        }
+        if (['std', 'big', 'max'].includes(p.nameSize)) state.nameSize = p.nameSize;
+        state.monthlyYear = clampNum(p.monthlyYear, 2026, 2028, 2026);
+        state.monthlyMonth = clampNum(p.monthlyMonth, 1, 12, 12);
+        if (['three', 'two'].includes(p.termSystem)) state.termSystem = p.termSystem;
+        state.schoolYear = clampNum(p.schoolYear, 2026, 2027, 2026);
+        state.terms = sanitizeTerms(p.terms, state.termSystem, state.schoolYear);
+        state.holidaysEnabled = typeof p.holidaysEnabled === 'boolean' ? p.holidaysEnabled : true;
+        state.pageNumbersEnabled = typeof p.pageNumbersEnabled === 'boolean' ? p.pageNumbersEnabled : true;
+        if (typeof p.coverSubText === 'string') state.coverSubText = p.coverSubText.slice(0, 60);
+        state.sections = sanitizeSections(p.sections, p);
+      } catch (e) {
+        state = freshDefaultState();
+      }
+    }
+
+    function sanitizeSections(raw, legacy) {
+      const out = [];
+      if (Array.isArray(raw)) {
+        for (const s of raw) {
+          if (s && SECTION_LAYOUTS.includes(s.layout)) {
+            out.push({
+              layout: s.layout,
+              count: clampNum(s.count, 1, 50, 10),
+              name: typeof s.name === 'string' ? s.name.slice(0, 30) : '',
+              ym: typeof s.ym === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s.ym) ? s.ym : '',
+              term: typeof s.term === 'string' ? s.term.slice(0, 12) : '',
+              startMonday: typeof s.startMonday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.startMonday) ? s.startMonday : '',
+              periodLabel: typeof s.periodLabel === 'string' ? s.periodLabel.slice(0, 30) : ''
+            });
+          }
+          if (out.length >= 40) break;
+        }
+      }
+      if (out.length === 0) {
+        const legacyLayout = legacy && LAYOUT_KEYS.includes(legacy.layout) ? legacy.layout : 'weekly';
+        const legacyCount = legacy ? clampNum(legacy.repeatCount, 1, 50, 10) : 10;
+        out.push({ layout: legacyLayout, count: legacyCount, name: '' });
+      }
+      return out;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 3. 共通レイアウト座標エンジン（mm単位・上から原点）
+    // ==========================================
+    function formatPeriodStartTime(baseHHMM, periodIndex, stepMinutes) {
+      const [hhStr, mmStr] = (baseHHMM || '08:45').split(':');
+      const baseTotal = (parseInt(hhStr, 10) || 8) * 60 + (parseInt(mmStr, 10) || 45);
+      const t = baseTotal + periodIndex * stepMinutes;
+      const h = Math.floor(t / 60) % 24;
+      const m = t % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function buildLayoutPagesMm(layoutOverride, opts = {}) {
+      const activeLayout = layoutOverride || state.layout;
+      const spec = PAPER_SPECS[state.paper];
+      const pageW = ptToMm(spec.widthPt);
+      const pageH = ptToMm(spec.heightPt);
+      const margin = getMarginsMm(state.marginPreset);
+
+      const contentX = margin.left;
+      const contentY = margin.top;
+      const contentW = pageW - margin.left - margin.right;
+      const contentH = pageH - margin.top - margin.bottom;
+      const maxX = pageW - margin.right;
+      const maxY = pageH - margin.bottom;
+
+      const isColor = state.colorMode === 'color';
+      const isLight = state.lineShade === 'light';
+
+      const accentColor = isColor ? '#2E4A73' : '#232A35';
+      const accentFill = isColor ? '#EEF2F8' : '#F1F5F9';
+      const mainLineColor = isLight ? '#94A3B8' : '#334155';
+      const subLineColor = isLight ? '#CBD5E1' : '#94A3B8';
+      const textMainColor = '#0F172A';
+      const textMutedColor = '#64748B';
+
+      const thickW = 0.42;
+      const thinW = 0.22;
+
+      const clampX = (x) => Math.min(maxX, Math.max(contentX, x));
+      const clampY = (y) => Math.min(maxY, Math.max(contentY, y));
+
+      const createEmptyPage = () => ({
+        widthMm: pageW,
+        heightMm: pageH,
+        widthPt: spec.widthPt,
+        heightPt: spec.heightPt,
+        rects: [],
+        lines: [],
+        texts: []
+      });
+
+      const addRect = (pg, x, y, w, h, opts = {}) => {
+        const x1 = clampX(x);
+        const y1 = clampY(y);
+        const x2 = clampX(x + w);
+        const y2 = clampY(y + h);
+        if (x2 <= x1 || y2 <= y1) return;
+        pg.rects.push({
+          x: x1, y: y1, w: x2 - x1, h: y2 - y1,
+          fill: opts.fill || null,
+          stroke: opts.stroke || null,
+          strokeWidth: opts.strokeWidth || thinW,
+          checkKey: opts.checkKey || null
+        });
+      };
+
+      const addLine = (pg, x1, y1, x2, y2, opts = {}) => {
+        pg.lines.push({
+          x1: clampX(x1), y1: clampY(y1), x2: clampX(x2), y2: clampY(y2),
+          stroke: opts.stroke || mainLineColor,
+          strokeWidth: opts.strokeWidth || thinW,
+          dashed: Boolean(opts.dashed)
+        });
+      };
+
+      const addText = (pg, text, x, y, opts = {}) => {
+        if (!text) return;
+        pg.texts.push({
+          text: String(text),
+          x: clampX(x), y: clampY(y),
+          fontSizeMm: opts.fontSizeMm || 3.4,
+          color: opts.color || textMainColor,
+          align: opts.align || 'left',
+          bold: Boolean(opts.bold),
+          isTitle: Boolean(opts.isTitle),
+          userText: Boolean(opts.userText)
+        });
+      };
+
+      // レイアウト1：週案
+      if (activeLayout === 'weekly') {
+        const pg = createEmptyPage();
+        let curY = contentY;
+
+        const titleH = 9;
+        const titleStr = (state.weeklyTitle || '週間指導計画').trim() || '週間指導計画';
+        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+
+        const dateBoxW = Math.min(68, contentW * 0.44);
+        const dateBoxX = maxX - dateBoxW;
+        addRect(pg, dateBoxX, curY + 0.8, dateBoxW, 7.2, { stroke: mainLineColor, strokeWidth: thinW });
+        if (opts.weekLabel) {
+          addText(pg, opts.weekLabel, dateBoxX + dateBoxW / 2, curY + 5.6, {
+            fontSizeMm: 2.8, color: textMainColor, align: 'center'
+          });
+        } else {
+          addText(pg, '　　月　　日（　）〜　　月　　日（　）', dateBoxX + dateBoxW / 2, curY + 5.6, {
+            fontSizeMm: 3.1, color: textMutedColor, align: 'center'
+          });
+        }
+        curY += titleH + 1.5;
+
+        if (state.goalRow) {
+          const goalH = 9.5;
+          const labelW = 22;
+          addRect(pg, contentX, curY, labelW, goalH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+          addRect(pg, contentX + labelW, curY, contentW - labelW, goalH, { stroke: mainLineColor, strokeWidth: thickW });
+          addText(pg, '週の目標', contentX + labelW / 2, curY + 6.0, {
+            fontSizeMm: 3.2, color: accentColor, align: 'center', bold: true
+          });
+          curY += goalH + 2;
+        }
+
+        const memoH = state.memoRow ? 22 : 0;
+        const memoGap = state.memoRow ? 2 : 0;
+
+        const gridTop = curY;
+        const gridBottom = maxY - memoH - memoGap;
+        const gridH = Math.max(30, gridBottom - gridTop);
+
+        const dayLabels = state.days === 6 ? ['月', '火', '水', '木', '金', '土'] : ['月', '火', '水', '木', '金'];
+        const numDays = dayLabels.length;
+
+        const periodColW = 10;
+        const timeColW = state.showTime ? 13 : 0;
+        const leftColsW = periodColW + timeColW;
+        const dayColW = (contentW - leftColsW) / numDays;
+
+        const headerRowH = 7.5;
+        const bodyH = gridH - headerRowH;
+        const periodH = bodyH / state.periods;
+
+        addRect(pg, contentX, gridTop, contentW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+        addText(pg, '校時', contentX + periodColW / 2, gridTop + 5.0, {
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+        });
+        if (state.showTime) {
+          addText(pg, '時刻', contentX + periodColW + timeColW / 2, gridTop + 5.0, {
+            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          });
+        }
+        const mondayDate = opts.mondayIso ? parseIso(opts.mondayIso) : null;
+        dayLabels.forEach((d, idx) => {
+          const cx = contentX + leftColsW + dayColW * (idx + 0.5);
+          if (mondayDate) {
+            const dayDate = addDays(mondayDate, idx);
+            addText(pg, `${d} ${dayDate.getMonth() + 1}/${dayDate.getDate()}`, cx, gridTop + 4.3, {
+              fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+            });
+            const hol = state.holidaysEnabled ? JP_HOLIDAYS[toIsoDate(dayDate)] : null;
+            const ev = state.events ? state.events[toIsoDate(dayDate)] : null;
+            const sub = [hol, ev].filter(Boolean).join('・');
+            if (sub) {
+              addText(pg, sub, cx, gridTop + 6.7, {
+                fontSizeMm: 1.7, color: ev ? accentColor : (isColor ? '#B3402A' : textMutedColor),
+                align: 'center', bold: !!ev, isTitle: !!ev
+              });
+            }
+          } else {
+            addText(pg, d, cx, gridTop + 5.2, {
+              fontSizeMm: 3.6, color: accentColor, align: 'center', bold: true
+            });
+          }
+        });
+
+        addRect(pg, contentX, gridTop, contentW, gridH, { stroke: mainLineColor, strokeWidth: thickW });
+
+        addLine(pg, contentX + periodColW, gridTop, contentX + periodColW, gridBottom, { stroke: mainLineColor, strokeWidth: thinW });
+        if (state.showTime) {
+          addLine(pg, contentX + leftColsW, gridTop, contentX + leftColsW, gridBottom, { stroke: mainLineColor, strokeWidth: thinW });
+        }
+        for (let d = 1; d < numDays; d++) {
+          const lx = contentX + leftColsW + dayColW * d;
+          addLine(pg, lx, gridTop, lx, gridBottom, { stroke: mainLineColor, strokeWidth: thinW });
+        }
+
+        for (let p = 0; p < state.periods; p++) {
+          const rowTop = gridTop + headerRowH + periodH * p;
+          addLine(pg, contentX, rowTop, maxX, rowTop, { stroke: mainLineColor, strokeWidth: thinW });
+          addText(pg, String(p + 1), contentX + periodColW / 2, rowTop + periodH * 0.5 + 1.3, {
+            fontSizeMm: 3.6, color: textMainColor, align: 'center', bold: true
+          });
+          if (state.showTime) {
+            const tStr = formatPeriodStartTime(state.startTime, p, state.periodMinutes);
+            addText(pg, tStr, contentX + periodColW + timeColW / 2, rowTop + periodH * 0.5 + 1.1, {
+              fontSizeMm: 2.8, color: textMutedColor, align: 'center'
+            });
+          }
+          if (state.twoRows) {
+            const subY = rowTop + periodH * 0.34;
+            addLine(pg, contentX + leftColsW, subY, maxX, subY, {
+              stroke: subLineColor, strokeWidth: 0.18, dashed: true
+            });
+          }
+        }
+
+        if (state.subjectsEnabled) {
+          for (let p = 0; p < state.periods; p++) {
+            const rowTop = gridTop + headerRowH + periodH * p;
+            const zoneH = state.twoRows ? periodH * 0.34 : periodH;
+            for (let d = 0; d < numDays; d++) {
+              const subj = (state.subjects[`${d}_${p}`] || '').trim();
+              if (!subj) continue;
+              const cx = contentX + leftColsW + dayColW * (d + 0.5);
+              const fitSize = Math.min(3.3, Math.max(2.1, (dayColW - 1.5) / Math.max(1, subj.length)));
+              addText(pg, subj, cx, rowTop + zoneH * 0.5 + fitSize * 0.35, {
+                fontSizeMm: fitSize, color: textMainColor, align: 'center', bold: true, userText: true
+              });
+            }
+          }
+        }
+
+        if (state.memoRow) {
+          const memoTop = gridBottom + memoGap;
+          const memoHeaderH = 6.5;
+          addRect(pg, contentX, memoTop, contentW, memoH, { stroke: mainLineColor, strokeWidth: thickW });
+          addRect(pg, contentX, memoTop, 28, memoHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+          addText(pg, '行事・メモ', contentX + 14, memoTop + 4.6, {
+            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          });
+          const remainMemoH = memoH - memoHeaderH;
+          const line1Y = memoTop + memoHeaderH + remainMemoH * 0.5;
+          addLine(pg, contentX, memoTop + memoHeaderH, maxX, memoTop + memoHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+          addLine(pg, contentX, line1Y, maxX, line1Y, { stroke: subLineColor, strokeWidth: 0.18, dashed: true });
+        }
+
+        return { pages: [pg], rowHeightMm: periodH };
+      }
+
+      // レイアウト2：児童観察記録
+      if (activeLayout === 'observation') {
+        const titleStr = (state.obsTitle || '児童観察記録').trim() || '児童観察記録';
+        const titleH = 9;
+        const headerRowH = 7.5;
+        const availTableH = contentH - titleH - 1.5 - headerRowH;
+
+        const singlePageRowH = availTableH / state.students;
+        const minRowH = state.obsRowSize === 'roomy' ? 12 : state.obsRowSize === 'large' ? 18 : 0;
+        let pageChunks;
+        if (minRowH > 0) {
+          const perPage = Math.max(1, Math.floor(availTableH / minRowH));
+          pageChunks = [];
+          for (let s = 1; s <= state.students; s += perPage) {
+            pageChunks.push({ startIdx: s, count: Math.min(perPage, state.students - s + 1), pageLabel: '' });
+          }
+          if (pageChunks.length > 1) {
+            pageChunks.forEach((c, i) => { c.pageLabel = `（${i + 1} / ${pageChunks.length}）`; });
+          }
+        } else if (state.obsSplitTwoPages && state.students >= 2) {
+          pageChunks = [
+            { startIdx: 1, count: Math.ceil(state.students / 2), pageLabel: '（1 / 2）' },
+            { startIdx: Math.ceil(state.students / 2) + 1, count: Math.floor(state.students / 2), pageLabel: '（2 / 2）' }
+          ];
+        } else {
+          pageChunks = [{ startIdx: 1, count: state.students, pageLabel: '' }];
+        }
+
+        const pages = pageChunks.map(chunk => {
+          const pg = createEmptyPage();
+          let curY = contentY;
+
+          addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, {
+            fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true
+          });
+          addText(pg, '　　年　　組　　記録期間：　　月　　日〜　　月　　日', maxX, curY + 6.0, {
+            fontSizeMm: 3.0, color: textMutedColor, align: 'right'
+          });
+          curY += titleH + 1.5;
+
+          const tableTop = curY;
+          const tableH = maxY - tableTop;
+          const bodyH = tableH - headerRowH;
+          const rowH = bodyH / Math.max(1, chunk.count);
+
+          const numColW = state.showNumber ? 9 : 0;
+          const dateColW = state.columns === 'withDate' ? 20 : 0;
+          const nameColW = Math.min(34, contentW * 0.22);
+          const checkColW = state.obsCheckCol ? 13 : 0;
+          const recordAreaW = contentW - numColW - dateColW - nameColW - checkColW;
+          const colCount = clampNum(state.obsColCount, 1, 3, 1);
+          const recordColW = recordAreaW / colCount;
+
+          addRect(pg, contentX, tableTop, contentW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+
+          let colX = contentX;
+          if (state.showNumber) {
+            addText(pg, '番', colX + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            colX += numColW;
+            addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+          }
+          if (state.columns === 'withDate') {
+            addText(pg, '日付', colX + dateColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            colX += dateColW;
+            addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+          }
+          addText(pg, 'なまえ', colX + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+          colX += nameColW;
+          addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+
+          for (let ci = 0; ci < colCount; ci++) {
+            const nm = (state.obsColNames[ci] || '').trim() || ['観察・気づきの記録', '様子', 'メモ'][ci];
+            addText(pg, nm, colX + recordColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true, isTitle: true });
+            colX += recordColW;
+            if (ci < colCount - 1) {
+              addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+            }
+          }
+          if (state.obsCheckCol) {
+            addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
+            addText(pg, (state.obsCheckName || 'チェック').trim() || 'チェック', colX + checkColW / 2, tableTop + 5.0, { fontSizeMm: 2.6, color: accentColor, align: 'center', bold: true, isTitle: true });
+          }
+
+          addRect(pg, contentX, tableTop, contentW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
+
+          for (let i = 0; i < chunk.count; i++) {
+            const ry = tableTop + headerRowH + rowH * i;
+            addLine(pg, contentX, ry, maxX, ry, { stroke: mainLineColor, strokeWidth: thinW });
+            if (state.showNumber) {
+              const studentNo = chunk.startIdx + i;
+              const numFont = Math.min(3.3, Math.max(2.2, rowH * 0.45));
+              addText(pg, String(studentNo), contentX + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, {
+                fontSizeMm: numFont, color: textMutedColor, align: 'center'
+              });
+            }
+            const sName = state.studentNames[chunk.startIdx + i - 1];
+            if (sName) {
+              const nameCap = Math.min(3.9 * NAME_SIZE_MULT[state.nameSize], rowH * 0.72);
+              const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
+              addText(pg, sName, contentX + numColW + dateColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, {
+                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+              });
+            }
+          }
+
+          return pg;
+        });
+
+        return { pages, rowHeightMm: singlePageRowH };
+      }
+
+      // レイアウト：児童名簿（提出物チェック）
+      if (activeLayout === 'roster') {
+        const titleStr = (state.rosterTitle || '提出物チェック').trim() || '提出物チェック';
+        const titleH = 9;
+        const headerRowH = 7.5;
+        const availTableH = contentH - titleH - 1.5 - headerRowH;
+        const colCount = clampNum(state.rosterColCount, 1, 6, 3);
+        const blocksPerPage = contentW > contentH ? 2 : 1;
+        const targetRowH = 9.2;
+        const rowsPerBlock = Math.max(1, Math.floor(availTableH / targetRowH));
+        const perPage = rowsPerBlock * blocksPerPage;
+        const chunks = [];
+        for (let s = 1; s <= state.students; s += perPage) {
+          chunks.push({ startIdx: s, count: Math.min(perPage, state.students - s + 1), pageLabel: '' });
+        }
+        if (chunks.length > 1) chunks.forEach((c, i) => { c.pageLabel = `（${i + 1} / ${chunks.length}）`; });
+
+        const pages = chunks.map(chunk => {
+          const pg = createEmptyPage();
+          let curY = contentY;
+          addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, { fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true });
+          addText(pg, '　　年　　組', maxX, curY + 6.0, { fontSizeMm: 3.0, color: textMutedColor, align: 'right' });
+          curY += titleH + 1.5;
+          const tableTop = curY;
+          const gutter = blocksPerPage === 2 ? 8 : 0;
+          const blockW = (contentW - gutter * (blocksPerPage - 1)) / blocksPerPage;
+          const rowsThisPage = Math.ceil(chunk.count / blocksPerPage);
+          const rowH = Math.min(targetRowH, (maxY - tableTop - headerRowH) / Math.max(1, rowsThisPage));
+          const tableH = headerRowH + rowH * rowsThisPage;
+
+          for (let b = 0; b < blocksPerPage; b++) {
+            const blockStart = chunk.startIdx + b * rowsThisPage;
+            const blockCount = Math.min(rowsThisPage, chunk.count - b * rowsThisPage);
+            if (blockCount <= 0) break;
+            const bx = contentX + b * (blockW + gutter);
+            const numColW = 8;
+            const nameColW = Math.min(36, blockW * 0.34);
+            const checkColW = (blockW - numColW - nameColW) / colCount;
+
+            addRect(pg, bx, tableTop, blockW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+            addText(pg, '番', bx + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            addText(pg, 'なまえ', bx + numColW + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+            for (let ci = 0; ci < colCount; ci++) {
+              const nm = (state.rosterColNames[ci] || '').trim();
+              if (nm) addText(pg, nm, bx + numColW + nameColW + checkColW * (ci + 0.5), tableTop + 5.0, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, isTitle: true });
+            }
+            addRect(pg, bx, tableTop, blockW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
+            addLine(pg, bx + numColW, tableTop, bx + numColW, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
+            addLine(pg, bx + numColW + nameColW, tableTop, bx + numColW + nameColW, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
+            for (let ci = 1; ci < colCount; ci++) {
+              const lx = bx + numColW + nameColW + checkColW * ci;
+              addLine(pg, lx, tableTop, lx, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
+            }
+            for (let i = 0; i < blockCount; i++) {
+              const ry = tableTop + headerRowH + rowH * i;
+              if (i > 0) addLine(pg, bx, ry, bx + blockW, ry, { stroke: mainLineColor, strokeWidth: thinW });
+              const studentNo = blockStart + i;
+              const numFont = Math.min(3.3, Math.max(2.2, rowH * 0.4));
+              addText(pg, String(studentNo), bx + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, { fontSizeMm: numFont, color: textMutedColor, align: 'center' });
+              const sName = state.studentNames[studentNo - 1];
+              if (sName) {
+                const nameCap = Math.min(3.9 * NAME_SIZE_MULT[state.nameSize], rowH * 0.72);
+                const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
+                addText(pg, sName, bx + numColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, { fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true });
+              }
+              if (state.rosterBoxes) {
+                const boxSize = Math.min(4.4, rowH * 0.52);
+                for (let ci = 0; ci < colCount; ci++) {
+                  const cxp = bx + numColW + nameColW + checkColW * ci + (checkColW - boxSize) / 2;
+                  const cyp = ry + (rowH - boxSize) / 2;
+                  const key = `${studentNo}-${ci}`;
+                  addRect(pg, cxp, cyp, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.3, checkKey: key });
+                  if (state.rosterChecks.includes(key)) {
+                    addLine(pg, cxp + boxSize * 0.16, cyp + boxSize * 0.54, cxp + boxSize * 0.40, cyp + boxSize * 0.80, { stroke: accentColor, strokeWidth: 0.55 });
+                    addLine(pg, cxp + boxSize * 0.40, cyp + boxSize * 0.80, cxp + boxSize * 0.86, cyp + boxSize * 0.20, { stroke: accentColor, strokeWidth: 0.55 });
+                  }
+                }
+              }
+            }
+          }
+          return pg;
+        });
+        return { pages, rowHeightMm: targetRowH };
+      }
+
+      // レイアウト4：座席表
+      if (activeLayout === 'seating') {
+        const pg = createEmptyPage();
+        let curY = contentY;
+        const titleStr = (state.seatingTitle || '座席表').trim() || '座席表';
+        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+        addText(pg, '　　年　　組', maxX, curY + 6.0, { fontSizeMm: 3.2, color: textMutedColor, align: 'right' });
+        curY += 10;
+
+        const boardH = 9;
+        const boardGap = 3;
+        const gridTop = state.boardPos === 'top' ? curY + boardH + boardGap : curY;
+        const gridBottom = state.boardPos === 'top' ? maxY : maxY - boardH - boardGap;
+        const boardY = state.boardPos === 'top' ? curY : maxY - boardH;
+
+        addRect(pg, contentX, boardY, contentW, boardH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+        addText(pg, '黒板', contentX + contentW / 2, boardY + 6.0, { fontSizeMm: 3.4, color: accentColor, align: 'center', bold: true });
+        const viewLabel = state.boardPos === 'bottom' ? '先生目線' : '児童目線';
+        addText(pg, viewLabel, maxX - 2, boardY + 6.0, { fontSizeMm: 2.8, color: textMutedColor, align: 'right' });
+
+        const rows = state.seatRows, cols = state.seatCols;
+        const gap = 1.6;
+        const cellW = (contentW - gap * (cols - 1)) / cols;
+        const cellH = ((gridBottom - gridTop) - gap * (rows - 1)) / rows;
+        for (let visRow = 0; visRow < rows; visRow++) {
+          const rowFromFront = state.boardPos === 'bottom' ? (rows - 1 - visRow) : visRow;
+          for (let c = 0; c < cols; c++) {
+            const x = contentX + c * (cellW + gap);
+            const y = gridTop + visRow * (cellH + gap);
+            addRect(pg, x, y, cellW, cellH, { stroke: mainLineColor, strokeWidth: thinW });
+            const no = rowFromFront * cols + c + 1;
+            addText(pg, String(no), x + 1.8, y + 3.8, { fontSizeMm: 2.6, color: textMutedColor });
+            const sName = state.studentNames[no - 1];
+            if (sName) {
+              const nameCap = Math.min(4.4 * NAME_SIZE_MULT[state.nameSize], cellH * 0.36);
+              const nfs = Math.max(2.2, Math.min(nameCap, (cellW - 4) / Math.max(1, sName.length)));
+              addText(pg, sName, x + cellW / 2, y + cellH / 2 + nfs * 0.35, {
+                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+              });
+            }
+          }
+        }
+        return { pages: [pg], rowHeightMm: cellH };
+      }
+
+      // レイアウト5：月間予定表
+      if (activeLayout === 'monthly') {
+        const pg = createEmptyPage();
+        let curY = contentY;
+        const y = opts.ym ? Number(opts.ym.slice(0, 4)) : state.monthlyYear;
+        const mo = opts.ym ? Number(opts.ym.slice(5, 7)) : state.monthlyMonth;
+        // セクションごとに年月が決まっている場合は、その月の見出しを必ず使う（全体共通の見出しタイトルは使わない）
+        const titleStr = opts.ym
+          ? `${y}年${mo}月 予定表`
+          : ((state.monthlyTitle || '').trim() || `${y}年${mo}月 予定表`);
+        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+        curY += 10;
+
+        const startBase = state.monthlyStartDow === 'mon' ? 1 : 0;
+        const dowLabels = startBase === 1 ? ['月', '火', '水', '木', '金', '土', '日'] : ['日', '月', '火', '水', '木', '金', '土'];
+        const first = new Date(y, mo - 1, 1);
+        const startDow = (first.getDay() - startBase + 7) % 7;
+        const daysInMonth = new Date(y, mo, 0).getDate();
+        const rows = Math.ceil((startDow + daysInMonth) / 7);
+        const colW = contentW / 7;
+        const headerH = 7;
+        const cellH = (maxY - curY - headerH) / rows;
+
+        addRect(pg, contentX, curY, contentW, headerH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
+        dowLabels.forEach((d, i) => {
+          const dowVal = (startBase + i) % 7;
+          const c = isColor ? (dowVal === 0 ? '#B3402A' : (dowVal === 6 ? '#2E4A73' : textMainColor)) : textMainColor;
+          addText(pg, d, contentX + colW * (i + 0.5), curY + 4.9, { fontSizeMm: 3.1, color: c, align: 'center', bold: true });
+        });
+        const gridTop = curY + headerH;
+        addRect(pg, contentX, gridTop, contentW, cellH * rows, { stroke: mainLineColor, strokeWidth: thickW });
+        for (let i = 1; i < 7; i++) {
+          addLine(pg, contentX + colW * i, gridTop, contentX + colW * i, gridTop + cellH * rows, { stroke: subLineColor, strokeWidth: thinW });
+        }
+        for (let r = 1; r < rows; r++) {
+          addLine(pg, contentX, gridTop + cellH * r, maxX, gridTop + cellH * r, { stroke: subLineColor, strokeWidth: thinW });
+        }
+        for (let cell = 0; cell < rows * 7; cell++) {
+          const dayNum = cell - startDow + 1;
+          if (dayNum < 1 || dayNum > daysInMonth) continue;
+          const r = Math.floor(cell / 7), cIdx = cell % 7;
+          const dateObj = new Date(y, mo - 1, dayNum);
+          const dowVal = dateObj.getDay();
+          const hol = state.holidaysEnabled ? JP_HOLIDAYS[toIsoDate(dateObj)] : null;
+          const ev = state.events ? state.events[toIsoDate(dateObj)] : null;
+          const numColor = hol && isColor ? '#B3402A' : (isColor ? (dowVal === 0 ? '#B3402A' : (dowVal === 6 ? '#2E4A73' : textMainColor)) : textMainColor);
+          addText(pg, String(dayNum), contentX + colW * cIdx + 1.8, gridTop + cellH * r + 4.4, {
+            fontSizeMm: 3.0, color: numColor, bold: dowVal === 0 || dowVal === 6 || !!hol
+          });
+          if (hol) {
+            addText(pg, hol, contentX + colW * cIdx + 1.8, gridTop + cellH * r + 8.0, {
+              fontSizeMm: 1.9, color: isColor ? '#B3402A' : textMutedColor
+            });
+          }
+          if (ev) {
+            addText(pg, ev, contentX + colW * cIdx + 1.8, gridTop + cellH * r + (hol ? 11.8 : 8.2), {
+              fontSizeMm: 2.2, color: accentColor, bold: true, isTitle: true
+            });
+          }
+        }
+        // 週案リンク用メタ（各週行の月曜日と、右下の小さなボタンの矩形）
+        const weekLinks = [];
+        for (let r = 0; r < rows; r++) {
+          const rowStart = new Date(y, mo - 1, 1 - startDow + r * 7);
+          const monday = addDays(rowStart, (1 - startBase + 7) % 7);
+          weekLinks.push({
+            mondayIso: toIsoDate(monday),
+            chipRectMm: { x: maxX - 23, y: gridTop + cellH * (r + 1) - 7.5, w: 21, h: 6 }
+          });
+        }
+        pg.weekLinks = weekLinks;
+        return { pages: [pg], rowHeightMm: cellH };
+      }
+
+      // レイアウト6：学期の区切りページ
+      if (activeLayout === 'divider') {
+        const pg = createEmptyPage();
+        const name = (opts.dividerName || '学期').trim() || '学期';
+        const period = opts.dividerPeriod || '';
+        const cx = contentX + contentW / 2;
+        const midY = contentY + contentH * 0.40;
+        addLine(pg, cx - 30, midY - 14, cx + 30, midY - 14, { stroke: accentColor, strokeWidth: thickW });
+        addText(pg, name, cx, midY, { fontSizeMm: 10, color: accentColor, bold: true, align: 'center', isTitle: true });
+        if (period) {
+          addText(pg, period, cx, midY + 10, { fontSizeMm: 3.6, color: textMutedColor, align: 'center', isTitle: true });
+        }
+        addLine(pg, cx - 30, midY + 17, cx + 30, midY + 17, { stroke: accentColor, strokeWidth: thickW });
+        return { pages: [pg], rowHeightMm: 10 };
+      }
+
+      // レイアウト3：会議メモ
+      if (activeLayout === 'meeting') {
+      const pg = createEmptyPage();
+      let curY = contentY;
+
+      const titleStr = (state.meetTitle || '会議メモ').trim() || '会議メモ';
+      addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+      curY += 9.5;
+
+      if (state.headerFields) {
+        const boxH = 16;
+        const halfW = contentW / 2;
+        const rowH = boxH / 2;
+        const labelW = 18;
+
+        addRect(pg, contentX, curY, contentW, boxH, { stroke: mainLineColor, strokeWidth: thickW });
+        addRect(pg, contentX, curY, labelW, boxH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addRect(pg, contentX + halfW, curY, labelW, boxH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+
+        addLine(pg, contentX, curY + rowH, maxX, curY + rowH, { stroke: mainLineColor, strokeWidth: thinW });
+        addLine(pg, contentX + halfW, curY, contentX + halfW, curY + boxH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        addText(pg, '日付', contentX + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '場所', contentX + halfW + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '会議名', contentX + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '出席者', contentX + halfW + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+
+        curY += boxH + 3;
+      }
+
+      const decisionH = state.decisionRow ? 22 : 0;
+      const decisionGap = state.decisionRow ? 3 : 0;
+
+      const todoLineH = 6.8;
+      const todoHeaderH = 6.5;
+      const todoH = state.todoRow ? (todoHeaderH + state.todoCount * todoLineH) : 0;
+      const todoGap = state.todoRow ? 3 : 0;
+
+      const memoBottom = maxY - decisionH - decisionGap - todoH - todoGap;
+      const memoAvailH = Math.max(20, memoBottom - curY);
+
+      const ruleStep = state.ruleMm || 8;
+      const numRuleLines = Math.max(1, Math.floor(memoAvailH / ruleStep));
+      for (let i = 1; i <= numRuleLines; i++) {
+        const ly = curY + i * ruleStep;
+        if (ly <= memoBottom) {
+          addLine(pg, contentX, ly, maxX, ly, { stroke: subLineColor, strokeWidth: 0.22 });
+        }
+      }
+
+      let bottomCursor = memoBottom + decisionGap;
+
+      if (state.decisionRow) {
+        const decHeaderH = 6.5;
+        addRect(pg, contentX, bottomCursor, contentW, decisionH, { stroke: mainLineColor, strokeWidth: thickW });
+        addRect(pg, contentX, bottomCursor, 26, decHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addText(pg, '決定事項', contentX + 13, bottomCursor + 4.6, {
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+        });
+        addLine(pg, contentX, bottomCursor + decHeaderH, maxX, bottomCursor + decHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        const midY = bottomCursor + decHeaderH + (decisionH - decHeaderH) * 0.5;
+        addLine(pg, contentX, midY, maxX, midY, { stroke: subLineColor, strokeWidth: 0.2, dashed: true });
+        bottomCursor += decisionH + todoGap;
+      }
+
+      if (state.todoRow) {
+        addRect(pg, contentX, bottomCursor, contentW, todoH, { stroke: mainLineColor, strokeWidth: thickW });
+        addRect(pg, contentX, bottomCursor, 26, todoHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addText(pg, 'ToDo', contentX + 13, bottomCursor + 4.6, {
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+        });
+        addLine(pg, contentX, bottomCursor + todoHeaderH, maxX, bottomCursor + todoHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        for (let t = 0; t < state.todoCount; t++) {
+          const rowTop = bottomCursor + todoHeaderH + t * todoLineH;
+          if (t > 0) {
+            addLine(pg, contentX, rowTop, maxX, rowTop, { stroke: subLineColor, strokeWidth: 0.2 });
+          }
+          const boxSize = 4.3;
+          const bx = contentX + 3.0;
+          const by = rowTop + (todoLineH - boxSize) / 2;
+          addRect(pg, bx, by, boxSize, boxSize, { stroke: accentColor, strokeWidth: 0.42 });
+          addLine(pg, bx + boxSize + 2.6, rowTop + todoLineH - 1.7, maxX - 3, rowTop + todoLineH - 1.7, { stroke: subLineColor, strokeWidth: 0.22 });
+        }
+      }
+
+      return { pages: [pg], rowHeightMm: ruleStep };
+      }
+
+      return { pages: [createEmptyPage()], rowHeightMm: 0 };
+    }
+
+    function toggleRosterCheck(key) {
+      const i = state.rosterChecks.indexOf(key);
+      if (i >= 0) state.rosterChecks.splice(i, 1);
+      else state.rosterChecks.push(key);
+      saveState();
+      renderSvgPreview();
+    }
+
+    // ==========================================
+    // 4. SVGプレビュー描画
+    // ==========================================
+    function renderSvgPreview() {
+      const { pages, rowHeightMm } = buildLayoutPagesMm();
+      const wrapper = document.getElementById('svgPreviewWrapper');
+      wrapper.innerHTML = '';
+
+      const warningBox = document.getElementById('obsRowHeightWarning');
+      if (state.layout === 'observation' && state.obsRowSize === 'standard' && rowHeightMm < 8) {
+        warningBox.classList.remove('hidden');
+        document.getElementById('obsCalcRowHeightText').textContent = rowHeightMm.toFixed(1);
+      } else {
+        warningBox.classList.add('hidden');
+      }
+
+      const svgNS = 'http://www.w3.org/2000/svg';
+
+      pages.forEach((pg, idx) => {
+        const card = document.createElement('div');
+        card.className = 'w-full flex flex-col items-center gap-2';
+
+        if (pages.length > 1) {
+          const badge = document.createElement('span');
+          badge.className = 'text-[11px] font-black';
+          badge.style.color = '#7A736A';
+          badge.textContent = `${idx + 1}ページ目 / 全${pages.length}ページ`;
+          card.appendChild(badge);
+        }
+
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('viewBox', `0 0 ${pg.widthMm} ${pg.heightMm}`);
+        svg.setAttribute('class', 'sheet-shadow w-full h-auto bg-white');
+        svg.style.maxWidth = pg.widthMm >= pg.heightMm ? '640px' : '480px';
+
+        const bg = document.createElementNS(svgNS, 'rect');
+        bg.setAttribute('x', '0');
+        bg.setAttribute('y', '0');
+        bg.setAttribute('width', String(pg.widthMm));
+        bg.setAttribute('height', String(pg.heightMm));
+        bg.setAttribute('fill', '#ffffff');
+        svg.appendChild(bg);
+
+        pg.rects.forEach(r => {
+          const el = document.createElementNS(svgNS, 'rect');
+          el.setAttribute('x', String(r.x));
+          el.setAttribute('y', String(r.y));
+          el.setAttribute('width', String(r.w));
+          el.setAttribute('height', String(r.h));
+          el.setAttribute('fill', r.fill || 'none');
+          if (r.stroke) {
+            el.setAttribute('stroke', r.stroke);
+            el.setAttribute('stroke-width', String(r.strokeWidth));
+          }
+          svg.appendChild(el);
+          if (r.checkKey) {
+            el.setAttribute('fill', 'rgba(46,74,115,0.06)');
+            el.style.pointerEvents = 'all';
+            el.style.cursor = 'pointer';
+            el.addEventListener('click', () => toggleRosterCheck(r.checkKey));
+          }
+        });
+
+        pg.lines.forEach(l => {
+          const el = document.createElementNS(svgNS, 'line');
+          el.setAttribute('x1', String(l.x1));
+          el.setAttribute('y1', String(l.y1));
+          el.setAttribute('x2', String(l.x2));
+          el.setAttribute('y2', String(l.y2));
+          el.setAttribute('stroke', l.stroke);
+          el.setAttribute('stroke-width', String(l.strokeWidth));
+          if (l.dashed) el.setAttribute('stroke-dasharray', '1.1,1.1');
+          svg.appendChild(el);
+        });
+
+        pg.texts.forEach(t => {
+          const el = document.createElementNS(svgNS, 'text');
+          el.setAttribute('x', String(t.x));
+          el.setAttribute('y', String(t.y));
+          el.setAttribute('font-size', String(t.fontSizeMm));
+          el.setAttribute('fill', t.color);
+          el.setAttribute('font-weight', t.bold ? '700' : '500');
+          el.setAttribute('font-family', "'Zen Kaku Gothic New', sans-serif");
+          if (t.align === 'center') el.setAttribute('text-anchor', 'middle');
+          else if (t.align === 'right') el.setAttribute('text-anchor', 'end');
+          else el.setAttribute('text-anchor', 'start');
+          el.textContent = t.text;
+          svg.appendChild(el);
+        });
+
+        card.appendChild(svg);
+        wrapper.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 5. フォント読み込み（同梱サブセット＋保険の全体フォント）
+    // ==========================================
+    let labelFontBytesCache = null;
+    let jisFontBytesCache = null;
+    let fullFontBytesCache = null;
+
+    async function fetchB64FontBytes(path, cacheKey) {
+      if (cacheKey === 'label' && labelFontBytesCache) return labelFontBytesCache;
+      if (cacheKey === 'jis' && jisFontBytesCache) return jisFontBytesCache;
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(`フォントファイル（${path}）を読み込めませんでした。`);
+      const text = await res.text();
+      const bin = atob(text.replace(/\s/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      if (cacheKey === 'label') labelFontBytesCache = bytes;
+      if (cacheKey === 'jis') jisFontBytesCache = bytes;
+      return bytes;
+    }
+
+    async function fetchFullFontBytes() {
+      if (fullFontBytesCache) return fullFontBytesCache;
+      const url = 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('日本語フォントの取得に失敗しました。ネットワーク接続を確認してから再度お試しください。');
+      const buf = await res.arrayBuffer();
+      if (!buf || buf.byteLength < 100000) throw new Error('日本語フォントの取得に失敗しました。');
+      fullFontBytesCache = new Uint8Array(buf);
+      return fullFontBytesCache;
+    }
+
+    function textCoveredBy(text, set) {
+      for (const ch of String(text || '')) {
+        if (!set.has(ch)) return false;
+      }
+      return true;
+    }
+
+    /**
+     * 使うフォントを決める。
+     * - ラベル用フォント（同梱・軽量）: 固定文言はすべてこれで描く
+     * - ユーザー文字用フォント: タイトル・教科名など利用者が入れた文字に応じて
+     *   ラベル用 → JIS用（同梱） → 全体（CDN） の順に選ぶ
+     * 戻り値: { labelFont, titleFont, mode: 'label' | 'jis' | 'full' }
+     */
+    async function resolveFonts(pdfDoc, userTexts) {
+      pdfDoc.registerFontkit(window.fontkit);
+      const texts = Array.isArray(userTexts) ? userTexts : [userTexts];
+
+      let labelFont = null;
+      try {
+        const labelBytes = await fetchB64FontBytes('font/label-subset.b64', 'label');
+        labelFont = await pdfDoc.embedFont(labelBytes, { subset: false });
+      } catch (e) {
+        labelFont = null;
+      }
+
+      if (!labelFont) {
+        // 同梱フォントが読めない場合は全体フォントで両方まかなう
+        const fullBytes = await fetchFullFontBytes();
+        const fullFont = await pdfDoc.embedFont(fullBytes, { subset: false });
+        return { labelFont: fullFont, titleFont: fullFont, mode: 'full' };
+      }
+
+      if (texts.every(t => textCoveredBy(t, LABEL_SET))) {
+        return { labelFont, titleFont: labelFont, mode: 'label' };
+      }
+      if (texts.every(t => textCoveredBy(t, JIS_SET))) {
+        try {
+          const jisBytes = await fetchB64FontBytes('font/jp-subset.b64', 'jis');
+          const jisFont = await pdfDoc.embedFont(jisBytes, { subset: false });
+          return { labelFont, titleFont: jisFont, mode: 'jis' };
+        } catch (e) { /* 次の全体フォントへ */ }
+      }
+      const fullBytes = await fetchFullFontBytes();
+      const fullFont = await pdfDoc.embedFont(fullBytes, { subset: false });
+      return { labelFont, titleFont: fullFont, mode: 'full' };
+    }
+
+    // ==========================================
+    // 6. ベクターPDF生成
+    // ==========================================
+    function hexToPdfRgb(hex, PDFLib) {
+      const clean = (hex || '#000000').replace('#', '');
+      const num = parseInt(clean, 16);
+      const r = ((num >> 16) & 255) / 255;
+      const g = ((num >> 8) & 255) / 255;
+      const b = (num & 255) / 255;
+      return PDFLib.rgb(r, g, b);
+    }
+
+    function setPdfAlert(message) {
+      const wrap = document.getElementById('pdfStatusAlert');
+      const p = wrap.querySelector('p');
+      if (!message) {
+        wrap.classList.add('hidden');
+        p.textContent = '';
+        return;
+      }
+      p.textContent = message;
+      wrap.classList.remove('hidden');
+    }
+
+    let pendingCheckFields = [];
+
+    function finalizeCheckFields(pdfDoc) {
+      if (!pendingCheckFields.length) return;
+      try {
+        const form = pdfDoc.getForm();
+        pendingCheckFields.forEach((f, i) => {
+          const field = form.createCheckBox(`roster_check_${i}`);
+          field.addToPage(f.page, { x: f.x, y: f.y, width: f.w, height: f.h, borderWidth: 0 });
+          if (f.checked) field.check();
+          else field.uncheck();
+        });
+        form.updateFieldAppearances();
+      } catch (e) {
+        // フォーム化に失敗しても、描かれた四角と✓でPDF自体は使える
+      }
+      pendingCheckFields = [];
+    }
+
+    function drawLayoutPageToPdf(pdfPage, pageLayoutMm, fonts, PDFLib) {
+      const pageHeightPt = pageLayoutMm.heightPt;
+      const toPdfY = (topMm) => pageHeightPt - mmToPt(topMm);
+
+      pageLayoutMm.rects.forEach(r => {
+        const drawOpts = {
+          x: mmToPt(r.x),
+          y: pageHeightPt - mmToPt(r.y + r.h),
+          width: mmToPt(r.w),
+          height: mmToPt(r.h)
+        };
+        if (r.fill) drawOpts.color = hexToPdfRgb(r.fill, PDFLib);
+        if (r.stroke) {
+          drawOpts.borderColor = hexToPdfRgb(r.stroke, PDFLib);
+          drawOpts.borderWidth = mmToPt(r.strokeWidth);
+        }
+        pdfPage.drawRectangle(drawOpts);
+        if (r.checkKey) {
+          pendingCheckFields.push({
+            page: pdfPage, x: drawOpts.x, y: drawOpts.y, w: drawOpts.width, h: drawOpts.height,
+            checked: state.rosterChecks.includes(r.checkKey)
+          });
+        }
+      });
+
+      pageLayoutMm.lines.forEach(l => {
+        const lineOpts = {
+          start: { x: mmToPt(l.x1), y: toPdfY(l.y1) },
+          end:   { x: mmToPt(l.x2), y: toPdfY(l.y2) },
+          thickness: mmToPt(l.strokeWidth),
+          color: hexToPdfRgb(l.stroke, PDFLib)
+        };
+        if (l.dashed) lineOpts.dashArray = [mmToPt(1.1), mmToPt(1.1)];
+        pdfPage.drawLine(lineOpts);
+      });
+
+      pageLayoutMm.texts.forEach(t => {
+        const font = (t.isTitle || t.userText) ? fonts.titleFont : fonts.labelFont;
+        const sizePt = mmToPt(t.fontSizeMm);
+        const textWidthPt = font.widthOfTextAtSize(t.text, sizePt);
+        let drawX = mmToPt(t.x);
+        if (t.align === 'center') drawX -= textWidthPt / 2;
+        else if (t.align === 'right') drawX -= textWidthPt;
+        pdfPage.drawText(t.text, {
+          x: Math.max(0, drawX),
+          y: Math.max(0, toPdfY(t.y)),
+          size: sizePt,
+          font,
+          color: hexToPdfRgb(t.color, PDFLib)
+        });
+      });
+    }
+
+    function drawNotebookCoverPage(pdfPage, spec, titleText, fonts, PDFLib, subText = '') {
+      const pageW = ptToMm(spec.widthPt);
+      const pageH = ptToMm(spec.heightPt);
+      const isColor = state.colorMode === 'color';
+      const accentHex = isColor ? '#2E4A73' : '#232A35';
+      const borderHex = isColor ? '#2E4A73' : '#334155';
+
+      if (state.coverDesign === 'ruled') {
+        // 罫線ノート風：横罫と左マージン線
+        for (let yMm = 22; yMm < pageH - 12; yMm += 10) {
+          pdfPage.drawLine({
+            start: { x: mmToPt(10), y: mmToPt(pageH - yMm) },
+            end: { x: mmToPt(pageW - 10), y: mmToPt(pageH - yMm) },
+            thickness: mmToPt(0.22),
+            color: hexToPdfRgb('#C9D2DE', PDFLib)
+          });
+        }
+        pdfPage.drawLine({
+          start: { x: mmToPt(16), y: mmToPt(10) },
+          end: { x: mmToPt(16), y: mmToPt(pageH - 10) },
+          thickness: mmToPt(0.3),
+          color: hexToPdfRgb('#D8A7A0', PDFLib)
+        });
+      }
+
+      const frameM = 14;
+      if (state.coverDesign === 'frame') {
+        pdfPage.drawRectangle({
+          x: mmToPt(frameM),
+          y: mmToPt(frameM),
+          width: mmToPt(pageW - frameM * 2),
+          height: mmToPt(pageH - frameM * 2),
+          borderColor: hexToPdfRgb(borderHex, PDFLib),
+          borderWidth: mmToPt(0.5)
+        });
+      }
+
+      const titleSizePt = mmToPt(state.coverDesign === 'minimal' ? 8.6 : 7.5);
+      const titleW = fonts.titleFont.widthOfTextAtSize(titleText, titleSizePt);
+      pdfPage.drawText(titleText, {
+        x: (spec.widthPt - titleW) / 2,
+        y: spec.heightPt * 0.62,
+        size: titleSizePt,
+        font: fonts.titleFont,
+        color: hexToPdfRgb(accentHex, PDFLib)
+      });
+
+      const lineW = Math.min(spec.widthPt * 0.62, Math.max(titleW + 30, 180));
+      pdfPage.drawLine({
+        start: { x: (spec.widthPt - lineW) / 2, y: spec.heightPt * 0.595 },
+        end:   { x: (spec.widthPt + lineW) / 2, y: spec.heightPt * 0.595 },
+        thickness: mmToPt(0.45),
+        color: hexToPdfRgb(accentHex, PDFLib)
+      });
+
+      if (subText) {
+        const subSizePt = mmToPt(3.6);
+        const subW = fonts.titleFont.widthOfTextAtSize(subText, subSizePt);
+        pdfPage.drawText(subText, {
+          x: (spec.widthPt - subW) / 2,
+          y: spec.heightPt * 0.545,
+          size: subSizePt,
+          font: fonts.titleFont,
+          color: hexToPdfRgb('#64748B', PDFLib)
+        });
+      }
+
+      const fieldSizePt = mmToPt(4.2);
+      const yearLabel = '20　　年度';
+      const yearW = fonts.labelFont.widthOfTextAtSize(yearLabel, fieldSizePt);
+      pdfPage.drawText(yearLabel, {
+        x: (spec.widthPt - yearW) / 2,
+        y: spec.heightPt * 0.44,
+        size: fieldSizePt,
+        font: fonts.labelFont,
+        color: hexToPdfRgb('#334155', PDFLib)
+      });
+
+      const nameLabel = 'なまえ：　　　　　　　　　　　　';
+      const nameW = fonts.labelFont.widthOfTextAtSize(nameLabel, fieldSizePt);
+      const nameX = (spec.widthPt - nameW) / 2;
+      const nameY = spec.heightPt * 0.34;
+      pdfPage.drawText(nameLabel, {
+        x: nameX,
+        y: nameY,
+        size: fieldSizePt,
+        font: fonts.labelFont,
+        color: hexToPdfRgb('#0F172A', PDFLib)
+      });
+      pdfPage.drawLine({
+        start: { x: nameX, y: nameY - 4 },
+        end:   { x: nameX + nameW, y: nameY - 4 },
+        thickness: mmToPt(0.3),
+        color: hexToPdfRgb('#475569', PDFLib)
+      });
+    }
+
+    function getTitleForLayout(layout) {
+      if (layout === 'weekly') return (state.weeklyTitle || '週間指導計画').trim() || '週間指導計画';
+      if (layout === 'observation') return (state.obsTitle || '児童観察記録').trim() || '児童観察記録';
+      if (layout === 'seating') return (state.seatingTitle || '座席表').trim() || '座席表';
+      if (layout === 'monthly') return (state.monthlyTitle || '').trim() || `${state.monthlyYear}年${state.monthlyMonth}月 予定表`;
+      if (layout === 'roster') return (state.rosterTitle || '提出物チェック').trim() || '提出物チェック';
+      if (layout === 'divider') return (state.notebookTitle || 'ノートブック').trim() || 'ノートブック';
+      return (state.meetTitle || '会議メモ').trim() || '会議メモ';
+    }
+
+    function getCurrentTitleText() {
+      return getTitleForLayout(state.layout);
+    }
+
+    function getAllUserTexts() {
+      const texts = [state.weeklyTitle, state.obsTitle, state.meetTitle, state.notebookTitle, state.seatingTitle, state.monthlyTitle, state.coverSubText];
+      if (Array.isArray(state.obsColNames)) texts.push(...state.obsColNames);
+      texts.push(state.rosterTitle);
+      if (Array.isArray(state.rosterColNames)) texts.push(...state.rosterColNames);
+      texts.push(state.obsCheckName);
+      if (state.events) texts.push(...Object.values(state.events));
+      if (Array.isArray(state.studentNames)) texts.push(...state.studentNames);
+      for (const sec of state.sections) { if (sec && sec.name) texts.push(sec.name); }
+      if (Array.isArray(state.terms)) for (const t of state.terms) { if (t && t.name) texts.push(t.name); }
+      if (state.subjectsEnabled) {
+        for (const v of Object.values(state.subjects)) texts.push(v);
+      }
+      return texts.filter(t => typeof t === 'string' && t.trim());
+    }
+
+    // ページ内リンク（目次ジャンプ用）を追加する
+    function addLinkAnnot(pdfDoc, page, rect, targetPage, PDFLib) {
+      const annot = pdfDoc.context.obj({
+        Type: 'Annot',
+        Subtype: 'Link',
+        Rect: pdfDoc.context.obj(rect),
+        Border: pdfDoc.context.obj([0, 0, 0]),
+        Dest: pdfDoc.context.obj([targetPage.ref, PDFLib.PDFName.of('Fit')])
+      });
+      const annotRef = pdfDoc.context.register(annot);
+      let annots = page.node.lookup(PDFLib.PDFName.of('Annots'));
+      if (!annots) {
+        annots = pdfDoc.context.obj([]);
+        page.node.set(PDFLib.PDFName.of('Annots'), annots);
+      }
+      annots.push(annotRef);
+    }
+
+    // 目次ページを描き、行ごとのリンク矩形（PDFポイント）を返す
+    function drawTocPage(pdfPage, spec, entries, fonts, PDFLib, continued = false) {
+      const margin = getMarginsMm(state.marginPreset);
+      const x0 = mmToPt(margin.left);
+      const x1 = spec.widthPt - mmToPt(margin.right);
+      const topY = spec.heightPt - mmToPt(margin.top);
+      const isColor = state.colorMode === 'color';
+      const accent = hexToPdfRgb(isColor ? '#2E4A73' : '#232A35', PDFLib);
+      const main = hexToPdfRgb('#0F172A', PDFLib);
+      const muted = hexToPdfRgb('#64748B', PDFLib);
+      const hair = hexToPdfRgb('#CBD5E1', PDFLib);
+
+      const titleSize = mmToPt(6.2);
+      pdfPage.drawText(continued ? '目次（つづき）' : '目次', { x: x0, y: topY - titleSize, size: titleSize, font: fonts.labelFont, color: accent });
+      pdfPage.drawLine({
+        start: { x: x0, y: topY - titleSize - mmToPt(3.2) },
+        end: { x: x1, y: topY - titleSize - mmToPt(3.2) },
+        thickness: mmToPt(0.42), color: accent
+      });
+
+      const rowH = mmToPt(10);
+      let rowTop = topY - titleSize - mmToPt(8);
+      const rowRects = [];
+      const nameSize = mmToPt(3.7);
+      const pageSize = mmToPt(3.4);
+
+      entries.forEach(entry => {
+        const baseline = rowTop - mmToPt(6.6);
+        pdfPage.drawText(entry.name, { x: x0 + mmToPt(1.5), y: baseline, size: nameSize, font: fonts.titleFont, color: main });
+        const pageLabel = `${entry.page} ページ`;
+        const pw = fonts.labelFont.widthOfTextAtSize(pageLabel, pageSize);
+        pdfPage.drawText(pageLabel, { x: x1 - pw - mmToPt(1.5), y: baseline, size: pageSize, font: fonts.labelFont, color: muted });
+        pdfPage.drawLine({
+          start: { x: x0, y: rowTop - rowH + mmToPt(1.4) },
+          end: { x: x1, y: rowTop - rowH + mmToPt(1.4) },
+          thickness: mmToPt(0.2), color: hair
+        });
+        rowRects.push([x0, rowTop - rowH, x1, rowTop]);
+        rowTop -= rowH;
+      });
+
+      return rowRects;
+    }
+
+    function computeTocRowsPerPage(spec) {
+      const margin = getMarginsMm(state.marginPreset);
+      const availMm = ptToMm(spec.heightPt) - margin.top - margin.bottom - 20;
+      return Math.max(4, Math.floor(availMm / 10));
+    }
+
+    function getSectionDisplayName(sec) {
+      const n = (sec.name || '').trim();
+      if (sec.layout === 'divider') return n || sec.term || '学期';
+      if (n) return n;
+      if (sec.layout === 'monthly' && sec.ym) return `${Number(sec.ym.slice(0, 4))}年${Number(sec.ym.slice(5, 7))}月 予定表`;
+      return LAYOUT_JP_NAMES[sec.layout];
+    }
+
+    function getWeekMonday(startDateStr, weekIndex) {
+      const base = new Date(`${startDateStr}T00:00:00`);
+      if (Number.isNaN(base.getTime())) return null;
+      const monday = new Date(base);
+      monday.setDate(base.getDate() - ((base.getDay() + 6) % 7) + weekIndex * 7);
+      return monday;
+    }
+
+    function toIsoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseIso(iso) {
+      const d = new Date(`${iso}T00:00:00`);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function addDays(date, n) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + n);
+      return d;
+    }
+
+    function formatLabelFromMonday(monday, daysCount) {
+      const last = addDays(monday, daysCount - 1);
+      const dows = ['日', '月', '火', '水', '木', '金', '土'];
+      const f = (dt) => `${dt.getMonth() + 1}月${dt.getDate()}日（${dows[dt.getDay()]}）`;
+      return `${f(monday)}〜${f(last)}`;
+    }
+
+    function defaultTerms(system, year) {
+      const y = year, y1 = year + 1;
+      if (system === 'two') {
+        return [
+          { name: '前期', start: `${y}-04-07`, end: `${y}-10-09` },
+          { name: '後期', start: `${y}-10-13`, end: `${y1}-03-24` }
+        ];
+      }
+      return [
+        { name: '1学期', start: `${y}-04-07`, end: `${y}-07-17` },
+        { name: '2学期', start: `${y}-09-01`, end: `${y}-12-25` },
+        { name: '3学期', start: `${y1}-01-08`, end: `${y1}-03-24` }
+      ];
+    }
+
+    function sanitizeTerms(raw, system, year) {
+      const defs = defaultTerms(system, year);
+      if (!Array.isArray(raw)) return defs;
+      const out = [];
+      for (const t of raw.slice(0, 4)) {
+        if (t && typeof t.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.start || '') && /^\d{4}-\d{2}-\d{2}$/.test(t.end || '')) {
+          out.push({ name: t.name.slice(0, 10) || '学期', start: t.start, end: t.end });
+        }
+      }
+      return out.length ? out : defs;
+    }
+
+    function mondaysOfMonth(y, m0) {
+      const first = new Date(y, m0, 1);
+      const offset = (8 - first.getDay()) % 7;
+      const out = [];
+      let d = addDays(first, offset);
+      while (d.getMonth() === m0) {
+        out.push(new Date(d));
+        d = addDays(d, 7);
+      }
+      return out;
+    }
+
+    // 学期の期間から、月間予定表＋週案のセクション群を生成する
+    function generateTermSections(term) {
+      const start = parseIso(term.start);
+      const end = parseIso(term.end);
+      if (!start || !end || end < start) return [];
+      const out = [{
+        layout: 'divider', count: 1, name: term.name, term: term.name, ym: '', startMonday: '',
+        periodLabel: `${start.getMonth() + 1}月${start.getDate()}日 〜 ${end.getMonth() + 1}月${end.getDate()}日`
+      }];
+      let cur = new Date(start.getFullYear(), start.getMonth(), 1);
+      const lastMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+      while (cur <= lastMonth) {
+        const y = cur.getFullYear(), m0 = cur.getMonth();
+        const ym = `${y}-${String(m0 + 1).padStart(2, '0')}`;
+        out.push({ layout: 'monthly', count: 1, name: '', term: term.name, ym, startMonday: '', periodLabel: '' });
+        const mondays = mondaysOfMonth(y, m0).filter(mon => {
+          const sun = addDays(mon, 6);
+          return sun >= start && mon <= end;
+        });
+        if (mondays.length) {
+          out.push({
+            layout: 'weekly', count: mondays.length, name: '', term: term.name, ym: '',
+            startMonday: toIsoDate(mondays[0]), periodLabel: ''
+          });
+        }
+        cur = new Date(y, m0 + 1, 1);
+      }
+      return out;
+    }
+
+    function termPeriodLabel(term) {
+      const s = parseIso(term.start), e = parseIso(term.end);
+      if (!s || !e) return '';
+      return `${s.getMonth() + 1}月${s.getDate()}日〜${e.getMonth() + 1}月${e.getDate()}日`;
+    }
+
+    function formatWeekLabel(startDateStr, weekIndex, daysCount) {
+      const monday = getWeekMonday(startDateStr, weekIndex);
+      if (!monday) return '';
+      const last = new Date(monday);
+      last.setDate(monday.getDate() + (daysCount - 1));
+      const dows = ['日', '月', '火', '水', '木', '金', '土'];
+      const f = (dt) => `${dt.getMonth() + 1}月${dt.getDate()}日（${dows[dt.getDay()]}）`;
+      return `${f(monday)}〜${f(last)}`;
+    }
+
+    async function buildPdfBytes(PDFLib, mode, onlyTerm = '') {
+      const spec = PAPER_SPECS[state.paper];
+      const pdfDoc = await PDFLib.PDFDocument.create();
+      pendingCheckFields = [];
+      const fonts = await resolveFonts(pdfDoc, getAllUserTexts());
+
+      if (mode === 'template') {
+        const { pages: layoutPages } = buildLayoutPagesMm();
+        layoutPages.forEach(lp => {
+          const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+          drawLayoutPageToPdf(page, lp, fonts, PDFLib);
+        });
+        finalizeCheckFields(pdfDoc);
+        const pdfBytes = await pdfDoc.save();
+        return {
+          pdfBytes,
+          filename: state.layout === 'monthly'
+            ? `ノートテンプレ_月間予定表_${state.monthlyYear}年${state.monthlyMonth}月_${spec.fileLabel}.pdf`
+            : `ノートテンプレ_${LAYOUT_JP_NAMES[state.layout]}_${spec.fileLabel}.pdf`,
+          fontMode: fonts.mode
+        };
+      }
+
+      // ノートブック：表紙 → 目次（複数ページ可） → セクション群
+      let sections = sanitizeSections(state.sections, state);
+      if (onlyTerm) {
+        const filtered = sections.filter(s => s.term === onlyTerm);
+        if (!filtered.length) throw new Error('その学期のセクションが見つかりません。先に学期を生成してください。');
+        sections = filtered;
+      }
+      const termObj = onlyTerm && Array.isArray(state.terms) ? state.terms.find(t => t.name === onlyTerm) : null;
+      const coverTitle = (state.notebookTitle || '').trim()
+        || (onlyTerm ? `${onlyTerm}のノート` : getTitleForLayout(sections[0].layout));
+      const coverSub = (state.coverSubText || '').trim() || (termObj ? termPeriodLabel(termObj) : '');
+      const datesOn = state.weekDatesEnabled && !!state.termStartDate;
+
+      // 計画フェーズ：ページ数と目次エントリを先に確定する
+      let mondayCursor = null;
+      const plans = sections.map(sec => {
+        const buildOpts = sec.layout === 'monthly' ? { ym: sec.ym || undefined }
+          : sec.layout === 'divider' ? { dividerName: sec.name || sec.term, dividerPeriod: sec.periodLabel }
+          : {};
+        const per = buildLayoutPagesMm(sec.layout, buildOpts).pages.length;
+        const entries = [];
+        if (sec.layout === 'weekly') {
+          let baseMonday = null;
+          if (sec.startMonday) baseMonday = parseIso(sec.startMonday);
+          else if (mondayCursor) baseMonday = mondayCursor;
+          else if (datesOn) baseMonday = getWeekMonday(state.termStartDate, 0);
+          if (baseMonday) {
+            for (let r = 0; r < sec.count; r++) {
+              const mon = addDays(baseMonday, r * 7);
+              entries.push({
+                name: `週案 ${formatLabelFromMonday(mon, state.days)}`,
+                secRef: sec, repeatIdx: r, per, mondayIso: toIsoDate(mon)
+              });
+            }
+            mondayCursor = addDays(baseMonday, sec.count * 7);
+          } else {
+            entries.push({ name: getSectionDisplayName(sec), secRef: sec, repeatIdx: 0, per });
+          }
+        } else {
+          entries.push({ name: getSectionDisplayName(sec), secRef: sec, repeatIdx: 0, per });
+        }
+        return { sec, per, totalPages: per * sec.count, entries, buildOpts };
+      });
+      const allEntries = plans.flatMap(p => p.entries);
+      const rowsPerPage = computeTocRowsPerPage(spec);
+      const tocPageCount = state.tocEnabled ? Math.max(1, Math.ceil(allEntries.length / rowsPerPage)) : 0;
+      let pageCursor = 1 + tocPageCount;
+      plans.forEach(p => { p.startPageIdx = pageCursor; pageCursor += p.totalPages; });
+      const planBySec = new Map(plans.map(p => [p.sec, p]));
+      allEntries.forEach(e => {
+        e.pageIdx = planBySec.get(e.secRef).startPageIdx + e.repeatIdx * e.per;
+      });
+
+      // 組み立てフェーズ
+      const coverPage = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+      drawNotebookCoverPage(coverPage, spec, coverTitle, fonts, PDFLib, coverSub);
+
+      const tocPages = [];
+      for (let i = 0; i < tocPageCount; i++) {
+        tocPages.push(pdfDoc.addPage([spec.widthPt, spec.heightPt]));
+      }
+
+      const contentPages = [];
+      const weeklyPageByMonday = new Map();
+      const monthlyPageByMonday = new Map();
+      const monthlyDraws = [];
+      const weeklyDraws = [];
+      plans.forEach(p => {
+        for (let r = 0; r < p.sec.count; r++) {
+          let layoutPages;
+          if (p.sec.layout === 'weekly') {
+            const entry = p.entries.find(e => e.repeatIdx === r);
+            if (entry && entry.mondayIso) {
+              const mon = parseIso(entry.mondayIso);
+              layoutPages = buildLayoutPagesMm('weekly', {
+                weekLabel: formatLabelFromMonday(mon, state.days),
+                mondayIso: entry.mondayIso
+              }).pages;
+              layoutPages.forEach(lp => { lp.__mondayIso = entry.mondayIso; });
+            } else {
+              layoutPages = buildLayoutPagesMm('weekly').pages;
+            }
+          } else {
+            layoutPages = buildLayoutPagesMm(p.sec.layout, p.buildOpts).pages;
+          }
+          layoutPages.forEach(lp => {
+            const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
+            drawLayoutPageToPdf(page, lp, fonts, PDFLib);
+            contentPages.push(page);
+            if (lp.__mondayIso) {
+              weeklyPageByMonday.set(lp.__mondayIso, page);
+              weeklyDraws.push({ page, mondayIso: lp.__mondayIso });
+            }
+            if (lp.weekLinks) {
+              monthlyDraws.push({ page, weekLinks: lp.weekLinks });
+              lp.weekLinks.forEach(wl => {
+                if (!monthlyPageByMonday.has(wl.mondayIso)) monthlyPageByMonday.set(wl.mondayIso, page);
+              });
+            }
+          });
+        }
+      });
+
+      if (tocPages.length > 0) {
+        const allPages = pdfDoc.getPages();
+        tocPages.forEach((tp, ti) => {
+          const slice = allEntries.slice(ti * rowsPerPage, (ti + 1) * rowsPerPage);
+          const rects = drawTocPage(tp, spec, slice.map(e => ({ name: e.name, page: e.pageIdx + 1 })), fonts, PDFLib, ti > 0);
+          rects.forEach((rect, ri) => {
+            addLinkAnnot(pdfDoc, tp, rect, allPages[slice[ri].pageIdx], PDFLib);
+          });
+        });
+
+        // 各ページ下部に「目次へ」リンク
+        const margin = getMarginsMm(state.marginPreset);
+        const backSize = mmToPt(2.7);
+        const backText = '目次へ';
+        const backW = fonts.labelFont.widthOfTextAtSize(backText, backSize);
+        const backX = spec.widthPt - mmToPt(margin.right) - backW;
+        const backY = mmToPt(2.6);
+        contentPages.forEach(page => {
+          page.drawText(backText, {
+            x: backX, y: backY, size: backSize,
+            font: fonts.labelFont, color: hexToPdfRgb('#64748B', PDFLib)
+          });
+          addLinkAnnot(pdfDoc, page, [backX - 4, backY - 3, backX + backW + 4, backY + backSize + 3], tocPages[0], PDFLib);
+        });
+      }
+
+      // 月間予定表の週の行 → その週の週案ページへのリンク（誤タッチ防止のため、右下の小さなボタンだけにリンクを付ける）
+      monthlyDraws.forEach(({ page, weekLinks }) => {
+        weekLinks.forEach(wl => {
+          const target = weeklyPageByMonday.get(wl.mondayIso);
+          if (!target) return;
+          const chip = wl.chipRectMm;
+          const cx = mmToPt(chip.x);
+          const wPt = mmToPt(chip.w);
+          const hPt = mmToPt(chip.h);
+          const yBottom = spec.heightPt - mmToPt(chip.y + chip.h);
+          page.drawRectangle({
+            x: cx, y: yBottom, width: wPt, height: hPt,
+            borderWidth: mmToPt(0.3), borderColor: hexToPdfRgb('#2E4A73', PDFLib),
+            color: hexToPdfRgb('#E8EEF6', PDFLib)
+          });
+          const chipLabel = '週案へ';
+          const chipSize = mmToPt(2.8);
+          const chipTw = fonts.labelFont.widthOfTextAtSize(chipLabel, chipSize);
+          page.drawText(chipLabel, {
+            x: cx + (wPt - chipTw) / 2, y: yBottom + mmToPt(1.9), size: chipSize,
+            font: fonts.labelFont, color: hexToPdfRgb('#2E4A73', PDFLib)
+          });
+          addLinkAnnot(pdfDoc, page, [cx, yBottom, cx + wPt, yBottom + hPt], target, PDFLib);
+        });
+      });
+
+      // 週案ページ → その週を含む月間予定表へのリンク（左下の小さな文字だけ）
+      {
+        const margin = getMarginsMm(state.marginPreset);
+        const backLabel = '予定表へ';
+        const backSize2 = mmToPt(2.7);
+        const backTw = fonts.labelFont.widthOfTextAtSize(backLabel, backSize2);
+        const bx = mmToPt(margin.left);
+        const by = mmToPt(2.6);
+        weeklyDraws.forEach(({ page, mondayIso }) => {
+          const target = monthlyPageByMonday.get(mondayIso);
+          if (!target) return;
+          page.drawText(backLabel, {
+            x: bx, y: by, size: backSize2,
+            font: fonts.labelFont, color: hexToPdfRgb('#64748B', PDFLib)
+          });
+          addLinkAnnot(pdfDoc, page, [bx - 4, by - 3, bx + backTw + 4, by + backSize2 + 3], target, PDFLib);
+        });
+      }
+
+      // 全ページ（表紙以外）にノート名とページ番号
+      if (state.pageNumbersEnabled) {
+        const all = pdfDoc.getPages();
+        const total = all.length;
+        const footSize = mmToPt(2.5);
+        all.forEach((page, i) => {
+          if (i === 0) return;
+          const label = `${coverTitle} ・ ${i + 1} / ${total}`;
+          const w = fonts.titleFont.widthOfTextAtSize(label, footSize);
+          page.drawText(label, {
+            x: (spec.widthPt - w) / 2, y: mmToPt(2.6), size: footSize,
+            font: fonts.titleFont, color: hexToPdfRgb('#94A3B8', PDFLib)
+          });
+        });
+      }
+
+      finalizeCheckFields(pdfDoc);
+      const pdfBytes = await pdfDoc.save();
+      return {
+        pdfBytes,
+        filename: `ノートブック_${coverTitle.replace(/[\\/:*?"<>|]/g, '')}_${spec.fileLabel}.pdf`,
+        fontMode: fonts.mode
+      };
+    }
+
+    let pdfExporting = false;
+    async function exportPdf(mode, onlyTerm = '') {
+      if (pdfExporting) return;
+      pdfExporting = true;
+      const btn = mode === 'template'
+        ? document.getElementById('exportTemplatePdfBtn')
+        : document.getElementById('exportNotebookPdfBtn');
+      const status = document.getElementById('pdfStatusText');
+      const origLabel = btn.innerHTML;
+
+      setPdfAlert(null);
+      btn.disabled = true;
+      btn.innerHTML = '書き出し中…';
+      if (status) status.textContent = 'PDFを作成しています…';
+
+      try {
+        const PDFLib = window.PDFLib;
+        if (!PDFLib) throw new Error('PDF生成ライブラリの読み込みが完了していません。少し待ってから再度お試しください。');
+
+        const built = await buildPdfBytes(PDFLib, mode, onlyTerm);
+
+        if (built.fontMode === 'full') {
+          setPdfAlert('入力した文字に特殊な文字が含まれているため、フォント全体を埋め込んで出力しました（ファイルが大きくなります）。');
+        }
+
+        const blob = new Blob([built.pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = built.filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (status) status.textContent = '書き出しました。GoodNotesに取り込んでお使いください。';
+      } catch (err) {
+        console.error(err);
+        const msg = err && err.message ? err.message : 'PDFの書き出しに失敗しました。';
+        setPdfAlert(msg);
+        if (status) status.textContent = '書き出しは数秒〜数十秒かかります';
+        alert(msg);
+      } finally {
+        pdfExporting = false;
+        btn.disabled = false;
+        btn.innerHTML = origLabel;
+      }
+    }
+
+    // ==========================================
+    // 7. UI同期 ＆ イベント
+    // ==========================================
+    function setSegPressed(containerId, attr, value) {
+      document.querySelectorAll(`#${containerId} > button`).forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset[attr] === String(value) ? 'true' : 'false');
+      });
+    }
+
+    function setSwitch(id, on) {
+      document.getElementById(id).setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function syncUiFromState() {
+      setSegPressed('layoutSeg', 'layout', state.layout);
+      document.querySelectorAll('#paperGrid .paper-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.paper === state.paper ? 'true' : 'false');
+      });
+      setSegPressed('marginSeg', 'margin', state.marginPreset);
+      setSegPressed('colorSeg', 'color', state.colorMode);
+      setSegPressed('shadeSeg', 'shade', state.lineShade);
+      setSegPressed('daysSeg', 'days', state.days);
+      setSegPressed('periodsSeg', 'periods', state.periods);
+      setSegPressed('columnsSeg', 'columns', state.columns);
+      setSegPressed('ruleSeg', 'rule', state.ruleMm);
+
+      document.getElementById('previewSpecBadge').textContent = PAPER_SPECS[state.paper].label;
+
+      document.getElementById('settingsWeekly').classList.toggle('hidden', state.layout !== 'weekly');
+      document.getElementById('settingsObservation').classList.toggle('hidden', state.layout !== 'observation');
+      document.getElementById('settingsMeeting').classList.toggle('hidden', state.layout !== 'meeting');
+      document.getElementById('settingsSeating').classList.toggle('hidden', state.layout !== 'seating');
+      document.getElementById('settingsMonthly').classList.toggle('hidden', state.layout !== 'monthly');
+      document.getElementById('settingsRoster').classList.toggle('hidden', state.layout !== 'roster');
+
+      document.getElementById('weeklyTitleInput').value = state.weeklyTitle;
+      document.getElementById('weeklyStartTimeInput').value = state.startTime;
+      document.getElementById('weeklyTimeSubBox').classList.toggle('hidden', !state.showTime);
+      document.getElementById('valPeriodMinutes').textContent = String(state.periodMinutes);
+
+      document.getElementById('obsTitleInput').value = state.obsTitle;
+      document.getElementById('valStudents').textContent = String(state.students);
+      setSegPressed('obsColSeg', 'obscols', String(state.obsColCount));
+      setSegPressed('obsRowSeg', 'obsrow', state.obsRowSize);
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`obsColName${i}`).value = state.obsColNames[i] || '';
+        document.getElementById(`obsColNameBox${i}`).classList.toggle('hidden', i >= state.obsColCount);
+      });
+      document.getElementById('obsCheckNameInput').value = state.obsCheckName;
+      document.getElementById('obsCheckNameBox').classList.toggle('hidden', !state.obsCheckCol);
+
+      document.getElementById('rosterTitleInput').value = state.rosterTitle;
+      document.getElementById('valStudentsRoster').textContent = String(state.students);
+      setSegPressed('rosterColSeg', 'rostercols', String(state.rosterColCount));
+      [0, 1, 2, 3, 4, 5].forEach(i => {
+        document.getElementById(`rosterColName${i}`).value = state.rosterColNames[i] || '';
+        document.getElementById(`rosterColNameBox${i}`).classList.toggle('hidden', i >= state.rosterColCount);
+      });
+      setSwitch('swRosterBoxes', state.rosterBoxes);
+
+      document.getElementById('meetTitleInput').value = state.meetTitle;
+      document.getElementById('meetTodoCountBox').classList.toggle('hidden', !state.todoRow);
+      document.getElementById('valTodoCount').textContent = String(state.todoCount);
+
+      document.getElementById('notebookTitleInput').value = state.notebookTitle;
+      document.getElementById('subjectsEditor').classList.toggle('hidden', !state.subjectsEnabled);
+
+      document.getElementById('seatingTitleInput').value = state.seatingTitle;
+      document.getElementById('valSeatCols').textContent = String(state.seatCols);
+      document.getElementById('valSeatRows').textContent = String(state.seatRows);
+      renderSeatGridPicker();
+      setSegPressed('boardSeg', 'board', state.boardPos);
+      document.getElementById('monthlyTitleInput').value = state.monthlyTitle;
+      document.getElementById('valMonthlyYear').textContent = String(state.monthlyYear);
+      document.getElementById('valMonthlyMonth').textContent = String(state.monthlyMonth);
+
+      setSegPressed('coverSeg', 'cover', state.coverDesign);
+      document.getElementById('termStartBox').classList.toggle('hidden', !state.weekDatesEnabled);
+      document.getElementById('termStartDateInput').value = state.termStartDate;
+
+      setSwitch('swTwoRows', state.twoRows);
+      setSwitch('swShowTime', state.showTime);
+      setSwitch('swGoalRow', state.goalRow);
+      setSwitch('swMemoRow', state.memoRow);
+      setSwitch('swShowNumber', state.showNumber);
+      setSwitch('swSplit', state.obsSplitTwoPages);
+      setSwitch('swHeaderFields', state.headerFields);
+      setSwitch('swDecisionRow', state.decisionRow);
+      setSwitch('swTodoRow', state.todoRow);
+      setSwitch('swSubjects', state.subjectsEnabled);
+      setSwitch('swObsCheck', state.obsCheckCol);
+      setSwitch('swToc', state.tocEnabled);
+      setSwitch('swWeekDates', state.weekDatesEnabled);
+      setSwitch('swHolidays', state.holidaysEnabled);
+      setSwitch('swPageNumbers', state.pageNumbersEnabled);
+      document.getElementById('coverSubTextInput').value = state.coverSubText;
+
+      renderSubjectsGrid();
+      renderSectionsList();
+      renderTermsPanel();
+      renderPresetsList();
+      renderEventsList();
+      renderSubjectSetsList();
+      setSegPressed('monthlyDowSeg', 'monthlydow', state.monthlyStartDow);
+      setSegPressed('nameSizeSegObs', 'namesize', state.nameSize);
+      setSegPressed('nameSizeSegSeat', 'namesize', state.nameSize);
+      setSegPressed('nameSizeSegRoster', 'namesize', state.nameSize);
+      document.querySelectorAll('.studentNamesInput').forEach(t => {
+        if (document.activeElement !== t) t.value = state.studentNames.join('\n');
+      });
+    }
+
+    // 教科エディタ（曜日×コマの入力欄）。構造が変わったときだけ作り直す
+    let subjectsGridSig = '';
+    function renderSubjectsGrid() {
+      const sig = `${state.days}x${state.periods}`;
+      if (sig === subjectsGridSig) return;
+      subjectsGridSig = sig;
+      const grid = document.getElementById('subjectsGrid');
+      grid.innerHTML = '';
+      const dayLabels = state.days === 6 ? ['月', '火', '水', '木', '金', '土'] : ['月', '火', '水', '木', '金'];
+      const head = document.createElement('div');
+      head.className = 'flex gap-1.5';
+      head.innerHTML = '<span class="w-6 flex-none"></span>' + dayLabels.map(d =>
+        `<span class="flex-1 text-center text-[11px] font-black" style="color: var(--warm-gray);">${d}</span>`).join('');
+      grid.appendChild(head);
+      for (let p = 0; p < state.periods; p++) {
+        const row = document.createElement('div');
+        row.className = 'flex gap-1.5 items-center';
+        const lab = document.createElement('span');
+        lab.className = 'w-6 flex-none text-center text-xs font-black tnum';
+        lab.style.color = 'var(--warm-gray)';
+        lab.textContent = String(p + 1);
+        row.appendChild(lab);
+        for (let d = 0; d < dayLabels.length; d++) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.maxLength = 6;
+          input.value = state.subjects[`${d}_${p}`] || '';
+          input.dataset.subjKey = `${d}_${p}`;
+          input.className = 'txt-input flex-1 text-center';
+          input.style.minHeight = '44px';
+          input.style.padding = '6px 4px';
+          input.addEventListener('input', e => {
+            state.subjects[e.target.dataset.subjKey] = e.target.value;
+            saveState();
+            renderSvgPreview();
+          });
+          row.appendChild(input);
+        }
+        grid.appendChild(row);
+      }
+    }
+
+    // ノートブック・ビルダーのセクション一覧
+    let editingSectionIdx = -1;
+    function renderSectionsList() {
+      const list = document.getElementById('sectionsList');
+      list.innerHTML = '';
+      const btnStyle = 'width:44px; height:48px; flex:none; font-weight:900; font-size:17px; color: var(--indigo);';
+        const ymBtnStyle = 'width:40px; height:40px; flex:none; display:flex; align-items:center; justify-content:center; border:1px solid var(--hairline); border-radius:10px; background:#FFFDF8; font-weight:900; font-size:16px; color:var(--indigo);';
+      const dragStyle = 'width:38px; height:48px; flex:none; font-weight:900; font-size:18px; color: var(--warm-gray); cursor: grab; touch-action: none;';
+      state.sections.forEach((sec, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'p-2 rounded-xl space-y-2';
+        wrap.style.background = '#F7F3EC';
+        wrap.style.border = '1px solid var(--hairline)';
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-1';
+        if (sec.layout === 'divider') {
+          const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+          row.innerHTML = `
+            <button type="button" data-drag="${i}" style="${dragStyle}" aria-label="ドラッグで並び替え">≡</button>
+            <span class="font-black text-sm px-3 flex items-center rounded-lg" style="background:#E3EAF4; color: var(--indigo); flex:1 1 auto; min-height:48px;">区切り｜${esc(sec.name || sec.term || '学期')}${sec.periodLabel ? `（${esc(sec.periodLabel)}）` : ''}</span>
+            <button type="button" data-act="edit" data-idx="${i}" style="${btnStyle} ${editingSectionIdx === i ? 'background:#E3EAF4; border-radius:10px;' : ''}" aria-label="セクションを編集">✎</button>
+            <button type="button" data-act="up" data-idx="${i}" style="${btnStyle}" aria-label="上へ">↑</button>
+            <button type="button" data-act="down" data-idx="${i}" style="${btnStyle}" aria-label="下へ">↓</button>
+          `;
+          wrap.appendChild(row);
+          if (editingSectionIdx === i) {
+            const edit = document.createElement('div');
+            edit.className = 'space-y-2 pt-1';
+            edit.innerHTML = `
+              <div>
+                <label class="lbl" style="margin-bottom:4px;">目次での表示名</label>
+                <input type="text" class="txt-input" data-sec-name="${i}" maxlength="30" placeholder="例：2学期">
+              </div>
+              <button type="button" data-act="del" data-idx="${i}" class="btn-secondary w-full" style="min-height:48px; color: var(--shu); border-color: var(--shu);">このセクションを削除</button>
+            `;
+            edit.querySelector('input').value = sec.name || '';
+            wrap.appendChild(edit);
+          }
+          list.appendChild(wrap);
+          return;
+        }
+        row.innerHTML = `
+          <button type="button" data-drag="${i}" style="${dragStyle}" aria-label="ドラッグで並び替え">≡</button>
+          <select data-sec-layout="${i}" aria-label="レイアウト" class="txt-input" style="flex:1 1 auto; width:auto; min-width:0; min-height:48px; padding:8px;">
+            <option value="weekly" ${sec.layout === 'weekly' ? 'selected' : ''}>週案</option>
+            <option value="observation" ${sec.layout === 'observation' ? 'selected' : ''}>児童観察記録</option>
+            <option value="meeting" ${sec.layout === 'meeting' ? 'selected' : ''}>会議メモ</option>
+            <option value="seating" ${sec.layout === 'seating' ? 'selected' : ''}>座席表</option>
+            <option value="monthly" ${sec.layout === 'monthly' ? 'selected' : ''}>月間予定表</option>
+            <option value="roster" ${sec.layout === 'roster' ? 'selected' : ''}>児童名簿</option>
+          </select>
+          <button type="button" data-act="minus" data-idx="${i}" style="${btnStyle}" aria-label="枚数を減らす">−</button>
+          <span class="tnum font-black text-sm" style="min-width:36px; text-align:center;">${sec.count}枚</span>
+          <button type="button" data-act="plus" data-idx="${i}" style="${btnStyle}" aria-label="枚数を増やす">＋</button>
+          <button type="button" data-act="edit" data-idx="${i}" style="${btnStyle} ${editingSectionIdx === i ? 'background:#E3EAF4; border-radius:10px;' : ''}" aria-label="セクションを編集">✎</button>
+          <button type="button" data-act="up" data-idx="${i}" style="${btnStyle}" aria-label="上へ">↑</button>
+          <button type="button" data-act="down" data-idx="${i}" style="${btnStyle}" aria-label="下へ">↓</button>
+        `;
+        wrap.appendChild(row);
+        if (editingSectionIdx === i) {
+          const edit = document.createElement('div');
+          edit.className = 'space-y-2 pt-1';
+          let ymHtml = '';
+          if (sec.layout === 'monthly') {
+            const ym = sec.ym || `${state.monthlyYear}-${String(state.monthlyMonth).padStart(2, '0')}`;
+            ymHtml = `
+            <div class="space-y-1">
+              <span class="lbl" style="margin:0;">このセクションの年月</span>
+              <div class="flex items-center gap-1" style="flex-wrap:nowrap;">
+                <button type="button" data-act="ymY-" data-idx="${i}" style="${ymBtnStyle}" aria-label="年を減らす">−</button>
+                <span class="tnum font-black text-sm" style="min-width:54px; text-align:center;">${Number(ym.slice(0, 4))}年</span>
+                <button type="button" data-act="ymY+" data-idx="${i}" style="${ymBtnStyle}" aria-label="年を増やす">＋</button>
+                <span style="width:12px; flex:none;"></span>
+                <button type="button" data-act="ymM-" data-idx="${i}" style="${ymBtnStyle}" aria-label="月を減らす">−</button>
+                <span class="tnum font-black text-sm" style="min-width:38px; text-align:center;">${Number(ym.slice(5, 7))}月</span>
+                <button type="button" data-act="ymM+" data-idx="${i}" style="${ymBtnStyle}" aria-label="月を増やす">＋</button>
+              </div>
+            </div>`;
+          }
+          edit.innerHTML = `
+            ${ymHtml}
+            <div>
+              <label class="lbl" style="margin-bottom:4px;">目次での表示名（空欄ならレイアウト名）</label>
+              <input type="text" class="txt-input" data-sec-name="${i}" maxlength="30" placeholder="例：1組の観察記録">
+            </div>
+            <button type="button" data-act="openSettings" data-idx="${i}" class="btn-secondary w-full" style="min-height:48px;">このレイアウトの設定を開く</button>
+            <button type="button" data-act="del" data-idx="${i}" class="btn-secondary w-full" style="min-height:48px; color: var(--shu); border-color: var(--shu);">このセクションを削除</button>
+            <p class="text-[11px] font-bold" style="color: var(--warm-gray);">コマ数や児童数などの細かい設定は、レイアウトごとに共通です。「設定を開く」と上の「項目を合わせる」がそのレイアウトに切り替わります。</p>
+          `;
+          edit.querySelector('input').value = sec.name || '';
+          wrap.appendChild(edit);
+        }
+        list.appendChild(wrap);
+      });
+    }
+
+    // セクションのドラッグ並び替え（≡ハンドルを掴んだときだけ動く。通常のスクロールには干渉しない）
+    (() => {
+      const list = document.getElementById('sectionsList');
+      let drag = null;
+      list.addEventListener('pointerdown', e => {
+        const handle = e.target.closest('[data-drag]');
+        if (!handle) return;
+        e.preventDefault();
+        const wrap = handle.closest('#sectionsList > div');
+        if (!wrap) return;
+        drag = {
+          from: Number(handle.dataset.drag),
+          wrap,
+          startY: e.clientY,
+          step: wrap.offsetHeight + 8,
+          count: list.children.length,
+          cur: Number(handle.dataset.drag)
+        };
+        wrap.style.position = 'relative';
+        wrap.style.zIndex = '30';
+        wrap.style.boxShadow = '0 10px 28px rgba(35,42,53,.28)';
+        wrap.style.background = '#FFFDF8';
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      list.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dy = e.clientY - drag.startY;
+        const clamped = Math.max(-drag.from * drag.step, Math.min((drag.count - 1 - drag.from) * drag.step, dy));
+        drag.wrap.style.transform = `translateY(${clamped}px)`;
+        drag.cur = drag.from + Math.round(clamped / drag.step);
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        const { from, cur, wrap } = drag;
+        drag = null;
+        wrap.style.transform = '';
+        wrap.style.boxShadow = '';
+        wrap.style.zIndex = '';
+        wrap.style.background = '#F7F3EC';
+        if (cur !== from) {
+          const editingSec = editingSectionIdx >= 0 ? state.sections[editingSectionIdx] : null;
+          const [moved] = state.sections.splice(from, 1);
+          state.sections.splice(cur, 0, moved);
+          if (editingSec) editingSectionIdx = state.sections.indexOf(editingSec);
+          saveState();
+        }
+        renderSectionsList();
+      };
+      list.addEventListener('pointerup', endDrag);
+      list.addEventListener('pointercancel', endDrag);
+    })();
+
+    function updateAll() {
+      saveState();
+      syncUiFromState();
+      renderSvgPreview();
+    }
+
+    function bindSeg(containerId, attr, apply) {
+      document.querySelectorAll(`#${containerId} > button`).forEach(btn => {
+        btn.addEventListener('click', () => { apply(btn.dataset[attr]); updateAll(); });
+      });
+    }
+
+    function bindSwitch(id, apply) {
+      document.getElementById(id).addEventListener('click', () => {
+        const now = document.getElementById(id).getAttribute('aria-checked') === 'true';
+        apply(!now);
+        updateAll();
+      });
+    }
+
+    const NAME_SIZE_MULT = { std: 1.0, big: 1.3, max: 1.6 };
+    const STEPPER_RANGES = {
+      periodMinutes: [15, 120, 45],
+      students: [1, 40, 35],
+      todoCount: [1, 10, 5],
+      seatCols: [1, 8, 6],
+      seatRows: [1, 8, 5],
+      monthlyYear: [2026, 2028, 2026],
+      monthlyMonth: [1, 12, 12],
+      schoolYear: [2026, 2027, 2026]
+    };
+    document.querySelectorAll('[data-stepper]').forEach(wrap => {
+      const key = wrap.dataset.stepper;
+      wrap.querySelectorAll('button[data-step]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [min, max, fb] = STEPPER_RANGES[key];
+          state[key] = clampNum(state[key] + Number(btn.dataset.step), min, max, fb);
+          if (key === 'schoolYear') state.terms = defaultTerms(state.termSystem, state.schoolYear);
+          updateAll();
+        });
+      });
+    });
+
+    document.querySelectorAll('.fold-head').forEach(h => {
+      h.addEventListener('click', () => {
+        const fold = h.parentElement;
+        fold.classList.toggle('open');
+        const arrow = h.querySelector('.fold-arrow');
+        if (arrow) arrow.textContent = fold.classList.contains('open') ? '▾' : '▸';
+      });
+    });
+    bindSeg('layoutSeg', 'layout', v => { state.layout = v; });
+    document.querySelectorAll('#paperGrid .paper-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.paper = btn.dataset.paper; updateAll(); });
+    });
+    bindSeg('marginSeg', 'margin', v => { state.marginPreset = v; });
+    bindSeg('colorSeg', 'color', v => { state.colorMode = v; });
+    bindSeg('shadeSeg', 'shade', v => { state.lineShade = v; });
+    bindSeg('daysSeg', 'days', v => { state.days = Number(v); });
+    bindSeg('periodsSeg', 'periods', v => { state.periods = Number(v); });
+    bindSeg('columnsSeg', 'columns', v => { state.columns = v; });
+    bindSeg('obsColSeg', 'obscols', v => { state.obsColCount = Number(v); });
+    bindSeg('obsRowSeg', 'obsrow', v => { state.obsRowSize = v; });
+    bindSwitch('swObsCheck', v => { state.obsCheckCol = v; });
+    [0, 1, 2].forEach(i => {
+      document.getElementById(`obsColName${i}`).addEventListener('input', e => {
+        state.obsColNames[i] = e.target.value;
+        saveState();
+        renderSvgPreview();
+      });
+    });
+    document.getElementById('obsCheckNameInput').addEventListener('input', e => {
+      state.obsCheckName = e.target.value;
+      saveState();
+      renderSvgPreview();
+    });
+
+    bindSeg('rosterColSeg', 'rostercols', v => { state.rosterColCount = Number(v); });
+    bindSeg('nameSizeSegRoster', 'namesize', v => { state.nameSize = v; });
+    document.getElementById('rosterTitleInput').addEventListener('input', e => {
+      state.rosterTitle = e.target.value;
+      saveState();
+      renderSvgPreview();
+    });
+    bindSwitch('swRosterBoxes', v => { state.rosterBoxes = v; });
+    document.getElementById('clearRosterChecksBtn').addEventListener('click', () => {
+      if (state.rosterChecks.length === 0) return;
+      if (!confirm('入れたチェックをすべて消しますか？')) return;
+      state.rosterChecks = [];
+      saveState();
+      renderSvgPreview();
+    });
+    [0, 1, 2, 3, 4, 5].forEach(i => {
+      document.getElementById(`rosterColName${i}`).addEventListener('input', e => {
+        state.rosterColNames[i] = e.target.value;
+        saveState();
+        renderSvgPreview();
+      });
+    });
+
+    bindSeg('monthlyDowSeg', 'monthlydow', v => { state.monthlyStartDow = v; });
+    bindSeg('nameSizeSegObs', 'namesize', v => { state.nameSize = v; });
+    bindSeg('nameSizeSegSeat', 'namesize', v => { state.nameSize = v; });
+    document.getElementById('importSekigaeBtn').addEventListener('click', importSekigaeFromStorage);
+    document.getElementById('undoSekigaeImportBtn').addEventListener('click', () => {
+      if (!sekigaeUndoSnapshot) return;
+      state.seatRows = sekigaeUndoSnapshot.seatRows;
+      state.seatCols = sekigaeUndoSnapshot.seatCols;
+      state.boardPos = sekigaeUndoSnapshot.boardPos;
+      state.studentNames = [...sekigaeUndoSnapshot.studentNames];
+      sekigaeUndoSnapshot = null;
+      document.getElementById('undoSekigaeImportBtn').classList.add('hidden');
+      saveState();
+      updateAll();
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      if (msgEl) msgEl.textContent = '取り込み前に戻しました。';
+    });
+    document.getElementById('openSekigaeBtn').addEventListener('click', openSekigaeWithRoster);
+    document.getElementById('rosterQrBtn').addEventListener('click', openRosterQr);
+    document.getElementById('rosterQrCloseBtn').addEventListener('click', () => document.getElementById('rosterQrModal').classList.add('hidden'));
+    document.getElementById('rosterOpenHereBtn').addEventListener('click', () => { if (rosterUrlCache) location.href = rosterUrlCache; });
+    document.getElementById('rosterCopyLinkBtn').addEventListener('click', async () => {
+      if (!rosterUrlCache) return;
+      try { await navigator.clipboard.writeText(rosterUrlCache); document.getElementById('sekigaeLinkMsg').textContent = 'リンクをコピーしました。'; document.getElementById('rosterQrModal').classList.add('hidden'); }
+      catch (e) { window.prompt('このリンクをコピーしてください', rosterUrlCache); }
+    });
+
+    // 行事の追加・削除
+    document.getElementById('eventAddBtn').addEventListener('click', () => {
+      const d = document.getElementById('eventDateInput').value;
+      const t = document.getElementById('eventTextInput').value.trim();
+      if (!d || !t) return;
+      state.events[d] = t.slice(0, 10);
+      document.getElementById('eventTextInput').value = '';
+      updateAll();
+    });
+    document.getElementById('eventsList').addEventListener('click', e => {
+      const del = e.target.closest('[data-event-del]');
+      if (!del) return;
+      delete state.events[del.dataset.eventDel];
+      updateAll();
+    });
+
+    // 名簿テキストエリア（観察記録と座席表で共通）
+    document.querySelectorAll('.studentNamesInput').forEach(t => {
+      t.addEventListener('input', () => {
+        state.studentNames = t.value.split('\n').map(x => x.slice(0, 10)).slice(0, 64);
+        document.querySelectorAll('.studentNamesInput').forEach(o => {
+          if (o !== t) o.value = state.studentNames.join('\n');
+        });
+        saveState();
+        renderSvgPreview();
+      });
+    });
+
+    // 時間割セットの保存・適用・削除
+    document.getElementById('subjectSetSaveBtn').addEventListener('click', () => {
+      const nameInput = document.getElementById('subjectSetNameInput');
+      const name = nameInput.value.trim();
+      if (!name) { nameInput.focus(); return; }
+      const sets = loadSubjectSets();
+      const existing = sets.findIndex(s => s.name === name);
+      const entry = { name, subjects: JSON.parse(JSON.stringify(state.subjects)) };
+      if (existing >= 0) {
+        if (!window.confirm(`「${name}」は既にあります。今の教科で上書きしますか？`)) return;
+        sets[existing] = entry;
+      } else {
+        sets.push(entry);
+      }
+      saveSubjectSets(sets);
+      nameInput.value = '';
+      renderSubjectSetsList();
+    });
+    document.getElementById('subjectSetsList').addEventListener('click', e => {
+      const applyBtn = e.target.closest('[data-sset-apply]');
+      const delBtn = e.target.closest('[data-sset-del]');
+      const sets = loadSubjectSets();
+      if (applyBtn) {
+        const set = sets[Number(applyBtn.dataset.ssetApply)];
+        if (set) {
+          state.subjects = JSON.parse(JSON.stringify(set.subjects));
+          state.subjectsEnabled = true;
+          subjectsGridSig = '';
+          updateAll();
+        }
+      } else if (delBtn) {
+        const set = sets[Number(delBtn.dataset.ssetDel)];
+        if (set && window.confirm(`時間割セット「${set.name}」を削除しますか？`)) {
+          sets.splice(Number(delBtn.dataset.ssetDel), 1);
+          saveSubjectSets(sets);
+          renderSubjectSetsList();
+        }
+      }
+    });
+
+    // 仕上がりシート（小さい画面用）：開くたびに最新のプレビューを複製して表示
+    const previewSheet = document.getElementById('previewSheet');
+    document.getElementById('previewFab').addEventListener('click', () => {
+      document.getElementById('previewSheetContent').innerHTML =
+        document.getElementById('svgPreviewWrapper').innerHTML;
+      previewSheet.classList.remove('hidden');
+      document.getElementById('previewSheetBody').scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    });
+    document.getElementById('previewSheetClose').addEventListener('click', () => {
+      previewSheet.classList.add('hidden');
+      document.body.style.overflow = '';
+    });
+    bindSeg('ruleSeg', 'rule', v => { state.ruleMm = Number(v); });
+
+    bindSwitch('swTwoRows', v => { state.twoRows = v; });
+    bindSwitch('swShowTime', v => { state.showTime = v; });
+    bindSwitch('swGoalRow', v => { state.goalRow = v; });
+    bindSwitch('swMemoRow', v => { state.memoRow = v; });
+    bindSwitch('swShowNumber', v => { state.showNumber = v; });
+    bindSwitch('swSplit', v => { state.obsSplitTwoPages = v; });
+    bindSwitch('swHeaderFields', v => { state.headerFields = v; });
+    bindSwitch('swDecisionRow', v => { state.decisionRow = v; });
+    bindSwitch('swTodoRow', v => { state.todoRow = v; });
+    bindSwitch('swSubjects', v => { state.subjectsEnabled = v; });
+    bindSwitch('swToc', v => { state.tocEnabled = v; });
+    bindSwitch('swHolidays', v => { state.holidaysEnabled = v; });
+    bindSwitch('swPageNumbers', v => { state.pageNumbersEnabled = v; });
+    bindSeg('termSystemSeg', 'tsys', v => {
+      state.termSystem = v;
+      state.terms = defaultTerms(v, state.schoolYear);
+    });
+
+    // 座席表のマス目ピッカー（8×8のマスをタップして列数・行数を決める）
+    function renderSeatGridPicker() {
+      const picker = document.getElementById('seatGridPicker');
+      if (!picker) return;
+      if (!picker.children.length) {
+        for (let r = 1; r <= 8; r++) {
+          for (let c = 1; c <= 8; c++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.seatC = String(c);
+            b.dataset.seatR = String(r);
+            b.style.cssText = 'aspect-ratio: 1; min-height: 26px; border-radius: 5px; border: 1px solid #C9D6EA; background: #fff; padding: 0;';
+            b.setAttribute('aria-label', `横${c}列・縦${r}行`);
+            picker.appendChild(b);
+          }
+        }
+      }
+      [...picker.children].forEach(b => {
+        const on = Number(b.dataset.seatC) <= state.seatCols && Number(b.dataset.seatR) <= state.seatRows;
+        b.style.background = on ? '#2E4A73' : '#fff';
+        b.style.borderColor = on ? '#2E4A73' : '#C9D6EA';
+      });
+      const label = document.getElementById('seatGridLabel');
+      if (label) label.textContent = `横${state.seatCols}列 × 縦${state.seatRows}行 ＝ ${state.seatCols * state.seatRows}席`;
+    }
+
+    document.getElementById('seatGridPicker').addEventListener('click', e => {
+      const b = e.target.closest('[data-seat-c]');
+      if (!b) return;
+      state.seatCols = Number(b.dataset.seatC);
+      state.seatRows = Number(b.dataset.seatR);
+      updateAll();
+    });
+
+    document.getElementById('notebookTitleInput').addEventListener('input', e => { state.notebookTitle = e.target.value; saveState(); });
+    document.getElementById('coverSubTextInput').addEventListener('input', e => { state.coverSubText = e.target.value; saveState(); });
+
+    document.getElementById('clearSubjectsBtn').addEventListener('click', () => {
+      if (!confirm('入力した教科をすべて消します。よろしいですか？')) return;
+      state.subjects = {};
+      subjectsGridSig = '';
+      updateAll();
+    });
+
+    document.getElementById('addSectionBtn').addEventListener('click', () => {
+      if (state.sections.length >= 40) return;
+      state.sections.push({ layout: 'weekly', count: 5, name: '', ym: '', term: '', startMonday: '', periodLabel: '' });
+      updateAll();
+    });
+
+    // 学期セットパネル
+    function renderTermsPanel() {
+      const list = document.getElementById('termsList');
+      if (!list) return;
+      list.innerHTML = '';
+      (state.terms || []).forEach((t, i) => {
+        const pages = generateTermSections(t).reduce((a, s) => a + s.count, 0);
+        const row = document.createElement('div');
+        row.className = 'rounded-xl p-3 space-y-2';
+        row.style.background = '#FFFDF8';
+        row.style.border = '1px solid var(--hairline)';
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="text" class="txt-input" data-term-field="name" data-term-idx="${i}" style="flex:0 1 110px; min-height:44px; padding:8px;" aria-label="学期名">
+            <span class="text-xs font-black" style="color: var(--indigo);">全${pages}ページ</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="date" class="txt-input" data-term-field="start" data-term-idx="${i}" style="min-height:44px; padding:8px;" aria-label="開始日">
+            <span class="font-black">〜</span>
+            <input type="date" class="txt-input" data-term-field="end" data-term-idx="${i}" style="min-height:44px; padding:8px;" aria-label="終了日">
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="btn-secondary" data-term-gen="${i}" style="flex:1; min-height:44px;">この学期を生成</button>
+            <button type="button" class="btn-secondary" data-term-export="${i}" style="flex:1; min-height:44px;">この学期だけ書き出す</button>
+          </div>
+        `;
+        row.querySelector('[data-term-field="name"]').value = t.name;
+        row.querySelector('[data-term-field="start"]').value = t.start;
+        row.querySelector('[data-term-field="end"]').value = t.end;
+        list.appendChild(row);
+      });
+      const sum = (state.terms || []).map(t => {
+        const pages = generateTermSections(t).reduce((a, s) => a + s.count, 0);
+        return `${t.name} ${pages}ページ`;
+      }).join(' ／ ');
+      document.getElementById('termSummary').textContent = sum ? `内訳：${sum}` : '';
+      setSegPressed('termSystemSeg', 'tsys', state.termSystem);
+      document.getElementById('valSchoolYear').textContent = String(state.schoolYear);
+    }
+
+    function showTermGenDone(term, secs) {
+      const pages = secs.reduce((a, s) => a + s.count, 0);
+      const msg = document.getElementById('termGenMsg');
+      if (msg) {
+        msg.textContent = term
+          ? `✓ ${term.name}のセットを生成しました（全${pages}ページ）。下のセクション一覧が置き換わっています。`
+          : `✓ 全学期分を生成しました（全${pages}ページ）。下のセクション一覧が置き換わっています。`;
+        msg.classList.remove('hidden');
+        msg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      const list = document.getElementById('sectionsList');
+      if (list) {
+        list.style.transition = 'box-shadow 0.3s';
+        list.style.boxShadow = '0 0 0 3px var(--indigo)';
+        list.style.borderRadius = '14px';
+        setTimeout(() => { list.style.boxShadow = 'none'; }, 1800);
+      }
+    }
+
+    // 生成の置き換え確認は、標準ダイアログではなくボタン自体の2段階タップで行う
+    let armedGen = null;
+    function armGenerate(key) {
+      const now = Date.now();
+      if (armedGen && armedGen.key === key && armedGen.until > now) {
+        armedGen = null;
+        return true;
+      }
+      armedGen = { key, until: now + 8000 };
+      return false;
+    }
+
+    function generateOneTerm(term) {
+      if (!term) return;
+      const secs = generateTermSections(term);
+      if (!secs.length) { alert('学期の期間を確認してください。'); return; }
+      state.sections = secs;
+      state.weekDatesEnabled = true;
+      const firstWeekly = secs.find(s => s.layout === 'weekly');
+      if (firstWeekly) state.termStartDate = firstWeekly.startMonday;
+      updateAll();
+      showTermGenDone(term, secs);
+    }
+
+    document.getElementById('termsList').addEventListener('change', e => {
+      const inp = e.target.closest('[data-term-field]');
+      if (!inp || !state.terms) return;
+      const t = state.terms[Number(inp.dataset.termIdx)];
+      if (t) {
+        t[inp.dataset.termField] = inp.value;
+        saveState();
+        renderTermsPanel();
+      }
+    });
+
+    document.getElementById('termsList').addEventListener('click', e => {
+      const gen = e.target.closest('[data-term-gen]');
+      if (gen) {
+        const t = state.terms[Number(gen.dataset.termGen)];
+        if (!t) return;
+        const isFactoryDefault = state.sections.length === 1 && !state.sections[0].term;
+        const needsConfirm = !isFactoryDefault && state.sections.some(s => s.term !== t.name);
+        if (needsConfirm && !armGenerate(`term:${t.name}`)) {
+          gen.textContent = '本当に置き換えますか？（もう一度タップで確定）';
+          gen.style.background = '#FDECEA';
+          gen.style.color = '#B3402A';
+          gen.style.borderColor = '#B3402A';
+          setTimeout(() => { renderTermsPanel(); }, 8400);
+          return;
+        }
+        generateOneTerm(t);
+        return;
+      }
+      const exp = e.target.closest('[data-term-export]');
+      if (exp) {
+        const t = state.terms[Number(exp.dataset.termExport)];
+        if (t) exportPdf('notebook', t.name);
+      }
+    });
+
+    document.getElementById('generateAllTermsBtn').addEventListener('click', e => {
+      const btn = e.currentTarget;
+      if (!(state.sections.length === 1 && !state.sections[0].term) && state.sections.length && !armGenerate('all')) {
+        btn.textContent = '本当に全学期分で置き換えますか？（もう一度タップで確定）';
+        btn.style.background = '#FDECEA';
+        btn.style.color = '#B3402A';
+        btn.style.borderColor = '#B3402A';
+        setTimeout(() => {
+          btn.textContent = '全学期分をまとめて生成';
+          btn.style.background = '';
+          btn.style.color = '';
+          btn.style.borderColor = '';
+        }, 8400);
+        return;
+      }
+      let all = [];
+      (state.terms || []).forEach(t => { all = all.concat(generateTermSections(t)); });
+      if (!all.length) { alert('学期の期間を確認してください。'); return; }
+      state.sections = all;
+      state.weekDatesEnabled = true;
+      const firstWeekly = all.find(s => s.layout === 'weekly');
+      if (firstWeekly) state.termStartDate = firstWeekly.startMonday;
+      updateAll();
+      showTermGenDone(null, all);
+    });
+
+    document.getElementById('sectionsList').addEventListener('change', e => {
+      const sel = e.target.closest('select[data-sec-layout]');
+      if (!sel) return;
+      const idx = Number(sel.dataset.secLayout);
+      if (state.sections[idx]) {
+        state.sections[idx].layout = sel.value;
+        updateAll();
+      }
+    });
+
+    document.getElementById('sectionsList').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      const sec = state.sections[idx];
+      if (!sec) return;
+      const act = btn.dataset.act;
+      if (act && act.startsWith('ym')) {
+        const ym = sec.ym || `${state.monthlyYear}-${String(state.monthlyMonth).padStart(2, '0')}`;
+        let yy = Number(ym.slice(0, 4)), mm = Number(ym.slice(5, 7));
+        if (act === 'ymY-') yy = Math.max(2025, yy - 1);
+        if (act === 'ymY+') yy = Math.min(2030, yy + 1);
+        if (act === 'ymM-') mm = Math.max(1, mm - 1);
+        if (act === 'ymM+') mm = Math.min(12, mm + 1);
+        sec.ym = `${yy}-${String(mm).padStart(2, '0')}`;
+        updateAll();
+        return;
+      }
+      if (act === 'edit') {
+        editingSectionIdx = editingSectionIdx === idx ? -1 : idx;
+        renderSectionsList();
+        return;
+      }
+      if (act === 'openSettings') {
+        state.layout = sec.layout;
+        if (sec.layout === 'monthly' && sec.ym) {
+          const yy = Number(sec.ym.slice(0, 4)), mm = Number(sec.ym.slice(5, 7));
+          if (yy && mm) {
+            state.monthlyYear = yy;
+            state.monthlyMonth = mm;
+            if (/^\d{1,2}月$/.test((state.monthlyTitle || '').trim())) state.monthlyTitle = `${mm}月`;
+          }
+        }
+        editingSectionIdx = -1;
+        updateAll();
+        const card = document.getElementById('layoutSeg').closest('section');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          card.style.boxShadow = '0 0 0 3px var(--indigo)';
+          setTimeout(() => { card.style.boxShadow = ''; }, 1400);
+        }
+        return;
+      }
+      if (act === 'minus') sec.count = clampNum(sec.count - 1, 1, 50, 10);
+      else if (act === 'plus') sec.count = clampNum(sec.count + 1, 1, 50, 10);
+      else if (act === 'del') {
+        if (state.sections.length <= 1) return;
+        if (!btn.dataset.armed) {
+          btn.dataset.armed = '1';
+          btn.textContent = '本当に削除しますか？（もう一度タップで削除）';
+          btn.style.background = 'var(--shu)';
+          btn.style.color = '#FFFDF8';
+          btn.style.borderColor = 'var(--shu)';
+          setTimeout(() => { renderSectionsList(); }, 8000);
+          return;
+        }
+        state.sections.splice(idx, 1);
+        editingSectionIdx = -1;
+      }
+      else if (act === 'up' && idx > 0) {
+        [state.sections[idx - 1], state.sections[idx]] = [state.sections[idx], state.sections[idx - 1]];
+        editingSectionIdx = -1;
+      }
+      else if (act === 'down' && idx < state.sections.length - 1) {
+        [state.sections[idx + 1], state.sections[idx]] = [state.sections[idx], state.sections[idx + 1]];
+        editingSectionIdx = -1;
+      }
+      updateAll();
+    });
+
+    document.getElementById('sectionsList').addEventListener('input', e => {
+      const inp = e.target.closest('input[data-sec-name]');
+      if (!inp) return;
+      const idx = Number(inp.dataset.secName);
+      if (state.sections[idx]) {
+        state.sections[idx].name = inp.value;
+        saveState();
+      }
+    });
+
+    document.getElementById('weeklyTitleInput').addEventListener('input', e => { state.weeklyTitle = e.target.value; saveState(); renderSvgPreview(); });
+    document.getElementById('obsTitleInput').addEventListener('input', e => { state.obsTitle = e.target.value; saveState(); renderSvgPreview(); });
+    document.getElementById('meetTitleInput').addEventListener('input', e => { state.meetTitle = e.target.value; saveState(); renderSvgPreview(); });
+    document.getElementById('weeklyStartTimeInput').addEventListener('change', e => { state.startTime = e.target.value || '08:45'; updateAll(); });
+
+    bindSeg('boardSeg', 'board', v => { state.boardPos = v; });
+    bindSeg('coverSeg', 'cover', v => { state.coverDesign = v; });
+    bindSwitch('swWeekDates', v => { state.weekDatesEnabled = v; });
+    document.getElementById('termStartDateInput').addEventListener('change', e => { state.termStartDate = e.target.value || ''; updateAll(); });
+    document.getElementById('seatingTitleInput').addEventListener('input', e => { state.seatingTitle = e.target.value; saveState(); renderSvgPreview(); });
+    document.getElementById('monthlyTitleInput').addEventListener('input', e => { state.monthlyTitle = e.target.value; saveState(); renderSvgPreview(); });
+
+    document.getElementById('savePresetBtn').addEventListener('click', () => {
+      const nameInput = document.getElementById('presetNameInput');
+      const name = nameInput.value.trim();
+      if (!name) { alert('プリセットの名前を入力してください。'); return; }
+      const presets = loadPresets();
+      const existing = presets.findIndex(p => p.name === name);
+      const snapshot = JSON.parse(JSON.stringify(state));
+      if (existing >= 0) {
+        if (!confirm(`「${name}」はすでにあります。上書きしますか？`)) return;
+        presets[existing].state = snapshot;
+      } else {
+        presets.push({ name, state: snapshot });
+      }
+      savePresets(presets);
+      nameInput.value = '';
+      renderPresetsList();
+    });
+
+    document.getElementById('presetsList').addEventListener('click', e => {
+      const applyBtn = e.target.closest('button[data-preset-apply]');
+      const delBtn = e.target.closest('button[data-preset-del]');
+      const presets = loadPresets();
+      if (applyBtn) {
+        const preset = presets[Number(applyBtn.dataset.presetApply)];
+        if (preset) { applyRawState(preset.state); subjectsGridSig = ''; updateAll(); }
+      } else if (delBtn) {
+        const idx = Number(delBtn.dataset.presetDel);
+        const preset = presets[idx];
+        if (preset && confirm(`プリセット「${preset.name}」を削除します。よろしいですか？`)) {
+          presets.splice(idx, 1);
+          savePresets(presets);
+          renderPresetsList();
+        }
+      }
+    });
+
+    document.getElementById('shareLinkBtn').addEventListener('click', async () => {
+      // 児童の名前は共有リンクに含めない（プライバシー配慮）
+      const url = `${location.origin}${location.pathname}?s=${encodeStateToParam({ ...state, studentNames: [] })}`;
+      const msg = document.getElementById('shareLinkMsg');
+      try {
+        await navigator.clipboard.writeText(url);
+        msg.classList.remove('hidden');
+      } catch (e) {
+        window.prompt('このリンクをコピーして共有してください', url);
+        msg.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('exportTemplatePdfBtn').addEventListener('click', () => exportPdf('template'));
+    document.getElementById('exportNotebookPdfBtn').addEventListener('click', () => exportPdf('notebook'));
+
+    // ==========================================
+    // 8. マイプリセット・共有リンク
+    // ==========================================
+    const PRESETS_KEY = 'senseibox_goodnotes_presets_v1';
+
+    function loadPresets() {
+      try {
+        const raw = localStorage.getItem(PRESETS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(p => p && typeof p.name === 'string' && p.state) : [];
+      } catch (e) { return []; }
+    }
+
+    function savePresets(list) {
+      try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    function renderPresetsList() {
+      const list = document.getElementById('presetsList');
+      if (!list) return;
+      const presets = loadPresets();
+      list.innerHTML = '';
+      if (presets.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-xs font-bold';
+        p.style.color = 'var(--warm-gray)';
+        p.textContent = '保存したプリセットはまだありません。';
+        list.appendChild(p);
+        return;
+      }
+      presets.forEach((preset, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 p-2 rounded-xl';
+        row.style.background = '#F7F3EC';
+        row.style.border = '1px solid var(--hairline)';
+        row.innerHTML = `
+          <span class="font-black text-sm" style="flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" data-preset-apply="${i}" class="btn-secondary" style="min-height:44px; padding:8px 14px;">使う</button>
+          <button type="button" data-preset-del="${i}" class="font-black text-sm" style="width:44px; height:44px; color: var(--shu);">✕</button>
+        `;
+        row.querySelector('span').textContent = preset.name;
+        list.appendChild(row);
+      });
+    }
+
+    // 行事リストの表示
+    function renderEventsList() {
+      const list = document.getElementById('eventsList');
+      if (!list) return;
+      list.innerHTML = '';
+      const keys = Object.keys(state.events || {}).sort();
+      if (keys.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-xs font-bold';
+        p.style.color = 'var(--warm-gray)';
+        p.textContent = '登録した行事はまだありません。';
+        list.appendChild(p);
+        return;
+      }
+      const dowNames = ['日', '月', '火', '水', '木', '金', '土'];
+      keys.forEach(k => {
+        const d = parseIso(k);
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 px-3 py-2 rounded-xl';
+        row.style.background = '#FFFDF8';
+        row.style.border = '1px solid var(--hairline)';
+        row.innerHTML = `
+          <span class="font-black text-sm" style="flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" data-event-del="${k}" class="font-black text-sm" style="width:40px; height:40px; color: var(--shu);" aria-label="行事を削除">✕</button>
+        `;
+        row.querySelector('span').textContent = d
+          ? `${d.getMonth() + 1}月${d.getDate()}日（${dowNames[d.getDay()]}） ${state.events[k]}`
+          : `${k} ${state.events[k]}`;
+        list.appendChild(row);
+      });
+    }
+
+    // 時間割セット（教科だけの保存・切替）
+    const SUBJECT_SETS_KEY = 'senseibox_goodnotes_subjectsets_v1';
+    function loadSubjectSets() {
+      try {
+        const raw = localStorage.getItem(SUBJECT_SETS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(p => p && typeof p.name === 'string' && p.subjects && typeof p.subjects === 'object') : [];
+      } catch (e) { return []; }
+    }
+    function saveSubjectSets(list) {
+      try { localStorage.setItem(SUBJECT_SETS_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+    function renderSubjectSetsList() {
+      const list = document.getElementById('subjectSetsList');
+      if (!list) return;
+      const sets = loadSubjectSets();
+      list.innerHTML = '';
+      if (sets.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'text-xs font-bold';
+        p.style.color = 'var(--warm-gray)';
+        p.textContent = '保存した時間割セットはまだありません。';
+        list.appendChild(p);
+        return;
+      }
+      sets.forEach((set, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 p-2 rounded-xl';
+        row.style.background = '#FFFDF8';
+        row.style.border = '1px solid var(--hairline)';
+        row.innerHTML = `
+          <span class="font-black text-sm" style="flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" data-sset-apply="${i}" class="btn-secondary" style="min-height:44px; padding:8px 14px;">使う</button>
+          <button type="button" data-sset-del="${i}" class="font-black text-sm" style="width:44px; height:44px; color: var(--shu);">✕</button>
+        `;
+        row.querySelector('span').textContent = set.name;
+        list.appendChild(row);
+      });
+    }
+
+    function encodeStateToParam(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeStateParam(param) {
+      const b64 = param.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    // ===== 席替えメーカー連携 =====
+    function sekigaeNamesInSeatOrder(d) {
+      const rows = Number(d.rows), cols = Number(d.cols);
+      const names = [];
+      for (let no = 1; no <= rows * cols; no++) {
+        const rowFromFront = Math.floor((no - 1) / cols);
+        const cPage = (no - 1) % cols;
+        const c = d.podiumPos === 'bottom' ? (cols - 1 - cPage) : cPage;
+        const seat = (Array.isArray(d.seats) ? d.seats : []).find(s => s && s.r === rowFromFront && s.c === c);
+        names.push(seat && !seat.isAisle ? String(seat.studentName || '') : '');
+      }
+      return names;
+    }
+    let sekigaeUndoSnapshot = null;
+    function applySekigaeArrangement(d) {
+      const rows = Number(d.rows), cols = Number(d.cols);
+      if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 8 || cols > 8) return '席替えの表が8×8を超えているため、取り込めませんでした。';
+      if (!Array.isArray(d.seats)) return '席替えのデータが壊れています。';
+      sekigaeUndoSnapshot = { seatRows: state.seatRows, seatCols: state.seatCols, boardPos: state.boardPos, studentNames: [...state.studentNames] };
+      const undoBtn = document.getElementById('undoSekigaeImportBtn');
+      if (undoBtn) undoBtn.classList.remove('hidden');
+      state.layout = 'seating';
+      state.seatRows = rows;
+      state.seatCols = cols;
+      state.boardPos = d.podiumPos === 'bottom' ? 'bottom' : 'top';
+      state.studentNames = sekigaeNamesInSeatOrder(d).slice(0, 64);
+      saveState();
+      updateAll();
+      const n = state.studentNames.filter(x => x).length;
+      return `席替えの結果を取り込みました（${cols}列×${rows}行・${n}名）。`;
+    }
+    function askLinkConfirm(title, body) {
+      return new Promise(resolve => {
+        document.getElementById('linkConfirmTitle').textContent = title;
+        document.getElementById('linkConfirmBody').textContent = body;
+        const modal = document.getElementById('linkConfirmModal');
+        modal.classList.remove('hidden');
+        const ok = document.getElementById('linkConfirmOkBtn');
+        const cancel = document.getElementById('linkConfirmCancelBtn');
+        const done = (v) => { modal.classList.add('hidden'); ok.onclick = null; cancel.onclick = null; resolve(v); };
+        ok.onclick = () => done(true);
+        cancel.onclick = () => done(false);
+      });
+    }
+    async function importSekigaeFromStorage() {
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      try {
+        const raw = localStorage.getItem('sekigae_app_state');
+        if (!raw) { if (msgEl) msgEl.textContent = 'この端末に席替えメーカーのデータが見つかりませんでした。先に席替えメーカーで席を決めてください。'; return; }
+        const d = JSON.parse(raw);
+        const rows = Number(d.rows), cols = Number(d.cols);
+        if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1 || rows > 8 || cols > 8) { if (msgEl) msgEl.textContent = '席替えの表が8×8を超えているため、取り込めませんでした。'; return; }
+        if (!Array.isArray(d.seats)) { if (msgEl) msgEl.textContent = '席替えのデータが壊れています。'; return; }
+        const n = sekigaeNamesInSeatOrder(d).filter(x => x).length;
+        const ok = await askLinkConfirm('席替えの結果を取り込みますか？', `座席表（${cols}列×${rows}行・${n}名）で、今の座席表と名簿を上書きします。`);
+        if (!ok) { if (msgEl) msgEl.textContent = '取り込みをやめました。'; return; }
+        if (msgEl) msgEl.textContent = applySekigaeArrangement(d);
+      } catch (e) { if (msgEl) msgEl.textContent = '取り込みに失敗しました。'; }
+    }
+    function encodeLinkPayload(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function openSekigaeWithRoster() {
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      const names = state.studentNames.filter(x => x && x.trim());
+      if (names.length === 0) { if (msgEl) msgEl.textContent = '先に名簿へ名前を入れてください。'; return; }
+      const url = new URL('../sekigae/', location.href);
+      url.searchParams.set('roster', encodeLinkPayload({ v: 1, names: names.join('\n') }));
+      location.href = url.toString();
+    }
+    let rosterUrlCache = '';
+    function buildRosterUrl() {
+      const names = state.studentNames.filter(x => x && x.trim());
+      if (names.length === 0) return '';
+      const url = new URL('../sekigae/', location.href);
+      url.searchParams.set('roster', encodeLinkPayload({ v: 1, names: names.join('\n') }));
+      return url.toString();
+    }
+    function loadQrLibGn() {
+      return new Promise((resolve, reject) => {
+        if (typeof window.qrcode === 'function') return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    async function openRosterQr() {
+      const msgEl = document.getElementById('sekigaeLinkMsg');
+      rosterUrlCache = buildRosterUrl();
+      if (!rosterUrlCache) { if (msgEl) msgEl.textContent = '先に名簿へ名前を入れてください。'; return; }
+      document.getElementById('rosterQrModal').classList.remove('hidden');
+      try {
+        await loadQrLibGn();
+        const qr = window.qrcode(0, 'M');
+        qr.addData(rosterUrlCache);
+        qr.make();
+        const box = document.getElementById('rosterQrBox');
+        box.innerHTML = qr.createSvgTag({ cellSize: 7, margin: 10, scalable: true });
+        const svg = box.querySelector('svg');
+        if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); }
+        document.getElementById('rosterQrFallback').classList.add('hidden');
+      } catch (e) {
+        document.getElementById('rosterQrFallback').classList.remove('hidden');
+      }
+    }
+
+    // 初期化（共有リンクがあればそちらを優先）
+    let sharedApplied = false;
+    try {
+      const params = new URLSearchParams(location.search);
+      const sParam = params.get('s');
+      if (sParam) {
+        let savedNames = [];
+        try {
+          const rawSaved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (rawSaved && Array.isArray(rawSaved.studentNames)) savedNames = rawSaved.studentNames;
+        } catch (e2) { /* 保存データが読めない場合は空のまま */ }
+        applyRawState(decodeStateParam(sParam));
+        if (!Array.isArray(state.studentNames) || !state.studentNames.length) state.studentNames = savedNames;
+        saveState();
+        sharedApplied = true;
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch (e) { /* 壊れたリンクは無視して通常起動 */ }
+    if (!sharedApplied) loadState();
+    let seatMsg = '';
+    try {
+      const seatParam = new URLSearchParams(location.search).get('seat');
+      if (seatParam) {
+        const d = decodeStateParam(seatParam);
+        const cols = Number(d && d.cols), rows = Number(d && d.rows);
+        if (d && Number.isInteger(cols) && Number.isInteger(rows) && cols >= 1 && cols <= 8 && rows >= 1 && rows <= 8 && typeof d.names === 'string') {
+          sekigaeUndoSnapshot = { seatRows: state.seatRows, seatCols: state.seatCols, boardPos: state.boardPos, studentNames: [...state.studentNames] };
+          const undoBtn = document.getElementById('undoSekigaeImportBtn');
+          if (undoBtn) undoBtn.classList.remove('hidden');
+          state.layout = 'seating';
+          state.seatCols = cols;
+          state.seatRows = rows;
+          state.boardPos = d.board === 'bottom' ? 'bottom' : 'top';
+          state.studentNames = d.names.split('\n').map(x => x.slice(0, 10)).slice(0, 64);
+          saveState();
+          seatMsg = '席替えメーカーから座席表を取り込みました。';
+        }
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch (e) { /* 壊れたリンクは無視して通常起動 */ }
+    syncUiFromState();
+    renderSvgPreview();
+    if (sharedApplied) {
+      const status = document.getElementById('pdfStatusText');
+      if (status) status.textContent = '共有リンクから設定を読み込みました。';
+    }
+    if (seatMsg) {
+      const status = document.getElementById('pdfStatusText');
+      if (status) status.textContent = seatMsg;
+    }
+  </script>
+<div id="rosterQrModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="background: rgba(35,42,53,.55); z-index: 80;">
+  <div class="card p-5 text-center" style="max-width: 360px; width: 100%; background: #FDFBF7;">
+    <p class="font-black" style="color: var(--ink); font-size: 17px;">席替えメーカーへ名簿を渡す</p>
+    <p class="text-xs font-bold mt-1" style="color: var(--warm-gray);">学校のPCや別の端末のカメラでQRコードを読むと、名簿がそのまま取り込めます</p>
+    <div class="flex justify-center my-3"><div id="rosterQrBox" style="width: 280px; height: 280px;"></div></div>
+    <p id="rosterQrFallback" class="hidden text-xs font-bold" style="color: var(--shu);">QRコードを表示できませんでした。下のリンクを使ってください。</p>
+    <div class="flex gap-2 mt-2">
+      <button type="button" id="rosterCopyLinkBtn" class="btn-primary" style="flex: 1; min-height: 48px;">リンクをコピー</button>
+      <button type="button" id="rosterOpenHereBtn" class="btn-secondary" style="flex: 1; min-height: 48px;">この端末で開く</button>
+    </div>
+    <button type="button" id="rosterQrCloseBtn" class="text-xs font-bold mt-3" style="color: var(--warm-gray);">閉じる</button>
+  </div>
+</div>
+<div id="linkConfirmModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="background: rgba(35,42,53,.55); z-index: 85;">
+  <div class="card p-5 text-center" style="max-width: 360px; width: 100%; background: #FDFBF7;">
+    <p id="linkConfirmTitle" class="font-black" style="color: var(--ink); font-size: 17px;"></p>
+    <p id="linkConfirmBody" class="text-xs font-bold mt-1" style="color: var(--warm-gray);"></p>
+    <div class="flex gap-2 mt-4">
+      <button type="button" id="linkConfirmOkBtn" class="btn-primary" style="flex: 1; min-height: 48px;">取り込む</button>
+      <button type="button" id="linkConfirmCancelBtn" class="btn-secondary" style="flex: 1; min-height: 48px;">やめる</button>
+    </div>
+  </div>
+</div>
+
+<!-- privacy-note -->
+<div style="max-width:920px;margin:28px auto 8px;padding:14px 18px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.9;color:#475569;">
+<strong style="color:#334155;">🔒 なぜ安全なの？</strong>
+このアプリは、入力した名前や文章をサーバーに送りません。すべての処理はこの端末のブラウザの中で完結し、データは端末の中にだけ保存されるため、運営者にも届きません。くわしい仕組みは<a href="https://sensei-otasuke.github.io/teacher-tools/#privacy" style="color:#2563eb;text-decoration:underline;">トップページの「個人情報と安全について」</a>をご覧ください。なお、端末の紛失やのぞき見など、端末側の管理に起因する情報の漏えい等について、本サイトの運営者は責任を負いかねます。
+</div>
+</body>
+</html>
