@@ -123,6 +123,7 @@
         <div id="qrcodeBox" class="p-3 bg-white rounded-2xl shadow-lg mb-4 flex items-center justify-center min-h-[190px] min-w-[190px]">
           <div class="text-slate-400 text-xs animate-pulse">ルーム生成中...</div>
         </div>
+        <p class="mb-4 w-full text-[11px] font-bold text-indigo-300 leading-relaxed text-left bg-indigo-950/50 border border-indigo-800/60 p-3 rounded-xl">🏫 学校で使うときは、親機も児童用タブレットで開くのがおすすめです。先生のパソコンや自分のスマホを親機にすると、ネットワークの違いで児童の端末がつながらないことがあります。</p>
 
         <div class="w-full bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-xs flex flex-col gap-1.5">
           <div class="flex justify-between items-center text-slate-400">
@@ -371,6 +372,17 @@
       });
 
       peer.on('connection', (conn) => {
+        // 子機との直接通信（ICE）が失敗したら、20秒タイマーを待たずにヒントを出す
+        try {
+          if (conn.peerConnection) {
+            conn.peerConnection.addEventListener('iceconnectionstatechange', () => {
+              if (conn.peerConnection.iceConnectionState === 'failed' && !connections.has(conn.peer)) {
+                document.getElementById('noPeerHint').classList.remove('hidden');
+              }
+            });
+          }
+        } catch (e) { /* 監視できない環境ではタイマーが保険になる */ }
+
         conn.on('open', () => {
           connections.set(conn.peer, conn);
           document.getElementById('noPeerHint').classList.add('hidden');
@@ -589,11 +601,28 @@
       peer.on('open', () => {
         conn = peer.connect(roomId);
 
+        // 接続失敗時の案内表示（ICEの失敗検知とタイマーの両方から呼ばれる）
+        let connectFailedShown = false;
+        const showConnectFailed = (detail) => {
+          if (connectFailedShown || conn.open) return;
+          connectFailedShown = true;
+          connStatus.innerHTML = detail + ' <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
+        };
+
+        // 直接通信（ICE）が失敗したら、タイマーを待たずに案内する
+        try {
+          if (conn.peerConnection) {
+            conn.peerConnection.addEventListener('iceconnectionstatechange', () => {
+              if (conn.peerConnection.iceConnectionState === 'failed') {
+                showConnectFailed('先生の画面に接続できませんでした。ネットワークの違いで、端末同士の直接通信がブロックされている可能性があります。親機と子機は同じネットワークにつないでください（例：親機も子機も児童用端末にする）。');
+              }
+            });
+          }
+        } catch (e) { /* 監視できない環境ではタイマーが保険になる */ }
+
         // 10秒たっても接続できない場合は、同じネットワークでない可能性を案内する
         const connectTimeout = setTimeout(() => {
-          if (!conn.open) {
-            connStatus.innerHTML = '先生の画面に接続できませんでした。親機と子機は同じネットワークにつないでください（例：親機も子機も児童用端末にする）。 <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
-          }
+          showConnectFailed('先生の画面に接続できませんでした。親機と子機は同じネットワークにつないでください（例：親機も子機も児童用端末にする）。');
         }, 10000);
 
         conn.on('open', () => {
