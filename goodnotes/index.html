@@ -488,7 +488,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <span class="font-bold text-sm">チェックボックスを入れる</span>
 <button type="button" class="switch" id="swRosterBoxes" role="switch" aria-checked="true" aria-label="チェックボックス"></button>
 </div>
-<p class="text-xs font-bold" style="color: var(--warm-gray);">見出しは空欄のままでも使えます。プレビューの四角はタップで✓を入れられ、そのままPDFに印刷されます。書き出したPDFは対応アプリ（PDF Expert・Acrobatなど）でもタップでチェックできます。GoodNotesではペンで✓を書いてください。</p>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">見出しは空欄のままでも使えます。プレビューの四角はタップで✓を入れられ、そのままPDFに印刷されます。GoodNotesではペンで✓を書いてください。</p>
 <div class="fold">
 <button type="button" class="fold-head"><span>名簿・名前の大きさ・チェックの消去</span><span class="fold-arrow">▸</span></button>
 <div class="fold-body">
@@ -1999,25 +1999,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       wrap.classList.remove('hidden');
     }
 
-    let pendingCheckFields = [];
-
-    function finalizeCheckFields(pdfDoc) {
-      if (!pendingCheckFields.length) return;
-      try {
-        const form = pdfDoc.getForm();
-        pendingCheckFields.forEach((f, i) => {
-          const field = form.createCheckBox(`roster_check_${i}`);
-          field.addToPage(f.page, { x: f.x, y: f.y, width: f.w, height: f.h, borderWidth: 0 });
-          if (f.checked) field.check();
-          else field.uncheck();
-        });
-        form.updateFieldAppearances();
-      } catch (e) {
-        // フォーム化に失敗しても、描かれた四角と✓でPDF自体は使える
-      }
-      pendingCheckFields = [];
-    }
-
     function drawLayoutPageToPdf(pdfPage, pageLayoutMm, fonts, PDFLib) {
       const pageHeightPt = pageLayoutMm.heightPt;
       const toPdfY = (topMm) => pageHeightPt - mmToPt(topMm);
@@ -2035,12 +2016,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           drawOpts.borderWidth = mmToPt(r.strokeWidth);
         }
         pdfPage.drawRectangle(drawOpts);
-        if (r.checkKey) {
-          pendingCheckFields.push({
-            page: pdfPage, x: drawOpts.x, y: drawOpts.y, w: drawOpts.width, h: drawOpts.height,
-            checked: state.rosterChecks.includes(r.checkKey)
-          });
-        }
       });
 
       pageLayoutMm.lines.forEach(l => {
@@ -2392,7 +2367,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     async function buildPdfBytes(PDFLib, mode, onlyTerm = '') {
       const spec = PAPER_SPECS[state.paper];
       const pdfDoc = await PDFLib.PDFDocument.create();
-      pendingCheckFields = [];
       const fonts = await resolveFonts(pdfDoc, getAllUserTexts());
 
       if (mode === 'template') {
@@ -2401,7 +2375,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
           drawLayoutPageToPdf(page, lp, fonts, PDFLib);
         });
-        finalizeCheckFields(pdfDoc);
         const pdfBytes = await pdfDoc.save();
         return {
           pdfBytes,
@@ -2602,7 +2575,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         });
       }
 
-      finalizeCheckFields(pdfDoc);
       const pdfBytes = await pdfDoc.save();
       return {
         pdfBytes,
