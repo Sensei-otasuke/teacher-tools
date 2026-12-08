@@ -4327,13 +4327,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const colTypes = Array.isArray(state.rosterColTypes) ? state.rosterColTypes : ['check', 'check', 'check', 'check', 'check', 'check'];
 
       document.querySelectorAll('#rosterPresetSeg [data-rosterpreset]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-rosterpreset') === preset);
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-rosterpreset') === preset ? 'true' : 'false');
       });
       const descEl = document.getElementById('rosterPresetDesc');
       if (descEl && ROSTER_PRESETS[preset]) descEl.textContent = ROSTER_PRESETS[preset].desc;
 
       document.querySelectorAll('#rosterRowModeSeg [data-rosterrowmode]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-rosterrowmode') === rowMode);
+        btn.setAttribute('aria-pressed', btn.getAttribute('data-rosterrowmode') === rowMode ? 'true' : 'false');
       });
 
       let hasCheck = false;
@@ -4345,7 +4345,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (t === 'free') hasFree = true;
         }
         document.querySelectorAll(`[data-rostercoltype-group="${i}"] [data-coltype]`).forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-coltype') === t);
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-coltype') === t ? 'true' : 'false');
         });
       }
 
@@ -4383,7 +4383,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (titleInput) titleInput.value = cfg.title;
 
           document.querySelectorAll('#rosterColSeg [data-rostercols]').forEach(b => {
-            b.classList.toggle('active', Number(b.getAttribute('data-rostercols')) === cfg.colCount);
+            b.setAttribute('aria-pressed', Number(b.getAttribute('data-rostercols')) === cfg.colCount ? 'true' : 'false');
           });
           for (let i = 0; i < 6; i++) {
             const box = document.getElementById(`rosterColNameBox${i}`);
@@ -4453,11 +4453,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         recordTitleInput.value = state.recordTitle || '対応聞き取り表';
       }
       document.querySelectorAll('#recordRuleSeg [data-recrule]').forEach(b => {
-        b.classList.toggle('active', Number(b.dataset.recrule) === (state.recordRuleMm || 10));
+        b.setAttribute('aria-pressed', Number(b.dataset.recrule) === (state.recordRuleMm || 10) ? 'true' : 'false');
       });
       const curFreeVal = state.recordFreeArea === false ? 0 : (state.recordFreeRatio || 0.34);
       document.querySelectorAll('#recordFreeSeg [data-recfree]').forEach(b => {
-        b.classList.toggle('active', Number(b.dataset.recfree) === curFreeVal);
+        b.setAttribute('aria-pressed', Number(b.dataset.recfree) === curFreeVal ? 'true' : 'false');
       });
       const swRecordHeader = document.getElementById('swRecordHeader');
       if (swRecordHeader) {
