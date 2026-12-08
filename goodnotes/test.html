@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
+<meta name="robots" content="index, follow">
 <title>グッドノートメーカー｜GoodNotesで使える先生用ノート用紙</title>
 <link rel="icon" href="../logo.png" type="image/png">
 
@@ -60,8 +60,8 @@ border: 1.5px solid var(--hairline); background: var(--paper-panel);
 transition: all.15s ease;
 }
 .paper-btn[aria-pressed="true"] { border-color: var(--indigo); background: #EEF2F8; box-shadow: inset 0 0 0 1px var(--indigo);}
-.paper-btn.pname { font-weight: 900; font-size: 13px; color: var(--ink); display: block;}
-.paper-btn.psize { font-weight: 500; font-size: 11px; color: var(--warm-gray); display: block; margin-top: 1px;}
+.paper-btn .pname { font-weight: 900; font-size: 13px; color: var(--ink); display: block;}
+.paper-btn .psize { font-weight: 500; font-size: 11px; color: var(--warm-gray); display: block; margin-top: 1px;}
 
 /* スイッチ */
 .switch {
@@ -203,6 +203,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" class="paper-btn" data-layout="seating"><span class="pname">座席表</span></button>
 <button type="button" class="paper-btn" data-layout="monthly"><span class="pname">月間予定表</span></button>
 <button type="button" class="paper-btn" data-layout="roster"><span class="pname">児童名簿</span></button>
+<button type="button" class="paper-btn" data-layout="record"><span class="pname">対応聞き取り表</span></button>
 </div>
 </div>
 
@@ -436,6 +437,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <!-- 児童名簿 -->
 <div id="settingsRoster" class="hidden space-y-4">
 <div>
+<span class="lbl">用途プリセット</span>
+<div class="seg" id="rosterPresetSeg" role="group" aria-label="用途プリセット">
+<button type="button" data-rosterpreset="check" class="active">提出物チェック</button>
+<button type="button" data-rosterpreset="shoken">所見ストック</button>
+<button type="button" data-rosterpreset="support">特別支援</button>
+</div>
+<p id="rosterPresetDesc" class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">出席番号・名前とチェック欄の定番名簿です。</p>
+</div>
+<div>
 <label class="lbl" for="rosterTitleInput">見出しタイトル</label>
 <input id="rosterTitleInput" type="text" class="txt-input" value="提出物チェック">
 </div>
@@ -448,8 +458,16 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 </div>
 </div>
 <div>
-<span class="lbl">チェック列の数</span>
-<div class="seg" id="rosterColSeg" role="group" aria-label="チェック列の数">
+<span class="lbl">行の高さ・ページ分割</span>
+<div class="seg" id="rosterRowModeSeg" role="group" aria-label="行の高さ・ページ分割">
+<button type="button" data-rosterrowmode="compact" class="active">標準（詰める）</button>
+<button type="button" data-rosterrowmode="roomy">ゆとり（14mm〜）</button>
+<button type="button" data-rosterrowmode="large">大きめ（19mm〜）</button>
+</div>
+</div>
+<div>
+<span class="lbl">列の数</span>
+<div class="seg" id="rosterColSeg" role="group" aria-label="列の数">
 <button type="button" data-rostercols="1">1列</button>
 <button type="button" data-rostercols="2">2列</button>
 <button type="button" data-rostercols="3">3列</button>
@@ -458,37 +476,83 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" data-rostercols="6">6列</button>
 </div>
 </div>
-<div class="space-y-2">
+<div class="space-y-2.5">
 <div id="rosterColNameBox0">
-<label class="lbl" for="rosterColName0">列1の見出し（提出物の名前など）</label>
-<input id="rosterColName0" type="text" class="txt-input" maxlength="12">
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="lbl mb-0" for="rosterColName0">列1の見出し</label>
+<div class="seg" style="padding:2px;" data-rostercoltype-group="0" role="group" aria-label="列1の種類">
+<button type="button" data-colidx="0" data-coltype="check" class="active" style="padding:2px 7px;font-size:11px;">チェック</button>
+<button type="button" data-colidx="0" data-coltype="free" style="padding:2px 7px;font-size:11px;">自由記入</button>
+<button type="button" data-colidx="0" data-coltype="ruled" style="padding:2px 7px;font-size:11px;">横罫</button>
+</div>
+</div>
+<input id="rosterColName0" type="text" class="txt-input" maxlength="16">
 </div>
 <div id="rosterColNameBox1" class="hidden">
-<label class="lbl" for="rosterColName1">列2の見出し</label>
-<input id="rosterColName1" type="text" class="txt-input" maxlength="12">
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="lbl mb-0" for="rosterColName1">列2の見出し</label>
+<div class="seg" style="padding:2px;" data-rostercoltype-group="1" role="group" aria-label="列2の種類">
+<button type="button" data-colidx="1" data-coltype="check" class="active" style="padding:2px 7px;font-size:11px;">チェック</button>
+<button type="button" data-colidx="1" data-coltype="free" style="padding:2px 7px;font-size:11px;">自由記入</button>
+<button type="button" data-colidx="1" data-coltype="ruled" style="padding:2px 7px;font-size:11px;">横罫</button>
+</div>
+</div>
+<input id="rosterColName1" type="text" class="txt-input" maxlength="16">
 </div>
 <div id="rosterColNameBox2" class="hidden">
-<label class="lbl" for="rosterColName2">列3の見出し</label>
-<input id="rosterColName2" type="text" class="txt-input" maxlength="12">
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="lbl mb-0" for="rosterColName2">列3の見出し</label>
+<div class="seg" style="padding:2px;" data-rostercoltype-group="2" role="group" aria-label="列3の種類">
+<button type="button" data-colidx="2" data-coltype="check" class="active" style="padding:2px 7px;font-size:11px;">チェック</button>
+<button type="button" data-colidx="2" data-coltype="free" style="padding:2px 7px;font-size:11px;">自由記入</button>
+<button type="button" data-colidx="2" data-coltype="ruled" style="padding:2px 7px;font-size:11px;">横罫</button>
+</div>
+</div>
+<input id="rosterColName2" type="text" class="txt-input" maxlength="16">
 </div>
 <div id="rosterColNameBox3" class="hidden">
-<label class="lbl" for="rosterColName3">列4の見出し</label>
-<input id="rosterColName3" type="text" class="txt-input" maxlength="12">
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="lbl mb-0" for="rosterColName3">列4の見出し</label>
+<div class="seg" style="padding:2px;" data-rostercoltype-group="3" role="group" aria-label="列4の種類">
+<button type="button" data-colidx="3" data-coltype="check" class="active" style="padding:2px 7px;font-size:11px;">チェック</button>
+<button type="button" data-colidx="3" data-coltype="free" style="padding:2px 7px;font-size:11px;">自由記入</button>
+<button type="button" data-colidx="3" data-coltype="ruled" style="padding:2px 7px;font-size:11px;">横罫</button>
+</div>
+</div>
+<input id="rosterColName3" type="text" class="txt-input" maxlength="16">
 </div>
 <div id="rosterColNameBox4" class="hidden">
-<label class="lbl" for="rosterColName4">列5の見出し</label>
-<input id="rosterColName4" type="text" class="txt-input" maxlength="12">
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="lbl mb-0" for="rosterColName4">列5の見出し</label>
+<div class="seg" style="padding:2px;" data-rostercoltype-group="4" role="group" aria-label="列5の種類">
+<button type="button" data-colidx="4" data-coltype="check" class="active" style="padding:2px 7px;font-size:11px;">チェック</button>
+<button type="button" data-colidx="4" data-coltype="free" style="padding:2px 7px;font-size:11px;">自由記入</button>
+<button type="button" data-colidx="4" data-coltype="ruled" style="padding:2px 7px;font-size:11px;">横罫</button>
+</div>
+</div>
+<input id="rosterColName4" type="text" class="txt-input" maxlength="16">
 </div>
 <div id="rosterColNameBox5" class="hidden">
-<label class="lbl" for="rosterColName5">列6の見出し</label>
-<input id="rosterColName5" type="text" class="txt-input" maxlength="12">
+<div class="flex items-center justify-between gap-2 mb-1">
+<label class="lbl mb-0" for="rosterColName5">列6の見出し</label>
+<div class="seg" style="padding:2px;" data-rostercoltype-group="5" role="group" aria-label="列6の種類">
+<button type="button" data-colidx="5" data-coltype="check" class="active" style="padding:2px 7px;font-size:11px;">チェック</button>
+<button type="button" data-colidx="5" data-coltype="free" style="padding:2px 7px;font-size:11px;">自由記入</button>
+<button type="button" data-colidx="5" data-coltype="ruled" style="padding:2px 7px;font-size:11px;">横罫</button>
 </div>
 </div>
-<div class="flex items-center justify-between gap-3 py-1">
+<input id="rosterColName5" type="text" class="txt-input" maxlength="16">
+</div>
+</div>
+<div id="rosterCheckOptRow" class="flex items-center justify-between gap-3 py-1">
 <span class="font-bold text-sm">チェックボックスを入れる</span>
 <button type="button" class="switch" id="swRosterBoxes" role="switch" aria-checked="true" aria-label="チェックボックス"></button>
 </div>
-<p class="text-xs font-bold" style="color: var(--warm-gray);">見出しは空欄のままでも使えます。プレビューの四角はタップで✓を入れられ、そのままPDFに印刷されます。書き出したPDFは対応アプリ（PDF Expert・Acrobatなど）でもタップでチェックできます。GoodNotesではペンで✓を書いてください。</p>
+<div id="rosterFreeGridOptRow" class="hidden flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">自由記入欄を方眼にする</span>
+<button type="button" class="switch" id="swRosterFreeGrid" role="switch" aria-checked="false" aria-label="自由記入欄を方眼にする"></button>
+</div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">見出しは空欄のままでも使えます。プレビューの四角はタップで✓を入れられ、そのままPDFに印刷されます。GoodNotesではペンで✓を書いてください。</p>
 <div class="fold">
 <button type="button" class="fold-head"><span>名簿・名前の大きさ・チェックの消去</span><span class="fold-arrow">▸</span></button>
 <div class="fold-body">
@@ -508,10 +572,36 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button type="button" id="clearRosterChecksBtn" class="btn-secondary w-full">入れたチェックをすべて消す</button>
 </div>
 </div>
-<p class="text-xs font-bold" style="color: var(--warm-gray);">横向きの用紙では名簿を左右2つに分けて印刷するので、行が間延びしません。</p>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">標準（詰める）で横向きの用紙にすると、名簿を左右2つに分けて印刷します。</p>
 </div>
-
-<!-- 会議メモ -->
+<!-- 対応聞き取り表 -->
+<div id="settingsRecord" class="hidden space-y-4">
+<div>
+<label class="lbl" for="recordTitleInput">見出しタイトル</label>
+<input id="recordTitleInput" type="text" class="txt-input" value="対応聞き取り表">
+</div>
+<div>
+<span class="lbl">上部メモ罫線の間隔</span>
+<div class="seg" id="recordRuleSeg" role="group" aria-label="上部メモ罫線の間隔">
+<button type="button" data-recrule="9">9mm</button>
+<button type="button" data-recrule="10" class="active">10mm（標準）</button>
+<button type="button" data-recrule="12">12mm（広め）</button>
+</div>
+</div>
+<div>
+<span class="lbl">下部フリースペース（罫線なし）</span>
+<div class="seg" id="recordFreeSeg" role="group" aria-label="下部フリースペース">
+<button type="button" data-recfree="0">なし</button>
+<button type="button" data-recfree="0.34" class="active">標準（約1/3）</button>
+<button type="button" data-recfree="0.46">広め（約半分）</button>
+</div>
+</div>
+<div class="flex items-center justify-between gap-3 py-1">
+<span class="font-bold text-sm">項目欄（日付・時刻・相手・対応者・区分）</span>
+<button type="button" class="switch" id="swRecordHeader" role="switch" aria-checked="true" aria-label="項目欄"></button>
+</div>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">1件1ページの空白様式として出力します。児童や保護者の記録内容はアプリ内・共有リンクに一切保存されません。</p>
+</div>
 <div id="settingsMeeting" class="hidden space-y-4">
 <div>
 <label class="lbl" for="meetTitleInput">見出しタイトル</label>
@@ -752,6 +842,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <span class="font-bold text-sm">全ページにノート名とページ番号を入れる</span>
 <button type="button" class="switch" id="swPageNumbers" role="switch" aria-checked="true" aria-label="ページ番号"></button>
 </div>
+<div id="colorPaletteOptRow" class="flex items-center justify-between gap-3 py-1">
+<div>
+<span class="font-bold text-sm">隅にカラーパレットを印字</span>
+<p class="text-xs font-bold" style="color: var(--warm-gray);">GoodNotesのスポイトで色を拾いやすい色見本を下部余白に入れます。</p>
+</div>
+<button type="button" class="switch" id="swColorPalette" role="switch" aria-checked="false" aria-label="カラーパレットを印字"></button>
+</div>
 </div>
 </div>
 </section>
@@ -770,6 +867,20 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div id="presetsList" class="space-y-2"></div>
 <button id="shareLinkBtn" type="button" class="btn-secondary w-full">設定の共有リンクをコピー</button>
 <p id="shareLinkMsg" class="hidden text-xs font-black" style="color: var(--indigo);">リンクをコピーしました。同僚の先生に送ると、同じ設定で開けます。</p>
+<div id="jsonBackupBox" class="mt-4 pt-3 space-y-2.5" style="border-top: 1px dashed var(--line-gray, #CBD5E1);">
+<span class="lbl">設定のバックアップ（JSONファイル）</span>
+<label class="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
+<input type="checkbox" id="backupIncludeNamesChk">
+<span>名簿（児童名）を含めて書き出す</span>
+</label>
+<p id="backupNamesWarn" class="hidden text-xs font-bold" style="color: #B45309;">※ 児童名がファイルに残ります。取り扱い・保管場所にご注意ください。</p>
+<div class="grid grid-cols-2 gap-2">
+<button type="button" id="exportJsonBackupBtn" class="btn-secondary w-full">JSON書き出し</button>
+<button type="button" id="importJsonBackupBtn" class="btn-secondary w-full">JSON読み込み</button>
+</div>
+<input type="file" id="importJsonBackupInput" accept=".json,application/json" class="hidden">
+<p id="jsonBackupMsg" class="text-xs font-bold" style="color: var(--warm-gray);"></p>
+</div>
 </div>
 </div>
 </section>
@@ -885,7 +996,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       meeting: '会議メモ',
       seating: '座席表',
       monthly: '月間予定表',
-      roster: '児童名簿'
+      roster: '児童名簿',
+      record: '対応聞き取り表'
     };
     const LAYOUT_KEYS = Object.keys(LAYOUT_JP_NAMES);
     const SECTION_LAYOUTS = [...LAYOUT_KEYS, 'divider'];
@@ -934,12 +1046,23 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       rosterColNames: ['提出物1', '提出物2', '提出物3', '提出物4', '提出物5', '提出物6'],
       rosterBoxes: true,
       rosterChecks: [],
+      rosterPreset: 'check',
+      rosterColTypes: ['check', 'check', 'check', 'check', 'check', 'check'],
+      rosterFreeGrid: false,
+      rosterColWidths: null,
+      rosterRowMode: 'compact',
+      colorPaletteEnabled: false,
       headerFields: true,
       ruleMm: 8,
       decisionRow: true,
       todoRow: true,
       todoCount: 5,
       meetTitle: '会議メモ',
+      recordTitle: '対応聞き取り表',
+      recordRuleMm: 10,
+      recordFreeArea: true,
+      recordFreeRatio: 0.34,
+      recordHeaderFields: true,
       subjectsEnabled: false,
       subjects: {},
       tocEnabled: true,
@@ -1040,6 +1163,20 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           ? [...new Set(p.rosterChecks.filter(k => typeof k === 'string' && /^\d{1,2}-[0-5]$/.test(k)))].slice(0, 240)
           : [];
 
+        // 拡張設定（マトリクス・対応聞き取り表・カラーパレット）の復元
+        if (['check', 'shoken', 'support'].includes(p.rosterPreset)) state.rosterPreset = p.rosterPreset;
+        if (Array.isArray(p.rosterColTypes)) {
+          state.rosterColTypes = p.rosterColTypes.slice(0, 6).map(t => ['check', 'free', 'ruled'].includes(t) ? t : 'check');
+        }
+        if (typeof p.rosterFreeGrid === 'boolean') state.rosterFreeGrid = p.rosterFreeGrid;
+        if (Array.isArray(p.rosterColWidths)) state.rosterColWidths = p.rosterColWidths.slice(0, 6);
+        if (['compact', 'roomy', 'large'].includes(p.rosterRowMode)) state.rosterRowMode = p.rosterRowMode;
+        if (typeof p.recordTitle === 'string') state.recordTitle = p.recordTitle.slice(0, 30);
+        if ([9, 10, 12].includes(Number(p.recordRuleMm))) state.recordRuleMm = Number(p.recordRuleMm);
+        if (typeof p.recordFreeArea === 'boolean') state.recordFreeArea = p.recordFreeArea;
+        if (typeof p.recordFreeRatio === 'number') state.recordFreeRatio = p.recordFreeRatio;
+        if (typeof p.recordHeaderFields === 'boolean') state.recordHeaderFields = p.recordHeaderFields;
+        if (typeof p.colorPaletteEnabled === 'boolean') state.colorPaletteEnabled = p.colorPaletteEnabled;
         state.headerFields = typeof p.headerFields === 'boolean' ? p.headerFields : true;
         state.ruleMm = [7, 8, 10].includes(Number(p.ruleMm)) ? Number(p.ruleMm) : 8;
         state.decisionRow = typeof p.decisionRow === 'boolean' ? p.decisionRow : true;
@@ -1140,7 +1277,37 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    function buildLayoutPagesMm(layoutOverride, opts = {}) {
+    function buildLayoutPagesMm(overrideLayout, opts = {}) {
+      const res = buildLayoutPagesMmCore(overrideLayout, opts);
+      if (!state.colorPaletteEnabled || !res || !Array.isArray(res.pages)) return res;
+      const spec = PAPER_SPECS[state.paper];
+      const margin = getMarginsMm(state.marginPreset);
+      const pageH = ptToMm(spec.heightPt);
+      const isColor = state.colorMode === 'color';
+      const isLight = state.lineShade === 'light';
+      const accentColor = isColor ? '#2E4A73' : '#232A35';
+      const mainLineColor = isLight ? '#94A3B8' : '#334155';
+      const subLineColor = isLight ? '#CBD5E1' : '#94A3B8';
+      const swatches = isColor
+        ? [accentColor, mainLineColor, subLineColor, '#DC2626', '#16A34A', '#D97706']
+        : [accentColor, mainLineColor, subLineColor, '#64748B', '#CBD5E1'];
+      const swatchW = 4.2;
+      const swatchH = 2.8;
+      const gap = 1.2;
+      const maxY = pageH - margin.bottom;
+      const py = Math.min(pageH - 3.6, maxY + 1.6);
+      res.pages.forEach(pg => {
+        swatches.forEach((hex, idx) => {
+          pg.rects.push({
+            x: margin.left + idx * (swatchW + gap), y: py, w: swatchW, h: swatchH,
+            fill: hex, stroke: mainLineColor, strokeWidth: 0.18, checkKey: null
+          });
+        });
+      });
+      return res;
+    }
+
+    function buildLayoutPagesMmCore(layoutOverride, opts = {}) {
       const activeLayout = layoutOverride || state.layout;
       const spec = PAPER_SPECS[state.paper];
       const pageW = ptToMm(spec.widthPt);
@@ -1481,79 +1648,165 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
       // レイアウト：児童名簿（提出物チェック）
       if (activeLayout === 'roster') {
-        const titleStr = (state.rosterTitle || '提出物チェック').trim() || '提出物チェック';
+        syncRosterMatrixUI();
+        const preset = state.rosterPreset || 'check';
+        const defaultTitle = preset === 'shoken'
+          ? '所見・通知表ストック'
+          : preset === 'support'
+            ? '特別支援マトリクス'
+            : '提出物チェック';
+        const titleStr = (state.rosterTitle || defaultTitle).trim() || defaultTitle;
         const titleH = 9;
         const headerRowH = 7.5;
         const availTableH = contentH - titleH - 1.5 - headerRowH;
         const colCount = clampNum(state.rosterColCount, 1, 6, 3);
-        const blocksPerPage = contentW > contentH ? 2 : 1;
-        const targetRowH = 9.2;
+        const colTypes = Array.isArray(state.rosterColTypes) ? state.rosterColTypes : DEFAULT_STATE.rosterColTypes;
+        const rowMode = state.rosterRowMode || 'compact';
+
+        // 改ページ・ブロック分割（compactは従来roster準拠、roomy/largeはobservation準拠）
+        const isPagedTall = rowMode === 'roomy' || rowMode === 'large';
+        const blocksPerPage = isPagedTall ? 1 : (contentW > contentH ? 2 : 1);
+        const targetRowH = rowMode === 'large' ? 19 : rowMode === 'roomy' ? 14 : 9.2;
         const rowsPerBlock = Math.max(1, Math.floor(availTableH / targetRowH));
         const perPage = rowsPerBlock * blocksPerPage;
+
         const chunks = [];
         for (let s = 1; s <= state.students; s += perPage) {
           chunks.push({ startIdx: s, count: Math.min(perPage, state.students - s + 1), pageLabel: '' });
         }
-        if (chunks.length > 1) chunks.forEach((c, i) => { c.pageLabel = `（${i + 1} / ${chunks.length}）`; });
+        if (chunks.length > 1) {
+          chunks.forEach((c, i) => { c.pageLabel = `（${i + 1} / ${chunks.length}）`; });
+        }
+
+        // 列幅の重み計算
+        const activeTypes = [];
+        for (let ci = 0; ci < colCount; ci++) activeTypes.push(colTypes[ci] || 'check');
+        const hasCheckCol = activeTypes.includes('check');
+        const hasTextCol = activeTypes.some(t => t === 'free' || t === 'ruled');
+        const weights = [];
+        for (let ci = 0; ci < colCount; ci++) {
+          if (Array.isArray(state.rosterColWidths) && state.rosterColWidths.length >= colCount && state.rosterColWidths[ci] > 0) {
+            weights.push(state.rosterColWidths[ci]);
+          } else if (hasCheckCol && hasTextCol) {
+            weights.push(activeTypes[ci] === 'check' ? 0.55 : 1.6);
+          } else {
+            weights.push(1);
+          }
+        }
+        const totalWeight = weights.reduce((acc, w) => acc + w, 0) || colCount;
 
         const pages = chunks.map(chunk => {
           const pg = createEmptyPage();
           let curY = contentY;
-          addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, { fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true });
-          addText(pg, '　　年　　組', maxX, curY + 6.0, { fontSizeMm: 3.0, color: textMutedColor, align: 'right' });
+          addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, {
+            fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true
+          });
+          addText(pg, '　　年　　組', maxX, curY + 6.0, {
+            fontSizeMm: 3.0, color: textMutedColor, align: 'right'
+          });
           curY += titleH + 1.5;
+
           const tableTop = curY;
           const gutter = blocksPerPage === 2 ? 8 : 0;
           const blockW = (contentW - gutter * (blocksPerPage - 1)) / blocksPerPage;
           const rowsThisPage = Math.ceil(chunk.count / blocksPerPage);
-          const rowH = Math.min(targetRowH, (maxY - tableTop - headerRowH) / Math.max(1, rowsThisPage));
+          const availBodyH = maxY - tableTop - headerRowH;
+          const rowH = isPagedTall
+            ? availBodyH / Math.max(1, rowsThisPage)
+            : Math.min(targetRowH, availBodyH / Math.max(1, rowsThisPage));
           const tableH = headerRowH + rowH * rowsThisPage;
 
           for (let b = 0; b < blocksPerPage; b++) {
             const blockStart = chunk.startIdx + b * rowsThisPage;
             const blockCount = Math.min(rowsThisPage, chunk.count - b * rowsThisPage);
             if (blockCount <= 0) break;
+
             const bx = contentX + b * (blockW + gutter);
             const numColW = 8;
             const nameColW = Math.min(36, blockW * 0.34);
-            const checkColW = (blockW - numColW - nameColW) / colCount;
+            const dataAreaW = blockW - numColW - nameColW;
+            const colWidths = weights.map(w => dataAreaW * (w / totalWeight));
+            const colOffsets = [];
+            let accX = bx + numColW + nameColW;
+            for (let ci = 0; ci < colCount; ci++) {
+              colOffsets.push(accX);
+              accX += colWidths[ci];
+            }
 
+            // ヘッダー行
             addRect(pg, bx, tableTop, blockW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
             addText(pg, '番', bx + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
             addText(pg, 'なまえ', bx + numColW + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
             for (let ci = 0; ci < colCount; ci++) {
               const nm = (state.rosterColNames[ci] || '').trim();
-              if (nm) addText(pg, nm, bx + numColW + nameColW + checkColW * (ci + 0.5), tableTop + 5.0, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, isTitle: true });
+              if (nm) {
+                const cw = colWidths[ci];
+                const hfs = Math.max(2.0, Math.min(2.9, (cw - 2) / Math.max(1, nm.length)));
+                addText(pg, nm, colOffsets[ci] + cw / 2, tableTop + 5.0, {
+                  fontSizeMm: hfs, color: accentColor, align: 'center', bold: true, isTitle: true
+                });
+              }
             }
+
+            // 外枠・縦罫
             addRect(pg, bx, tableTop, blockW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
             addLine(pg, bx + numColW, tableTop, bx + numColW, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
             addLine(pg, bx + numColW + nameColW, tableTop, bx + numColW + nameColW, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
             for (let ci = 1; ci < colCount; ci++) {
-              const lx = bx + numColW + nameColW + checkColW * ci;
-              addLine(pg, lx, tableTop, lx, tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
+              addLine(pg, colOffsets[ci], tableTop, colOffsets[ci], tableTop + tableH, { stroke: mainLineColor, strokeWidth: thinW });
             }
+
+            // 各児童行・列タイプ別セル描画
             for (let i = 0; i < blockCount; i++) {
               const ry = tableTop + headerRowH + rowH * i;
               if (i > 0) addLine(pg, bx, ry, bx + blockW, ry, { stroke: mainLineColor, strokeWidth: thinW });
+
               const studentNo = blockStart + i;
               const numFont = Math.min(3.3, Math.max(2.2, rowH * 0.4));
-              addText(pg, String(studentNo), bx + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, { fontSizeMm: numFont, color: textMutedColor, align: 'center' });
+              addText(pg, String(studentNo), bx + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, {
+                fontSizeMm: numFont, color: textMutedColor, align: 'center'
+              });
+
               const sName = state.studentNames[studentNo - 1];
               if (sName) {
                 const nameCap = Math.min(3.9 * NAME_SIZE_MULT[state.nameSize], rowH * 0.72);
                 const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
-                addText(pg, sName, bx + numColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, { fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true });
+                addText(pg, sName, bx + numColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, {
+                  fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+                });
               }
-              if (state.rosterBoxes) {
-                const boxSize = Math.min(4.4, rowH * 0.52);
-                for (let ci = 0; ci < colCount; ci++) {
-                  const cxp = bx + numColW + nameColW + checkColW * ci + (checkColW - boxSize) / 2;
-                  const cyp = ry + (rowH - boxSize) / 2;
-                  const key = `${studentNo}-${ci}`;
-                  addRect(pg, cxp, cyp, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.3, checkKey: key });
-                  if (state.rosterChecks.includes(key)) {
-                    addLine(pg, cxp + boxSize * 0.16, cyp + boxSize * 0.54, cxp + boxSize * 0.40, cyp + boxSize * 0.80, { stroke: accentColor, strokeWidth: 0.55 });
-                    addLine(pg, cxp + boxSize * 0.40, cyp + boxSize * 0.80, cxp + boxSize * 0.86, cyp + boxSize * 0.20, { stroke: accentColor, strokeWidth: 0.55 });
+
+              for (let ci = 0; ci < colCount; ci++) {
+                const cType = activeTypes[ci];
+                const cellX = colOffsets[ci];
+                const cellW = colWidths[ci];
+
+                if (cType === 'check') {
+                  if (preset !== 'check' || state.rosterBoxes) {
+                    const boxSize = Math.min(4.4, rowH * 0.52);
+                    const cxp = cellX + (cellW - boxSize) / 2;
+                    const cyp = ry + (rowH - boxSize) / 2;
+                    const key = `${studentNo}-${ci}`;
+                    addRect(pg, cxp, cyp, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.3, checkKey: key });
+                    if (state.rosterChecks.includes(key)) {
+                      addLine(pg, cxp + boxSize * 0.16, cyp + boxSize * 0.54, cxp + boxSize * 0.40, cyp + boxSize * 0.80, { stroke: accentColor, strokeWidth: 0.55 });
+                      addLine(pg, cxp + boxSize * 0.40, cyp + boxSize * 0.80, cxp + boxSize * 0.86, cyp + boxSize * 0.20, { stroke: accentColor, strokeWidth: 0.55 });
+                    }
+                  }
+                } else if (cType === 'ruled') {
+                  const bandCount = Math.max(1, Math.floor(rowH / 5.5));
+                  const bandH = rowH / bandCount;
+                  for (let bi = 1; bi < bandCount; bi++) {
+                    const ly = ry + bandH * bi;
+                    addLine(pg, cellX + 1.2, ly, cellX + cellW - 1.2, ly, { stroke: mainLineColor, strokeWidth: 0.14 });
+                  }
+                } else if (cType === 'free' && state.rosterFreeGrid) {
+                  const pitch = 5;
+                  for (let gx = cellX + pitch; gx < cellX + cellW - 1.2; gx += pitch) {
+                    addLine(pg, gx, ry, gx, ry + rowH, { stroke: mainLineColor, strokeWidth: 0.12 });
+                  }
+                  for (let gy = ry + pitch; gy < ry + rowH - 1.2; gy += pitch) {
+                    addLine(pg, cellX, gy, cellX + cellW, gy, { stroke: mainLineColor, strokeWidth: 0.12 });
                   }
                 }
               }
@@ -1564,7 +1817,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         return { pages, rowHeightMm: targetRowH };
       }
 
-      // レイアウト4：座席表
       if (activeLayout === 'seating') {
         const pg = createEmptyPage();
         let curY = contentY;
@@ -1789,6 +2041,110 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return { pages: [pg], rowHeightMm: ruleStep };
       }
 
+      if (activeLayout === 'record') {
+        const pg = createEmptyPage();
+        let curY = contentY;
+
+        const titleStr = (state.recordTitle || '対応聞き取り表').trim() || '対応聞き取り表';
+        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+        curY += 9.5;
+
+        if (state.recordHeaderFields !== false) {
+          const rowH = 8.5;
+          const boxH = rowH * 3;
+          const halfW = contentW / 2;
+          const labelW1 = 22;
+          const labelW2 = 18;
+
+          addRect(pg, contentX, curY, contentW, boxH, { stroke: mainLineColor, strokeWidth: thickW });
+          addRect(pg, contentX, curY, labelW1, boxH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+          addRect(pg, contentX + halfW, curY, labelW2, rowH * 2, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+
+          addLine(pg, contentX, curY + rowH, maxX, curY + rowH, { stroke: mainLineColor, strokeWidth: thinW });
+          addLine(pg, contentX, curY + rowH * 2, maxX, curY + rowH * 2, { stroke: mainLineColor, strokeWidth: thinW });
+          addLine(pg, contentX + halfW, curY, contentX + halfW, curY + rowH * 2, { stroke: mainLineColor, strokeWidth: thinW });
+
+          // 1行目：日付（年・月・日・曜日）・時刻（開始〜終了）
+          addText(pg, '日付', contentX + labelW1 / 2, curY + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          addText(pg, '　　　年　　月　　日（　）', contentX + labelW1 + (halfW - labelW1) / 2, curY + 5.4, {
+            fontSizeMm: 3.0, color: textMutedColor, align: 'center'
+          });
+          addText(pg, '時刻', contentX + halfW + labelW2 / 2, curY + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          addText(pg, '　　：　　　〜　　：　　', contentX + halfW + labelW2 + (halfW - labelW2) / 2, curY + 5.4, {
+            fontSizeMm: 3.0, color: textMutedColor, align: 'center'
+          });
+
+          // 2行目：相手の名前・対応者
+          addText(pg, '相手の名前', contentX + labelW1 / 2, curY + rowH + 5.4, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true });
+          addText(pg, '対応者', contentX + halfW + labelW2 / 2, curY + rowH + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+
+          // 3行目：区分チェック（電話／来校／面談／その他）
+          const row3Y = curY + rowH * 2;
+          addText(pg, '区分', contentX + labelW1 / 2, row3Y + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          const valX = contentX + labelW1 + 3.5;
+          const valW = maxX - valX - 3;
+          const boxSize = 4.0;
+          const boxY = row3Y + (rowH - boxSize) / 2;
+          const categories = [
+            { label: '電話', offset: 0 },
+            { label: '来校', offset: valW * 0.22 },
+            { label: '面談', offset: valW * 0.44 },
+            { label: 'その他', offset: valW * 0.66, hasLine: true }
+          ];
+          categories.forEach(cat => {
+            const bx = valX + cat.offset;
+            addRect(pg, bx, boxY, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.35 });
+            addText(pg, cat.label, bx + boxSize + 1.8, row3Y + 5.4, { fontSizeMm: 3.0, color: textMainColor });
+            if (cat.hasLine) {
+              const lineStartX = bx + boxSize + 12.2;
+              if (lineStartX < maxX - 4) {
+                addLine(pg, lineStartX, row3Y + rowH - 2.0, maxX - 3, row3Y + rowH - 2.0, {
+                  stroke: subLineColor, strokeWidth: 0.22
+                });
+              }
+            }
+          });
+
+          curY += boxH + 3.5;
+        }
+
+        // 内容欄（上部：広め約10mm間隔の罫線エリア、下部：罫線なしフリースペース）
+        const bodyTop = curY;
+        const bodyTotalH = Math.max(40, maxY - bodyTop);
+        const freeOn = state.recordFreeArea !== false;
+        const freeRatio = freeOn ? (Number(state.recordFreeRatio) || 0.34) : 0;
+        const freeH = freeOn ? Math.max(28, bodyTotalH * freeRatio) : 0;
+        const ruledBottom = maxY - freeH;
+        const secHeaderH = 6.5;
+
+        addRect(pg, contentX, bodyTop, contentW, bodyTotalH, { stroke: mainLineColor, strokeWidth: thickW });
+        addRect(pg, contentX, bodyTop, 38, secHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+        addText(pg, '聞き取り・対応内容', contentX + 19, bodyTop + 4.6, {
+          fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true
+        });
+        addLine(pg, contentX, bodyTop + secHeaderH, maxX, bodyTop + secHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
+
+        const ruleStep = Number(state.recordRuleMm) || 10;
+        const ruledStartY = bodyTop + secHeaderH;
+        const ruledAvailH = Math.max(10, ruledBottom - ruledStartY);
+        const numRuleLines = Math.max(1, Math.floor((ruledAvailH - 1.5) / ruleStep));
+        for (let i = 1; i <= numRuleLines; i++) {
+          const ly = ruledStartY + i * ruleStep;
+          if (ly <= ruledBottom - 1.5) {
+            addLine(pg, contentX, ly, maxX, ly, { stroke: subLineColor, strokeWidth: 0.22 });
+          }
+        }
+
+        if (freeOn && freeH > 0) {
+          addLine(pg, contentX, ruledBottom, maxX, ruledBottom, { stroke: mainLineColor, strokeWidth: thinW });
+          addRect(pg, contentX, ruledBottom, 34, 6.2, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
+          addText(pg, 'フリースペース', contentX + 17, ruledBottom + 4.4, {
+            fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true
+          });
+        }
+
+        return { pages: [pg], rowHeightMm: ruleStep };
+      }
       return { pages: [createEmptyPage()], rowHeightMm: 0 };
     }
 
@@ -1999,25 +2355,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       wrap.classList.remove('hidden');
     }
 
-    let pendingCheckFields = [];
-
-    function finalizeCheckFields(pdfDoc) {
-      if (!pendingCheckFields.length) return;
-      try {
-        const form = pdfDoc.getForm();
-        pendingCheckFields.forEach((f, i) => {
-          const field = form.createCheckBox(`roster_check_${i}`);
-          field.addToPage(f.page, { x: f.x, y: f.y, width: f.w, height: f.h, borderWidth: 0 });
-          if (f.checked) field.check();
-          else field.uncheck();
-        });
-        form.updateFieldAppearances();
-      } catch (e) {
-        // フォーム化に失敗しても、描かれた四角と✓でPDF自体は使える
-      }
-      pendingCheckFields = [];
-    }
-
     function drawLayoutPageToPdf(pdfPage, pageLayoutMm, fonts, PDFLib) {
       const pageHeightPt = pageLayoutMm.heightPt;
       const toPdfY = (topMm) => pageHeightPt - mmToPt(topMm);
@@ -2035,12 +2372,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           drawOpts.borderWidth = mmToPt(r.strokeWidth);
         }
         pdfPage.drawRectangle(drawOpts);
-        if (r.checkKey) {
-          pendingCheckFields.push({
-            page: pdfPage, x: drawOpts.x, y: drawOpts.y, w: drawOpts.width, h: drawOpts.height,
-            checked: state.rosterChecks.includes(r.checkKey)
-          });
-        }
       });
 
       pageLayoutMm.lines.forEach(l => {
@@ -2174,6 +2505,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       if (layout === 'seating') return (state.seatingTitle || '座席表').trim() || '座席表';
       if (layout === 'monthly') return (state.monthlyTitle || '').trim() || `${state.monthlyYear}年${state.monthlyMonth}月 予定表`;
       if (layout === 'roster') return (state.rosterTitle || '提出物チェック').trim() || '提出物チェック';
+      if (layout === 'record') return (state.recordTitle || '対応聞き取り表').trim() || '対応聞き取り表';
       if (layout === 'divider') return (state.notebookTitle || 'ノートブック').trim() || 'ノートブック';
       return (state.meetTitle || '会議メモ').trim() || '会議メモ';
     }
@@ -2271,6 +2603,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       if (sec.layout === 'divider') return n || sec.term || '学期';
       if (n) return n;
       if (sec.layout === 'monthly' && sec.ym) return `${Number(sec.ym.slice(0, 4))}年${Number(sec.ym.slice(5, 7))}月 予定表`;
+      if (sec.layout === 'record' && (sec.count || 1) > 1) return '対応記録ノート';
       return LAYOUT_JP_NAMES[sec.layout];
     }
 
@@ -2389,19 +2722,26 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return `${f(monday)}〜${f(last)}`;
     }
 
-    async function buildPdfBytes(PDFLib, mode, onlyTerm = '') {
+    async function buildPdfBytes(PDFLib, mode, onlyTerm = '', onProgress = null) {
+      const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 0));
+      const reportProgress = (msg) => {
+        if (typeof onProgress === 'function') onProgress(msg);
+      };
       const spec = PAPER_SPECS[state.paper];
       const pdfDoc = await PDFLib.PDFDocument.create();
-      pendingCheckFields = [];
+      reportProgress('フォント準備中…');
+      await yieldFrame();
       const fonts = await resolveFonts(pdfDoc, getAllUserTexts());
 
       if (mode === 'template') {
         const { pages: layoutPages } = buildLayoutPagesMm();
-        layoutPages.forEach(lp => {
+        const totalPages = layoutPages.length;
+        for (let i = 0; i < totalPages; i++) {
+          reportProgress(`ページ作成中（${i + 1} / ${totalPages} ページ）`);
+          if (i === 0 || i % 4 === 0) await yieldFrame();
           const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
-          drawLayoutPageToPdf(page, lp, fonts, PDFLib);
-        });
-        finalizeCheckFields(pdfDoc);
+          drawLayoutPageToPdf(page, layoutPages[i], fonts, PDFLib);
+        }
         const pdfBytes = await pdfDoc.save();
         return {
           pdfBytes,
@@ -2420,8 +2760,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         sections = filtered;
       }
       const termObj = onlyTerm && Array.isArray(state.terms) ? state.terms.find(t => t.name === onlyTerm) : null;
+      const firstSec = sections[0];
+      const defaultCoverTitle = (firstSec.layout === 'record' && (firstSec.count || 1) > 1 && (!(state.recordTitle || '').trim() || state.recordTitle === '対応聞き取り表'))
+        ? '対応記録ノート'
+        : getTitleForLayout(firstSec.layout);
       const coverTitle = (state.notebookTitle || '').trim()
-        || (onlyTerm ? `${onlyTerm}のノート` : getTitleForLayout(sections[0].layout));
+        || (onlyTerm ? `${onlyTerm}のノート` : defaultCoverTitle);
       const coverSub = (state.coverSubText || '').trim() || (termObj ? termPeriodLabel(termObj) : '');
       const datesOn = state.weekDatesEnabled && !!state.termStartDate;
 
@@ -2466,11 +2810,19 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       });
 
       // 組み立てフェーズ
+      const totalPages = pageCursor;
+      let createdPages = 0;
+      createdPages++;
+      reportProgress(`ページ作成中（${createdPages} / ${totalPages} ページ）`);
+      await yieldFrame();
       const coverPage = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
       drawNotebookCoverPage(coverPage, spec, coverTitle, fonts, PDFLib, coverSub);
 
       const tocPages = [];
       for (let i = 0; i < tocPageCount; i++) {
+        createdPages++;
+        reportProgress(`ページ作成中（${createdPages} / ${totalPages} ページ）`);
+        if (createdPages % 4 === 0) await yieldFrame();
         tocPages.push(pdfDoc.addPage([spec.widthPt, spec.heightPt]));
       }
 
@@ -2479,8 +2831,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const monthlyPageByMonday = new Map();
       const monthlyDraws = [];
       const weeklyDraws = [];
-      plans.forEach(p => {
+      for (const p of plans) {
         for (let r = 0; r < p.sec.count; r++) {
+          await yieldFrame();
           let layoutPages;
           if (p.sec.layout === 'weekly') {
             const entry = p.entries.find(e => e.repeatIdx === r);
@@ -2498,6 +2851,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             layoutPages = buildLayoutPagesMm(p.sec.layout, p.buildOpts).pages;
           }
           layoutPages.forEach(lp => {
+            createdPages++;
+            reportProgress(`ページ作成中（${createdPages} / ${totalPages} ページ）`);
             const page = pdfDoc.addPage([spec.widthPt, spec.heightPt]);
             drawLayoutPageToPdf(page, lp, fonts, PDFLib);
             contentPages.push(page);
@@ -2513,7 +2868,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             }
           });
         }
-      });
+      }
 
       if (tocPages.length > 0) {
         const allPages = pdfDoc.getPages();
@@ -2602,7 +2957,6 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         });
       }
 
-      finalizeCheckFields(pdfDoc);
       const pdfBytes = await pdfDoc.save();
       return {
         pdfBytes,
@@ -2624,13 +2978,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       setPdfAlert(null);
       btn.disabled = true;
       btn.innerHTML = '書き出し中…';
-      if (status) status.textContent = 'PDFを作成しています…';
+      if (status) status.textContent = 'フォント準備中…';
 
       try {
         const PDFLib = window.PDFLib;
         if (!PDFLib) throw new Error('PDF生成ライブラリの読み込みが完了していません。少し待ってから再度お試しください。');
 
-        const built = await buildPdfBytes(PDFLib, mode, onlyTerm);
+        const built = await buildPdfBytes(PDFLib, mode, onlyTerm, (progressText) => {
+          if (status) status.textContent = progressText;
+        });
 
         if (built.fontMode === 'full') {
           setPdfAlert('入力した文字に特殊な文字が含まれているため、フォント全体を埋め込んで出力しました（ファイルが大きくなります）。');
@@ -2693,6 +3049,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       document.getElementById('settingsSeating').classList.toggle('hidden', state.layout !== 'seating');
       document.getElementById('settingsMonthly').classList.toggle('hidden', state.layout !== 'monthly');
       document.getElementById('settingsRoster').classList.toggle('hidden', state.layout !== 'roster');
+      document.getElementById('settingsRecord').classList.toggle('hidden', state.layout !== 'record');
+      syncRecordSettingsUI();
+      syncRosterMatrixUI();
+      syncPaletteSwitch();
 
       document.getElementById('weeklyTitleInput').value = state.weeklyTitle;
       document.getElementById('weeklyStartTimeInput').value = state.startTime;
@@ -3104,9 +3464,136 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       updateAll();
     });
 
-    // 名簿テキストエリア（観察記録と座席表で共通）
+    // 名簿テキストエリア（観察記録・座席表・名簿で共通／TSV・CSVペースト対応）
+    function splitDelimitedRow(line, delim) {
+      if (delim === '\t') return line.split('\t').map(c => c.trim());
+      const cells = [];
+      let cur = '';
+      let inQuote = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuote && line[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            inQuote = !inQuote;
+          }
+        } else if (ch === delim && !inQuote) {
+          cells.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      cells.push(cur.trim());
+      return cells;
+    }
+
+    function parseStudentNo(cell) {
+      if (!cell) return null;
+      const half = cell.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+      const m = half.match(/^(\d{1,2})\s*(?:番)?$/);
+      if (!m) return null;
+      const n = Number(m[1]);
+      return n >= 1 && n <= 64 ? n : null;
+    }
+
+    function isRosterHeaderRow(cells) {
+      const headerWords = /^(?:出席番号|番号|no\.?|number|氏名|名前|児童名|生徒名|なまえ|ふりがな|フリガナ|性別|組|クラス)$/i;
+      let hit = 0;
+      cells.forEach(c => {
+        const normalized = c.replace(/\s+/g, '');
+        if (headerWords.test(normalized)) hit++;
+      });
+      return hit >= 1 && cells.every(c => parseStudentNo(c) === null);
+    }
+
+    function parseTabularRosterText(rawText) {
+      const normalized = String(rawText || '').replace(/\r\n?/g, '\n');
+      const lines = normalized.split('\n');
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      if (!lines.length) return null;
+
+      const hasTab = lines.some(l => l.includes('\t'));
+      const hasComma = !hasTab && lines.some(l => l.includes(','));
+      if (!hasTab && !hasComma) return null;
+
+      const delim = hasTab ? '\t' : ',';
+      const rows = lines.map(l => splitDelimitedRow(l, delim));
+      if (rows.every(r => r.length <= 1)) return null;
+
+      let startRow = 0;
+      let numColIdx = -1;
+      let nameColIdx = -1;
+
+      if (isRosterHeaderRow(rows[0])) {
+        rows[0].forEach((h, idx) => {
+          const w = h.replace(/\s+/g, '');
+          if (numColIdx < 0 && /^(?:出席番号|番号|no\.?|number)$/i.test(w)) numColIdx = idx;
+          if (nameColIdx < 0 && /^(?:氏名|名前|児童名|生徒名|なまえ)$/i.test(w)) nameColIdx = idx;
+        });
+        startRow = 1;
+      }
+
+      const dataRows = rows.slice(startRow).filter(r => r.some(c => c !== ''));
+      if (!dataRows.length) return [];
+
+      if (numColIdx < 0 || nameColIdx < 0) {
+        const first = dataRows[0];
+        if (parseStudentNo(first[0]) !== null) {
+          numColIdx = 0;
+          nameColIdx = first.length > 1 ? 1 : 0;
+        } else if (first.length > 1 && parseStudentNo(first[1]) !== null) {
+          nameColIdx = 0;
+          numColIdx = 1;
+        } else {
+          numColIdx = -1;
+          nameColIdx = 0;
+        }
+      }
+
+      const result = [];
+      dataRows.forEach(r => {
+        const rawName = (r[nameColIdx] || '').trim().slice(0, 10);
+        const no = numColIdx >= 0 ? parseStudentNo(r[numColIdx]) : null;
+        if (no !== null) {
+          while (result.length < no - 1) result.push('');
+          result[no - 1] = rawName;
+        } else if (rawName) {
+          result.push(rawName);
+        }
+      });
+
+      return result.slice(0, 64);
+    }
+
+    function applyStudentNamesList(names, sourceTextarea) {
+      state.studentNames = names.map(x => String(x || '').slice(0, 10)).slice(0, 64);
+      const joined = state.studentNames.join('\n');
+      document.querySelectorAll('.studentNamesInput').forEach(o => {
+        if (o !== sourceTextarea || o.value !== joined) o.value = joined;
+      });
+      saveState();
+      renderSvgPreview();
+    }
+
     document.querySelectorAll('.studentNamesInput').forEach(t => {
+      t.addEventListener('paste', e => {
+        const clip = e.clipboardData && e.clipboardData.getData('text');
+        if (!clip) return;
+        const parsed = parseTabularRosterText(clip);
+        if (!parsed) return;
+        e.preventDefault();
+        applyStudentNamesList(parsed, t);
+      });
+
       t.addEventListener('input', () => {
+        const parsed = parseTabularRosterText(t.value);
+        if (parsed) {
+          applyStudentNamesList(parsed, t);
+          return;
+        }
         state.studentNames = t.value.split('\n').map(x => x.slice(0, 10)).slice(0, 64);
         document.querySelectorAll('.studentNamesInput').forEach(o => {
           if (o !== t) o.value = state.studentNames.join('\n');
@@ -3782,6 +4269,350 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       }
     }
 
+    // ==========================================
+    // 名簿マトリクス（用途プリセット／列タイプ）のUI制御
+    // ==========================================
+    const ROSTER_PRESETS = {
+      check: {
+        title: '提出物チェック',
+        colCount: 3,
+        colNames: ['提出物1', '提出物2', '提出物3', '提出物4', '提出物5', '提出物6'],
+        colTypes: ['check', 'check', 'check', 'check', 'check', 'check'],
+        colWidths: null,
+        rowMode: 'compact',
+        boxes: true,
+        freeGrid: false,
+        desc: '出席番号・名前とチェック欄の定番名簿です。'
+      },
+      shoken: {
+        title: '所見・通知表ストック',
+        colCount: 2,
+        colNames: ['学習・授業の様子', '生活・行動・よさ', '所見下書き', 'メモ4', 'メモ5', 'メモ6'],
+        colTypes: ['ruled', 'ruled', 'ruled', 'ruled', 'ruled', 'ruled'],
+        colWidths: null,
+        rowMode: 'large',
+        boxes: true,
+        freeGrid: false,
+        desc: '1人分の記入欄を大きく取り、通知表所見やエピソードを書き溜められます。'
+      },
+      support: {
+        title: '特別支援マトリクス',
+        colCount: 3,
+        colNames: ['特性・気になる様子', '合理的配慮・具体的な手立て', '共有済', '備考', 'メモ5', 'メモ6'],
+        colTypes: ['free', 'ruled', 'check', 'ruled', 'ruled', 'ruled'],
+        colWidths: [1.35, 2.15, 0.55, 1, 1, 1],
+        rowMode: 'roomy',
+        boxes: true,
+        freeGrid: false,
+        desc: '特性・配慮事項・共有チェックを1枚に整理できる特別支援マトリクスです。'
+      }
+    };
+
+    function triggerRosterRerender() {
+      const titleInput = document.getElementById('rosterTitleInput');
+      if (titleInput) titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function syncRosterMatrixUI() {
+      const preset = state.rosterPreset || 'check';
+      const rowMode = state.rosterRowMode || 'compact';
+      const colCount = Math.max(1, Math.min(6, Number(state.rosterColCount) || 3));
+      const colTypes = Array.isArray(state.rosterColTypes) ? state.rosterColTypes : ['check', 'check', 'check', 'check', 'check', 'check'];
+
+      document.querySelectorAll('#rosterPresetSeg [data-rosterpreset]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-rosterpreset') === preset);
+      });
+      const descEl = document.getElementById('rosterPresetDesc');
+      if (descEl && ROSTER_PRESETS[preset]) descEl.textContent = ROSTER_PRESETS[preset].desc;
+
+      document.querySelectorAll('#rosterRowModeSeg [data-rosterrowmode]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-rosterrowmode') === rowMode);
+      });
+
+      let hasCheck = false;
+      let hasFree = false;
+      for (let i = 0; i < 6; i++) {
+        const t = colTypes[i] || 'check';
+        if (i < colCount) {
+          if (t === 'check') hasCheck = true;
+          if (t === 'free') hasFree = true;
+        }
+        document.querySelectorAll(`[data-rostercoltype-group="${i}"] [data-coltype]`).forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-coltype') === t);
+        });
+      }
+
+      const checkOptRow = document.getElementById('rosterCheckOptRow');
+      if (checkOptRow) checkOptRow.classList.toggle('hidden', !(preset === 'check' && hasCheck));
+
+      const freeGridOptRow = document.getElementById('rosterFreeGridOptRow');
+      if (freeGridOptRow) freeGridOptRow.classList.toggle('hidden', !hasFree);
+
+      const swGrid = document.getElementById('swRosterFreeGrid');
+      if (swGrid) swGrid.setAttribute('aria-checked', state.rosterFreeGrid ? 'true' : 'false');
+    }
+
+    function initRosterMatrixControls() {
+      const presetSeg = document.getElementById('rosterPresetSeg');
+      if (presetSeg) {
+        presetSeg.addEventListener('click', e => {
+          const btn = e.target.closest('[data-rosterpreset]');
+          if (!btn) return;
+          const key = btn.getAttribute('data-rosterpreset');
+          const cfg = ROSTER_PRESETS[key];
+          if (!cfg) return;
+
+          state.rosterPreset = key;
+          state.rosterTitle = cfg.title;
+          state.rosterColCount = cfg.colCount;
+          state.rosterColNames = cfg.colNames.slice();
+          state.rosterColTypes = cfg.colTypes.slice();
+          state.rosterColWidths = cfg.colWidths ? cfg.colWidths.slice() : null;
+          state.rosterRowMode = cfg.rowMode;
+          state.rosterBoxes = cfg.boxes;
+          state.rosterFreeGrid = cfg.freeGrid;
+
+          const titleInput = document.getElementById('rosterTitleInput');
+          if (titleInput) titleInput.value = cfg.title;
+
+          document.querySelectorAll('#rosterColSeg [data-rostercols]').forEach(b => {
+            b.classList.toggle('active', Number(b.getAttribute('data-rostercols')) === cfg.colCount);
+          });
+          for (let i = 0; i < 6; i++) {
+            const box = document.getElementById(`rosterColNameBox${i}`);
+            if (box) box.classList.toggle('hidden', i >= cfg.colCount);
+            const inp = document.getElementById(`rosterColName${i}`);
+            if (inp) inp.value = cfg.colNames[i] || '';
+          }
+          const swBoxes = document.getElementById('swRosterBoxes');
+          if (swBoxes) swBoxes.setAttribute('aria-checked', cfg.boxes ? 'true' : 'false');
+
+          syncRosterMatrixUI();
+          triggerRosterRerender();
+        });
+      }
+
+      const rowModeSeg = document.getElementById('rosterRowModeSeg');
+      if (rowModeSeg) {
+        rowModeSeg.addEventListener('click', e => {
+          const btn = e.target.closest('[data-rosterrowmode]');
+          if (!btn) return;
+          state.rosterRowMode = btn.getAttribute('data-rosterrowmode');
+          syncRosterMatrixUI();
+          triggerRosterRerender();
+        });
+      }
+
+      const settingsRoster = document.getElementById('settingsRoster');
+      if (settingsRoster) {
+        settingsRoster.addEventListener('click', e => {
+          const btn = e.target.closest('[data-colidx][data-coltype]');
+          if (!btn) return;
+          const idx = Number(btn.getAttribute('data-colidx'));
+          const ctype = btn.getAttribute('data-coltype');
+          if (!Array.isArray(state.rosterColTypes)) {
+            state.rosterColTypes = ['check', 'check', 'check', 'check', 'check', 'check'];
+          }
+          state.rosterColTypes[idx] = ctype;
+          state.rosterColWidths = null;
+          syncRosterMatrixUI();
+          triggerRosterRerender();
+        });
+      }
+
+      const colSeg = document.getElementById('rosterColSeg');
+      if (colSeg) {
+        colSeg.addEventListener('click', () => {
+          setTimeout(syncRosterMatrixUI, 0);
+        });
+      }
+
+      const swGrid = document.getElementById('swRosterFreeGrid');
+      if (swGrid) {
+        swGrid.addEventListener('click', () => {
+          state.rosterFreeGrid = !state.rosterFreeGrid;
+          syncRosterMatrixUI();
+          triggerRosterRerender();
+        });
+      }
+
+      syncRosterMatrixUI();
+    }
+
+    // 対応聞き取り表の設定UI同期
+    function syncRecordSettingsUI() {
+      const recordTitleInput = document.getElementById('recordTitleInput');
+      if (recordTitleInput && document.activeElement !== recordTitleInput) {
+        recordTitleInput.value = state.recordTitle || '対応聞き取り表';
+      }
+      document.querySelectorAll('#recordRuleSeg [data-recrule]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.recrule) === (state.recordRuleMm || 10));
+      });
+      const curFreeVal = state.recordFreeArea === false ? 0 : (state.recordFreeRatio || 0.34);
+      document.querySelectorAll('#recordFreeSeg [data-recfree]').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.recfree) === curFreeVal);
+      });
+      const swRecordHeader = document.getElementById('swRecordHeader');
+      if (swRecordHeader) {
+        swRecordHeader.setAttribute('aria-checked', state.recordHeaderFields !== false ? 'true' : 'false');
+      }
+    }
+
+    function initRecordControls() {
+      const recordTitleInput = document.getElementById('recordTitleInput');
+      if (recordTitleInput) {
+        recordTitleInput.addEventListener('input', e => {
+          state.recordTitle = e.target.value;
+          saveState();
+          renderSvgPreview();
+        });
+      }
+
+      const recordRuleSeg = document.getElementById('recordRuleSeg');
+      if (recordRuleSeg) {
+        recordRuleSeg.addEventListener('click', e => {
+          const btn = e.target.closest('[data-recrule]');
+          if (!btn) return;
+          state.recordRuleMm = Number(btn.dataset.recrule) || 10;
+          updateAll();
+        });
+      }
+
+      const recordFreeSeg = document.getElementById('recordFreeSeg');
+      if (recordFreeSeg) {
+        recordFreeSeg.addEventListener('click', e => {
+          const btn = e.target.closest('[data-recfree]');
+          if (!btn) return;
+          const ratio = Number(btn.dataset.recfree);
+          state.recordFreeArea = ratio > 0;
+          state.recordFreeRatio = ratio;
+          updateAll();
+        });
+      }
+
+      const swRecordHeader = document.getElementById('swRecordHeader');
+      if (swRecordHeader) {
+        swRecordHeader.addEventListener('click', () => {
+          state.recordHeaderFields = state.recordHeaderFields === false;
+          updateAll();
+        });
+      }
+    }
+
+    // ==========================================
+    // 設定のJSONバックアップ（書き出し／読み込み）
+    // ==========================================
+    const BACKUP_SCHEMA_VERSION = 1;
+
+    function setBackupMsg(text, isError) {
+      const el = document.getElementById('jsonBackupMsg');
+      if (!el) return;
+      el.textContent = text || '';
+      el.style.color = isError ? '#DC2626' : 'var(--warm-gray)';
+    }
+
+    function initJsonBackupUI() {
+      const chk = document.getElementById('backupIncludeNamesChk');
+      const warn = document.getElementById('backupNamesWarn');
+      const exportBtn = document.getElementById('exportJsonBackupBtn');
+      const importBtn = document.getElementById('importJsonBackupBtn');
+      const fileInput = document.getElementById('importJsonBackupInput');
+
+      if (chk && warn) {
+        chk.addEventListener('change', () => {
+          warn.classList.toggle('hidden', !chk.checked);
+        });
+      }
+
+      if (exportBtn) {
+        exportBtn.addEventListener('click', () => {
+          const includeNames = !!(chk && chk.checked);
+          const clonedState = JSON.parse(JSON.stringify(state));
+          if (!includeNames) {
+            clonedState.studentNames = [];
+          }
+          const payload = {
+            schemaVersion: BACKUP_SCHEMA_VERSION,
+            exportedAt: new Date().toISOString(),
+            state: clonedState
+          };
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const d = new Date();
+          const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `グッドノートメーカー_バックアップ_${ymd}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setBackupMsg(includeNames ? '名簿を含めてJSONを書き出しました。' : '名簿を除いてJSONを書き出しました。', false);
+        });
+      }
+
+      if (importBtn && fileInput) {
+        importBtn.addEventListener('click', () => {
+          fileInput.value = '';
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', async () => {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+
+          try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+              setBackupMsg('非対応のバックアップ形式です（schemaVersion が一致しません）。', true);
+              return;
+            }
+            const rawState = parsed.state && typeof parsed.state === 'object' ? parsed.state : null;
+            if (!rawState) {
+              setBackupMsg('バックアップデータ内に設定情報が見つかりません。', true);
+              return;
+            }
+            if (!window.confirm('現在の設定と名簿を上書きして復元します。よろしいですか？')) {
+              setBackupMsg('読み込みをキャンセルしました。', false);
+              return;
+            }
+            applyRawState(rawState);
+            saveState();
+            updateAll();
+            setBackupMsg('バックアップから設定を復元しました。', false);
+          } catch (err) {
+            setBackupMsg('JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。', true);
+          }
+        });
+      }
+    }
+
+    // ==========================================
+    // カラーパレット印字スイッチ
+    // ==========================================
+    function syncPaletteSwitch() {
+      const sw = document.getElementById('swColorPalette');
+      if (sw) sw.setAttribute('aria-checked', state.colorPaletteEnabled ? 'true' : 'false');
+    }
+
+    function initPaletteSwitch() {
+      const sw = document.getElementById('swColorPalette');
+      if (!sw) return;
+      sw.addEventListener('click', () => {
+        state.colorPaletteEnabled = !state.colorPaletteEnabled;
+        syncPaletteSwitch();
+        saveState();
+        renderSvgPreview();
+      });
+      syncPaletteSwitch();
+    }
+
+    initRosterMatrixControls();
+    initRecordControls();
+    initJsonBackupUI();
+    initPaletteSwitch();
     // 初期化（共有リンクがあればそちらを優先）
     let sharedApplied = false;
     try {
