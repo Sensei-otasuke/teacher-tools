@@ -2303,7 +2303,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
       let labelFont = null;
       try {
-        const labelBytes = await fetchB64FontBytes('font/label-subset.b64', 'label');
+        const labelBytes = await fetchB64FontBytes('font/label-subset.b64?v=8', 'label');
         labelFont = await pdfDoc.embedFont(labelBytes, { subset: false });
       } catch (e) {
         labelFont = null;
