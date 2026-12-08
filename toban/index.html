@@ -51,6 +51,14 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <style>
+    @media print {
+      #rosterCardsContainer { grid-template-columns: repeat(2, 1fr) !important; }
+      .board-note { grid-column: 1 / -1 !important; }
+      .student-name { font-size: 17px !important; }
+    }
+    .pdf-clone .student-name { font-size: 17px; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
@@ -106,7 +114,7 @@
           <span class="text-xs font-black text-indigo-900" id="currentWeekDisplay">第 1 週目</span>
         </div>
         <button id="nextWeekBtn" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-xs sm:text-sm font-black transition flex items-center gap-1.5 shadow-xs">
-          <span>来週へ進める（1つスライド）</span>
+          <span>来週へ進める</span>
           <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </button>
       </div>
@@ -141,18 +149,56 @@
         </div>
       </div>
 
+      <!-- 名簿統合で退避した旧・掃除名簿（ある場合のみ表示） -->
+      <div id="archiveBlock" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2">
+        <p class="text-xs sm:text-sm font-black text-amber-800">⚠️ 名簿の統合について（以前の掃除当番の名簿）</p>
+        <p class="text-xs text-amber-700 font-bold leading-relaxed">以前のバージョンでは給食当番と掃除当番で名簿が別々でした。今回、名簿を1つに統合し、給食当番の名簿を共通名簿にしました。掃除当番で使っていた名簿は、消さずにここへ残してあります。</p>
+        <textarea id="archiveText" rows="4" readonly class="w-full text-xs p-3 bg-white border border-amber-200 rounded-xl font-mono"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button id="useArchiveBtn" class="text-xs px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-black transition">この名簿を共通名簿にする</button>
+          <button id="deleteArchiveBtn" class="text-xs px-3 py-1.5 bg-white border border-amber-300 text-amber-700 rounded-xl font-black transition">この名簿を削除する</button>
+        </div>
+      </div>
+
+      <!-- 回し方の選択 -->
+      <div class="space-y-2">
+        <label class="text-xs font-black text-slate-700">回し方（いま表示している表の方式）</label>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button class="mode-btn" data-mode="half">
+            半分交代制
+            <span class="block text-[11px] font-bold mt-0.5 opacity-80">クラスを前半・後半に分けて週ごとに交代</span>
+          </button>
+          <button class="mode-btn" data-mode="group">
+            班ローテーション
+            <span class="block text-[11px] font-bold mt-0.5 opacity-80">班ごとに担当場所を毎週1つずつずらす</span>
+          </button>
+          <button class="mode-btn" data-mode="single">
+            1人ずつずらす
+            <span class="block text-[11px] font-bold mt-0.5 opacity-80">日直など、個人で回す当番に</span>
+          </button>
+        </div>
+        <div id="weekdayRow" class="hidden items-center gap-2 pt-1">
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+            <input type="checkbox" id="weekdayToggle" class="w-4 h-4 accent-indigo-600">
+            <span>班の中で曜日分担を表示する（月・火・水…）</span>
+          </label>
+        </div>
+        <p id="groupHint" class="hidden text-[11px] text-amber-600 font-bold">※ 名簿に空行がないため、いまは自動で等分しています。班ごとに分けたいときは、名簿の班と班の間に空行を入れてください。</p>
+      </div>
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- 名簿登録 -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-black text-slate-700">児童名簿（改行区切り・上から順番に割り当て）</label>
+            <label class="text-xs font-black text-slate-700">クラス名簿（給食・掃除で共通）</label>
             <span class="text-xs font-bold text-indigo-600" id="rosterCountBadge">0名</span>
           </div>
-          <textarea id="rosterInput" rows="7" class="w-full text-xs sm:text-sm p-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none font-mono" placeholder="1 佐藤&#10;2 鈴木&#10;3 高橋...&#10;（Excelから直接貼り付けできます）"></textarea>
+          <textarea id="rosterInput" rows="9" class="w-full text-xs sm:text-sm p-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none font-mono" placeholder="1 佐藤&#10;2 鈴木&#10;&#10;3 高橋&#10;4 伊藤&#10;（班の間に空行を入れます）"></textarea>
+          <p class="text-[11px] text-slate-400 font-bold leading-relaxed">班ごとに分けたいときは、班と班の間に空行を1行入れてください。入力すると自動で保存されます。（Excelから直接貼り付けできます）</p>
         </div>
 
         <!-- 当番場所と担当人数の設定 -->
-        <div class="space-y-2 flex flex-col justify-between">
+        <div class="space-y-2">
           <div>
             <div class="flex items-center justify-between mb-2">
               <label class="text-xs font-black text-slate-700">当番場所一覧（追加・削除）</label>
@@ -165,11 +211,16 @@
               <!-- JSで動的生成 -->
             </div>
           </div>
-          <button id="saveSettingsBtn" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-sm rounded-2xl shadow-xs transition mt-3">
-            名簿を保存して表に反映する
-          </button>
+          <p class="text-[11px] text-slate-400 font-bold mt-3">名簿も当番場所も、入力すると自動で保存されます。</p>
         </div>
       </div>
+    </div>
+
+    <!-- 名簿統合のお知らせ（退避した名簿がある場合のみ表示） -->
+    <div id="archiveBanner" class="hidden no-print bg-amber-50 border border-amber-200 rounded-3xl p-4 text-xs sm:text-sm text-amber-800 font-bold flex-wrap items-center gap-3">
+      <span class="flex-1" style="min-width:240px">⚠️ 名簿を給食・掃除で共通化しました。掃除当番で使っていた名簿が別に残してあります。</span>
+      <button id="bannerOpenSettingsBtn" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black transition">設定で確認する</button>
+      <button id="bannerDismissBtn" class="px-3 py-1.5 bg-white border border-amber-300 text-amber-700 rounded-xl text-xs font-black transition">あとで</button>
     </div>
 
     <!-- メイン当番表（黒板投影・印刷エリア） -->
@@ -186,7 +237,7 @@
         </div>
         <div class="text-xs text-slate-400 no-print flex items-center gap-1.5">
           <i data-lucide="info" class="w-4 h-4 text-slate-400 shrink-0"></i>
-          <span>毎週月曜日に「来週へ進める」を押すと1つずつスライドします</span>
+          <span id="boardInfoText">毎週月曜日に「来週へ進める」を押すと、担当が1人ずつずれます</span>
         </div>
       </div>
 
@@ -210,6 +261,196 @@
   </footer>
 
   <script>
+// ===== 当番表 v2 コアロジック（純粋関数） =====
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// 名簿テキスト（空行＝班の区切り）を班ごとの配列に変換する
+function parseGroups(text) {
+  const groups = [];
+  let cur = [];
+  String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach((line) => {
+    const t = line.trim();
+    if (t === '') {
+      if (cur.length) { groups.push(cur); cur = []; }
+    } else {
+      cur.push(t);
+    }
+  });
+  if (cur.length) groups.push(cur);
+  return groups;
+}
+
+function rotateArr(arr, n) {
+  if (!arr.length) return [];
+  const k = ((n % arr.length) + arr.length) % arr.length;
+  return [...arr.slice(k), ...arr.slice(0, k)];
+}
+
+// 班の境界を保ちながら、前半・後半の人数が最も均等になる位置で分ける
+function splitHalves(groups) {
+  const flat = groups.flat();
+  if (groups.length <= 1) {
+    const half = Math.ceil(flat.length / 2);
+    return [flat.slice(0, half), flat.slice(half)];
+  }
+  let best = 1;
+  let bestDiff = Infinity;
+  let acc = 0;
+  const total = flat.length;
+  for (let i = 0; i < groups.length - 1; i++) {
+    acc += groups[i].length;
+    const diff = Math.abs(total - 2 * acc);
+    if (diff < bestDiff) { bestDiff = diff; best = i + 1; }
+  }
+  return [groups.slice(0, best).flat(), groups.slice(best).flat()];
+}
+
+const WEEKDAY_LABELS = ['月', '火', '水', '木', '金', '土', '日'];
+
+// 方式に応じた割り当て計算。戻り値: { cards: [{duty, badge, members:[{name, weekday}]}], notes: [string], halfLabel }
+function computeAssignments(board, groups) {
+  const duties = board.duties || [];
+  const off = board.weekOffset || 0;
+  const flat = groups.flat();
+  const cards = [];
+  const notes = [];
+
+  if (board.mode === 'group') {
+    let eff = groups;
+    let auto = false;
+    if (eff.length <= 1 && flat.length > 0 && duties.length > 0) {
+      // 空行がない場合は当番場所の数で自動等分する
+      auto = true;
+      const size = Math.max(1, Math.ceil(flat.length / duties.length));
+      eff = [];
+      for (let i = 0; i < flat.length; i += size) eff.push(flat.slice(i, i + size));
+    }
+    const used = new Set();
+    duties.forEach((duty, di) => {
+      if (!eff.length) {
+        cards.push({ duty, badge: '', members: [{ name: '—', weekday: null }] });
+        return;
+      }
+      const gi = (di + off) % eff.length;
+      used.add(gi);
+      const members = eff[gi].map((name, mi) => ({
+        name,
+        weekday: (board.weekday && eff[gi].length <= 7) ? WEEKDAY_LABELS[mi] : null,
+      }));
+      cards.push({ duty, badge: `${gi + 1}班・${eff[gi].length}名`, members });
+    });
+    const rest = [];
+    eff.forEach((g, gi) => { if (!used.has(gi)) rest.push(`${gi + 1}班`); });
+    if (rest.length) notes.push(`今週お休みの班: ${rest.join('、')}`);
+    if (auto) notes.push('班分けは名簿の空行で設定できます（今は自動で等分しています）');
+    return { cards, notes, halfLabel: null };
+  }
+
+  if (board.mode === 'half') {
+    const [front, back] = splitHalves(groups);
+    const isFront = off % 2 === 0;
+    const halfArr = isFront ? front : back;
+    const turn = Math.floor(off / 2);
+    const totalCap = duties.reduce((s, d) => s + (d.count || 0), 0);
+    const rotated = rotateArr(halfArr, halfArr.length ? (turn * totalCap) % halfArr.length : 0);
+    let idx = 0;
+    duties.forEach((duty) => {
+      const members = [];
+      for (let i = 0; i < duty.count; i++) {
+        members.push({ name: idx < rotated.length ? rotated[idx++] : '—', weekday: null });
+      }
+      cards.push({ duty, badge: `${duty.count}名`, members });
+    });
+    const resting = rotated.slice(idx);
+    if (resting.length) notes.push(`当番グループの中で今週お休みの児童: ${resting.join('、')}`);
+    return { cards, notes, halfLabel: isFront ? '前半グループ' : '後半グループ' };
+  }
+
+  // single（現行方式：1人ずつスライド）
+  const rotated = rotateArr(flat, flat.length ? off % flat.length : 0);
+  let idx = 0;
+  duties.forEach((duty) => {
+    const members = [];
+    for (let i = 0; i < duty.count; i++) {
+      members.push({ name: idx < rotated.length ? rotated[idx++] : '—', weekday: null });
+    }
+    cards.push({ duty, badge: `${duty.count}名`, members });
+  });
+  const left = rotated.length - idx;
+  if (left > 0) notes.push(`今週、当番が当たっていない児童: ${left}名います`);
+  return { cards, notes, halfLabel: null };
+}
+
+// ===== データ移行（v1 → v2） =====
+const DEFAULT_ROSTER = Array.from({ length: 24 }, (_, i) => `${i + 1}番`);
+
+function arraysEqual(a, b) {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+function isDefaultRoster(r) {
+  return arraysEqual(r, DEFAULT_ROSTER);
+}
+function sanitizeRoster(r) {
+  return Array.isArray(r) ? r.filter((n) => typeof n === 'string') : [];
+}
+
+function sanitizeBoard(raw, presetDuties, keepMode) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  let duties;
+  if (Array.isArray(src.duties) && src.duties.length) {
+    duties = src.duties.map((d) => ({
+      name: typeof d.name === 'string' ? d.name : '担当場所',
+      icon: typeof d.icon === 'string' ? d.icon : '📌',
+      count: Math.min(10, Math.max(1, parseInt(d.count, 10) || 1)),
+    }));
+  } else {
+    duties = JSON.parse(JSON.stringify(presetDuties));
+  }
+  return {
+    duties,
+    weekOffset: Number.isInteger(src.weekOffset) && src.weekOffset >= 0 ? src.weekOffset : 0,
+    mode: keepMode && ['single', 'half', 'group'].includes(src.mode) ? src.mode : 'single',
+    weekday: src.weekday !== false,
+  };
+}
+
+// 旧形式（versionなし）・新形式のどちらが来ても v2 形式に正規化して返す
+function migrateData(parsed, presets) {
+  if (parsed && parsed.version === 2) {
+    return {
+      version: 2,
+      rosterText: typeof parsed.rosterText === 'string' ? parsed.rosterText : DEFAULT_ROSTER.join('\n'),
+      archivedRosterText: typeof parsed.archivedRosterText === 'string' ? parsed.archivedRosterText : null,
+      lunch: sanitizeBoard(parsed.lunch, presets.lunch.duties, true),
+      clean: sanitizeBoard(parsed.clean, presets.clean.duties, true),
+    };
+  }
+  const lunchR = sanitizeRoster(parsed && parsed.lunch && parsed.lunch.roster);
+  const cleanR = sanitizeRoster(parsed && parsed.clean && parsed.clean.roster);
+  let common;
+  let archived = null;
+  if (arraysEqual(lunchR, cleanR)) {
+    common = lunchR;
+  } else if (isDefaultRoster(lunchR)) {
+    common = cleanR;
+  } else if (isDefaultRoster(cleanR)) {
+    common = lunchR;
+  } else {
+    common = lunchR;
+    archived = cleanR.join('\n');
+  }
+  return {
+    version: 2,
+    rosterText: common.join('\n'),
+    archivedRosterText: archived,
+    lunch: sanitizeBoard(parsed && parsed.lunch, presets.lunch.duties, false),
+    clean: sanitizeBoard(parsed && parsed.clean, presets.clean.duties, false),
+  };
+}
+
+
     // デフォルトの標準プリセット
     const DEFAULT_PRESETS = {
       lunch: {
@@ -240,21 +481,19 @@
       }
     };
 
+    function makeDefaultData() {
+      return {
+        version: 2,
+        rosterText: DEFAULT_ROSTER.join('\n'),
+        archivedRosterText: null,
+        lunch: sanitizeBoard(null, DEFAULT_PRESETS.lunch.duties, false),
+        clean: sanitizeBoard(null, DEFAULT_PRESETS.clean.duties, false),
+      };
+    }
+
     const state = {
       currentType: 'lunch', // 'lunch' | 'clean'
-      weekOffset: 0,
-      data: {
-        lunch: {
-          duties: JSON.parse(JSON.stringify(DEFAULT_PRESETS.lunch.duties)),
-          roster: Array.from({ length: 24 }, (_, i) => `${i + 1}番`),
-          weekOffset: 0,
-        },
-        clean: {
-          duties: JSON.parse(JSON.stringify(DEFAULT_PRESETS.clean.duties)),
-          roster: Array.from({ length: 24 }, (_, i) => `${i + 1}番`),
-          weekOffset: 0,
-        }
-      }
+      data: makeDefaultData(),
     };
 
     // 保存＆読み込み
@@ -275,21 +514,7 @@
       const raw = localStorage.getItem('sb_toban_app_state');
       if (raw) {
         try {
-          const parsed = JSON.parse(raw);
-          if (parsed.lunch) state.data.lunch = parsed.lunch;
-          if (parsed.clean) state.data.clean = parsed.clean;
-          ['lunch', 'clean'].forEach((key) => {
-            const d = state.data[key];
-            if (!Number.isInteger(d.weekOffset) || d.weekOffset < 0) d.weekOffset = 0;
-            if (!Array.isArray(d.duties)) d.duties = JSON.parse(JSON.stringify(DEFAULT_PRESETS[key].duties));
-            if (!Array.isArray(d.roster)) d.roster = [];
-            d.duties.forEach((duty) => {
-              duty.count = Math.min(10, Math.max(1, parseInt(duty.count, 10) || 1));
-              if (typeof duty.name !== 'string') duty.name = '担当場所';
-              if (typeof duty.icon !== 'string') duty.icon = '📌';
-            });
-            d.roster = d.roster.filter((n) => typeof n === 'string');
-          });
+          state.data = migrateData(JSON.parse(raw), DEFAULT_PRESETS);
         } catch (e) {
           console.error(e);
         }
@@ -309,54 +534,43 @@
       document.getElementById('headerIcon').textContent = meta.icon;
       document.getElementById('boardTitle').firstElementChild.textContent = meta.title;
       document.getElementById('boardSubtitle').textContent = meta.subtitle;
-      
+
       const weekNum = (active.weekOffset % 52) + 1;
       document.getElementById('currentWeekDisplay').textContent = `第 ${weekNum} 週目`;
       document.getElementById('boardWeekTag').textContent = `Week ${weekNum}`;
 
+      const groups = parseGroups(state.data.rosterText);
+      const flat = groups.flat();
+      const res = computeAssignments(active, groups);
+
+      const info = document.getElementById('boardInfoText');
+      if (active.mode === 'half') {
+        info.textContent = `今週は${res.halfLabel}の当番週です。前半・後半が週ごとに交代します`;
+      } else if (active.mode === 'group') {
+        info.textContent = '班ごとに担当場所が毎週1つずつずれます';
+      } else {
+        info.textContent = '毎週月曜日に「来週へ進める」を押すと、担当が1人ずつずれます';
+      }
+
       const container = document.getElementById('rosterCardsContainer');
       container.innerHTML = '';
 
-      const roster = active.roster || [];
-      const duties = active.duties || [];
-
-      // 名簿をスライドさせた配列を作成
-      let shiftedRoster = [...roster];
-      if (roster.length > 0) {
-        // 週のオフセット分だけ先頭から末尾へ回転
-        const shift = active.weekOffset % roster.length;
-        shiftedRoster = [...roster.slice(shift), ...roster.slice(0, shift)];
-      }
-
-      let studentIndex = 0;
-
-      duties.forEach((duty) => {
-        // この当番に割り当てられる児童を取り出す
-        const assigned = [];
-        for (let i = 0; i < duty.count; i++) {
-          if (studentIndex < shiftedRoster.length) {
-            assigned.push(shiftedRoster[studentIndex++]);
-          } else {
-            assigned.push('—');
-          }
-        }
-
+      res.cards.forEach((c) => {
         const card = document.createElement('div');
         card.className = 'duty-card-print bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col justify-between hover:border-slate-300 transition';
         card.innerHTML = `
           <div>
             <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
               <div class="flex items-center gap-2">
-                <span class="text-xl sm:text-2xl">${duty.icon || '📌'}</span>
-                <h3 class="font-black text-slate-800 text-sm sm:text-base">${duty.name}</h3>
+                <span class="text-xl sm:text-2xl">${escHtml(c.duty.icon || '📌')}</span>
+                <h3 class="font-black text-slate-800 text-sm sm:text-base">${escHtml(c.duty.name)}</h3>
               </div>
-              <span class="text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">${duty.count}名</span>
+              <span class="text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">${escHtml(c.badge)}</span>
             </div>
-            
             <div class="flex flex-col gap-2">
-              ${assigned.map(name => `
-                <div class="py-2 px-3 bg-slate-50 border border-slate-200/80 rounded-xl text-center font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
-                  ${name}
+              ${c.members.map((m) => `
+                <div class="student-name py-2 px-3 bg-slate-50 border border-slate-200/80 rounded-xl text-center font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
+                  ${m.weekday ? `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black align-middle mr-1.5">${escHtml(m.weekday)}</span>` : ''}${escHtml(m.name)}
                 </div>
               `).join('')}
             </div>
@@ -365,45 +579,73 @@
         container.appendChild(card);
       });
 
-      const leftover = shiftedRoster.length - studentIndex;
-      if (leftover > 0) {
+      res.notes.forEach((n) => {
         const note = document.createElement('div');
-        note.className = 'sm:col-span-2 lg:col-span-3 xl:col-span-4 text-xs text-slate-500 font-bold';
-        note.textContent = `今週、当番が当たっていない児童: ${leftover}名います`;
+        note.className = 'board-note sm:col-span-2 lg:col-span-3 xl:col-span-4 text-xs text-slate-500 font-bold';
+        note.textContent = n;
         container.appendChild(note);
-      }
+      });
 
-      // 設定エリアの入力欄にも反映
+      // 設定エリアの入力欄にも反映（入力中の上書きを避けるため、パネルが閉じているときだけ）
       if (document.getElementById('settingsPanel').classList.contains('hidden')) {
-        document.getElementById('rosterInput').value = (active.roster || []).join('\n');
+        document.getElementById('rosterInput').value = state.data.rosterText;
       }
-      document.getElementById('rosterCountBadge').textContent = `${(active.roster || []).length}名`;
+      document.getElementById('rosterCountBadge').textContent = groups.length > 1 ? `${flat.length}名（${groups.length}班）` : `${flat.length}名`;
+      renderModeUI(groups, flat);
       renderDutiesEditor();
+      renderArchiveUI();
+    }
+
+    // 回し方セレクタの表示更新
+    function renderModeUI(groups, flat) {
+      const active = getActiveData();
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const selected = btn.dataset.mode === active.mode;
+        btn.className = 'mode-btn px-3 py-2.5 rounded-xl border-2 text-left transition ' + (selected
+          ? 'border-indigo-600 bg-indigo-50 text-indigo-900 shadow-xs'
+          : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300');
+      });
+      const isGroup = active.mode === 'group';
+      const weekdayRow = document.getElementById('weekdayRow');
+      weekdayRow.classList.toggle('hidden', !isGroup);
+      weekdayRow.classList.toggle('flex', isGroup);
+      document.getElementById('weekdayToggle').checked = active.weekday !== false;
+      const hint = document.getElementById('groupHint');
+      const showHint = isGroup && groups.length <= 1 && flat.length > 0;
+      hint.classList.toggle('hidden', !showHint);
     }
 
     // 設定パネル内の当番編集リストを描画
     function renderDutiesEditor() {
       const active = getActiveData();
       const list = document.getElementById('dutiesEditorList');
+      if (list.contains(document.activeElement)) return; // 編集中の入力を壊さない
       list.innerHTML = '';
 
       active.duties.forEach((duty, idx) => {
         const item = document.createElement('div');
         item.className = 'flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200';
+        const countControl = active.mode === 'group'
+          ? '<span class="text-xs font-bold text-slate-500 whitespace-nowrap">1班全員</span>'
+          : `<div class="flex items-center gap-1 text-xs text-slate-500">
+              <span>人数:</span>
+              <input type="number" min="1" max="10" value="${duty.count}" class="w-12 text-center p-1.5 bg-white border border-slate-300 rounded-lg font-bold duty-count-input">
+            </div>`;
         item.innerHTML = `
-          <input type="text" value="${duty.icon}" class="w-10 text-center text-sm p-1.5 bg-white border border-slate-300 rounded-lg duty-icon-input">
-          <input type="text" value="${duty.name}" class="flex-1 text-xs font-bold p-1.5 bg-white border border-slate-300 rounded-lg duty-name-input">
-          <div class="flex items-center gap-1 text-xs text-slate-500">
-            <span>人数:</span>
-            <input type="number" min="1" max="10" value="${duty.count}" class="w-12 text-center p-1.5 bg-white border border-slate-300 rounded-lg font-bold duty-count-input">
-          </div>
+          <input type="text" value="${escHtml(duty.icon)}" class="w-10 text-center text-sm p-1.5 bg-white border border-slate-300 rounded-lg duty-icon-input">
+          <input type="text" value="${escHtml(duty.name)}" class="flex-1 text-xs font-bold p-1.5 bg-white border border-slate-300 rounded-lg duty-name-input">
+          ${countControl}
           <button class="p-1 text-slate-400 hover:text-rose-500 delete-duty-btn"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
         `;
 
         item.querySelector('.duty-icon-input').onchange = (e) => { duty.icon = e.target.value.trim() || '📌'; saveStorage(); renderBoard(); };
         item.querySelector('.duty-name-input').onchange = (e) => { duty.name = e.target.value.trim(); saveStorage(); renderBoard(); };
-        item.querySelector('.duty-count-input').onchange = (e) => { duty.count = Math.min(10, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = duty.count; saveStorage(); renderBoard(); };
+        const countInput = item.querySelector('.duty-count-input');
+        if (countInput) {
+          countInput.onchange = (e) => { duty.count = Math.min(10, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = duty.count; saveStorage(); renderBoard(); };
+        }
         item.querySelector('.delete-duty-btn').onclick = () => {
+          if (!confirm(`当番場所「${duty.name}」を削除しますか？`)) return;
           active.duties.splice(idx, 1);
           saveStorage();
           renderBoard();
@@ -414,7 +656,21 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    // 席替えメーカーからの名簿インポート
+    // 名簿統合で退避した旧・掃除名簿の表示
+    let bannerDismissed = false;
+    function renderArchiveUI() {
+      const archived = state.data.archivedRosterText;
+      const has = typeof archived === 'string' && archived.length > 0;
+      const block = document.getElementById('archiveBlock');
+      block.classList.toggle('hidden', !has);
+      if (has) document.getElementById('archiveText').value = archived;
+      const banner = document.getElementById('archiveBanner');
+      const show = has && !bannerDismissed;
+      banner.classList.toggle('hidden', !show);
+      banner.classList.toggle('flex', show);
+    }
+
+    // 席替えメーカーからの名簿インポート（共通名簿へ）
     function importFromSekigae() {
       const sekigaeRaw = localStorage.getItem('sekigae_app_state');
       if (!sekigaeRaw) {
@@ -424,9 +680,10 @@
       try {
         const sekigae = JSON.parse(sekigaeRaw);
         if (sekigae.roster && sekigae.roster.length > 0) {
-          const active = getActiveData();
-          if (active.roster.length > 0 && !confirm(`現在の名簿（${active.roster.length}名）を、席替えメーカーの名簿（${sekigae.roster.length}名）で上書きしますか？`)) return;
-          active.roster = sekigae.roster;
+          const currentCount = parseGroups(state.data.rosterText).flat().length;
+          if (currentCount > 0 && !confirm(`現在の名簿（${currentCount}名）を、席替えメーカーの名簿（${sekigae.roster.length}名）で上書きしますか？`)) return;
+          state.data.rosterText = sekigae.roster.join('\n');
+          document.getElementById('rosterInput').value = state.data.rosterText;
           saveStorage();
           renderBoard();
           alert(`席替えメーカーから名簿（${sekigae.roster.length}名）を読み込みました！`);
@@ -474,9 +731,42 @@
       // 設定パネル開閉
       const settingsPanel = document.getElementById('settingsPanel');
       const settingsBtnText = document.getElementById('settingsBtnText');
+      const setSettingsOpen = (open) => {
+        settingsPanel.classList.toggle('hidden', !open);
+        settingsBtnText.textContent = open ? '設定を閉じる' : '当番・名簿を設定する';
+        if (open) document.getElementById('rosterInput').value = state.data.rosterText;
+      };
       document.getElementById('toggleSettingsBtn').onclick = () => {
-        const isHidden = settingsPanel.classList.toggle('hidden');
-        settingsBtnText.textContent = isHidden ? '当番・名簿を設定する' : '設定を閉じる';
+        setSettingsOpen(settingsPanel.classList.contains('hidden'));
+      };
+
+      // 名簿の自動保存（入力して少し止まったら保存＆反映）
+      let rosterTimer = null;
+      document.getElementById('rosterInput').addEventListener('input', (e) => {
+        clearTimeout(rosterTimer);
+        rosterTimer = setTimeout(() => {
+          state.data.rosterText = e.target.value;
+          saveStorage();
+          renderBoard();
+        }, 300);
+      });
+
+      // 回し方の切り替え
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const active = getActiveData();
+          active.mode = btn.dataset.mode;
+          saveStorage();
+          renderBoard();
+        };
+      });
+
+      // 曜日分担トグル
+      document.getElementById('weekdayToggle').onchange = (e) => {
+        const active = getActiveData();
+        active.weekday = e.target.checked;
+        saveStorage();
+        renderBoard();
       };
 
       // 席替えインポート
@@ -492,22 +782,37 @@
         }
       };
 
-      // 場所追加
+      // 場所追加（追加した瞬間に保存＆反映する）
       document.getElementById('addDutyBtn').onclick = () => {
         const active = getActiveData();
         active.duties.push({ name: '新しい担当場所', count: 2, icon: '📌' });
-        renderDutiesEditor();
-      };
-
-      // 設定保存
-      document.getElementById('saveSettingsBtn').onclick = () => {
-        const active = getActiveData();
-        const rosterText = document.getElementById('rosterInput').value;
-        active.roster = rosterText.split('\n').map(s => s.trim()).filter(s => s.length > 0);
         saveStorage();
         renderBoard();
-        settingsPanel.classList.add('hidden');
-        settingsBtnText.textContent = '当番・名簿を設定する';
+      };
+
+      // 退避した旧名簿の操作
+      document.getElementById('useArchiveBtn').onclick = () => {
+        if (!confirm('共通名簿を、保存してあった掃除当番の名簿に切り替えますか？（今の共通名簿は置き換わります）')) return;
+        state.data.rosterText = state.data.archivedRosterText;
+        state.data.archivedRosterText = null;
+        document.getElementById('rosterInput').value = state.data.rosterText;
+        saveStorage();
+        renderBoard();
+      };
+      document.getElementById('deleteArchiveBtn').onclick = () => {
+        if (!confirm('保存してある掃除当番の名簿を削除しますか？元に戻せません。')) return;
+        state.data.archivedRosterText = null;
+        saveStorage();
+        renderBoard();
+      };
+      document.getElementById('bannerOpenSettingsBtn').onclick = () => {
+        bannerDismissed = true;
+        setSettingsOpen(true);
+        renderArchiveUI();
+      };
+      document.getElementById('bannerDismissBtn').onclick = () => {
+        bannerDismissed = true;
+        renderArchiveUI();
       };
 
       // 印刷
@@ -516,7 +821,7 @@
         window.print();
       };
 
-      // PDFで保存（A4最適化）
+      // PDFで保存（A4固定レイアウト）
       document.getElementById('pdfBtn').onclick = async () => {
         if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
           alert('PDF保存の準備ができませんでした。通信環境を確認するか、「印刷」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
@@ -528,41 +833,93 @@
         try {
           await elementToA4Pdf(document.querySelector('.print-area'), '当番表.pdf');
         } catch (e) {
+          console.error(e);
           alert('PDFの作成に失敗しました。「印刷」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
         } finally {
           btn.disabled = false;
         }
       };
 
+    // A4固定幅（794px＝A4幅）の複製を画面外で組み立て、カードの途中で切れないよう
+    // 行ごとに改ページ位置を調整してから撮影し、ページ単位でPDF化する
     async function elementToA4Pdf(el, filename) {
-      const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false });
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-      const m = 10, cw = 190, ch = 277;
-      const imgH = cw * canvas.height / canvas.width;
-      const dataUrl = canvas.toDataURL('image/png');
-      if (imgH <= ch) {
-        pdf.addImage(dataUrl, 'PNG', m, m, cw, imgH);
-      } else {
-        let rendered = 0, page = 0;
-        while (rendered < imgH) {
-          if (page > 0) pdf.addPage();
-          pdf.addImage(dataUrl, 'PNG', m, m - rendered, cw, imgH);
-          rendered += ch;
-          page++;
+      const PAGE_CSS_H = 1157; // A4縦・余白10mmの印刷可能高さ277mmを、幅190mm=794px換算したpx数
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;left:-10000px;top:0;width:794px;';
+      const clone = el.cloneNode(true);
+      clone.style.width = '794px';
+      clone.style.position = 'relative';
+      clone.classList.add('pdf-clone');
+      wrap.appendChild(clone);
+      document.body.appendChild(wrap);
+      try {
+        const grid = clone.querySelector('#rosterCardsContainer');
+        if (grid) {
+          grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
+          // 行（同じ高さに並んだカード群）を測り、ページ境界を跨ぐ行の前に余白を入れる
+          const items = [...grid.children].filter((c) => c.classList.contains('duty-card-print') || c.classList.contains('board-note'));
+          const rows = [];
+          items.forEach((item) => {
+            const t = item.offsetTop;
+            const b = t + item.offsetHeight;
+            const row = rows.find((r) => Math.abs(r.top - t) < 4);
+            if (row) {
+              row.bottom = Math.max(row.bottom, b);
+            } else {
+              rows.push({ top: t, bottom: b, first: item });
+            }
+          });
+          rows.sort((a, b) => a.top - b.top);
+          let shift = 0;
+          let pageStart = 0;
+          rows.forEach((r) => {
+            const finalTop = r.top + shift;
+            const finalBottom = r.bottom + shift;
+            if (finalBottom - pageStart > PAGE_CSS_H && finalTop > pageStart) {
+              const spacer = document.createElement('div');
+              const h = pageStart + PAGE_CSS_H - finalTop;
+              spacer.style.cssText = `grid-column:1 / -1;height:${h}px;`;
+              grid.insertBefore(spacer, r.first);
+              shift += h;
+              pageStart += PAGE_CSS_H;
+            }
+          });
         }
+        const totalCssH = clone.offsetHeight;
+        const scale = 2;
+        const canvas = await html2canvas(clone, { scale, backgroundColor: '#ffffff', logging: false });
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const pageCount = Math.max(1, Math.ceil(totalCssH / PAGE_CSS_H));
+        for (let p = 0; p < pageCount; p++) {
+          if (p > 0) pdf.addPage();
+          const y0 = p * PAGE_CSS_H;
+          const hCss = Math.min(PAGE_CSS_H, totalCssH - y0);
+          const slice = document.createElement('canvas');
+          slice.width = canvas.width;
+          slice.height = Math.round(hCss * scale);
+          const ctx = slice.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, slice.width, slice.height);
+          ctx.drawImage(canvas, 0, Math.round(y0 * scale), canvas.width, Math.round(hCss * scale), 0, 0, canvas.width, Math.round(hCss * scale));
+          pdf.addImage(slice.toDataURL('image/png'), 'PNG', 10, 10, 190, hCss * 190 / 794);
+        }
+        pdf.save(filename);
+      } finally {
+        wrap.remove();
       }
-      pdf.save(filename);
     }
 
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      const hadStorage = !!localStorage.getItem('sb_toban_app_state');
       loadStorage();
+      if (hadStorage) saveStorage(); // 旧形式からの移行結果を保存しておく
       setupEventListeners();
       renderBoard();
       if (window.lucide) lucide.createIcons();
-      if (!localStorage.getItem('sb_toban_app_state')) {
+      if (!hadStorage) {
         document.getElementById('settingsPanel').classList.remove('hidden');
         document.getElementById('settingsBtnText').textContent = '設定を閉じる';
       }
