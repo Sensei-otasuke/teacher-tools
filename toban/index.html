@@ -214,6 +214,15 @@
           <p class="text-[11px] text-slate-400 font-bold mt-3">名簿も当番場所も、入力すると自動で保存されます。</p>
         </div>
       </div>
+
+      <!-- アイコンギャラリー（アイコン欄を押すと開く） -->
+      <div id="iconGallery" class="hidden border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-slate-700">アイコンを選んでください（アイコン欄に直接入力もできます）</span>
+          <button id="iconGalleryClose" class="text-xs font-bold text-slate-400 hover:text-slate-600">閉じる</button>
+        </div>
+        <div id="iconGalleryGrid" class="grid grid-cols-8 sm:grid-cols-10 gap-1"></div>
+      </div>
     </div>
 
     <!-- 名簿統合のお知らせ（退避した名簿がある場合のみ表示） -->
@@ -620,6 +629,7 @@ function migrateData(parsed, presets) {
       const active = getActiveData();
       const list = document.getElementById('dutiesEditorList');
       if (list.contains(document.activeElement)) return; // 編集中の入力を壊さない
+      closeIconGallery();
       list.innerHTML = '';
 
       active.duties.forEach((duty, idx) => {
@@ -632,13 +642,14 @@ function migrateData(parsed, presets) {
               <input type="number" min="1" max="10" value="${duty.count}" class="w-12 text-center p-1.5 bg-white border border-slate-300 rounded-lg font-bold duty-count-input">
             </div>`;
         item.innerHTML = `
-          <input type="text" value="${escHtml(duty.icon)}" class="w-10 text-center text-sm p-1.5 bg-white border border-slate-300 rounded-lg duty-icon-input">
+          <input type="text" value="${escHtml(duty.icon)}" title="押すとアイコン一覧が開きます" class="w-10 text-center text-sm p-1.5 bg-white border border-slate-300 rounded-lg duty-icon-input cursor-pointer">
           <input type="text" value="${escHtml(duty.name)}" class="flex-1 text-xs font-bold p-1.5 bg-white border border-slate-300 rounded-lg duty-name-input">
           ${countControl}
           <button class="p-1 text-slate-400 hover:text-rose-500 delete-duty-btn"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
         `;
 
         item.querySelector('.duty-icon-input').onchange = (e) => { duty.icon = e.target.value.trim() || '📌'; saveStorage(); renderBoard(); };
+        item.querySelector('.duty-icon-input').onclick = () => openIconGallery(idx);
         item.querySelector('.duty-name-input').onchange = (e) => { duty.name = e.target.value.trim(); saveStorage(); renderBoard(); };
         const countInput = item.querySelector('.duty-count-input');
         if (countInput) {
@@ -654,6 +665,38 @@ function migrateData(parsed, presets) {
         list.appendChild(item);
       });
       if (window.lucide) lucide.createIcons();
+    }
+
+    // アイコンギャラリー（一覧から選ぶ。アイコン欄への直接入力も従来通り可能）
+    const ICON_CHOICES = ['🍚', '🍲', '🥣', '🥛', '🍽️', '🍞', '🥗', '🍎', '🍙', '🍵', '🥄', '🧂', '🧹', '🗑️', '🚰', '✨', '🧽', '🪣', '🧺', '⬛', '🪑', '📌', '📚', '✏️', '🖍️', '📖', '🎨', '🎵', '⚽', '🏃', '🔬', '🧮', '📐', '✂️', '🎒', '🌸', '🌼', '💧', '🔔', '📋', '🚶', '📦'];
+    let iconTargetIdx = null;
+    function openIconGallery(idx) {
+      iconTargetIdx = idx;
+      const active = getActiveData();
+      const grid = document.getElementById('iconGalleryGrid');
+      grid.innerHTML = '';
+      ICON_CHOICES.forEach((icon) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'text-xl p-1.5 rounded-lg hover:bg-indigo-100 transition' + (active.duties[idx] && active.duties[idx].icon === icon ? ' bg-indigo-100 ring-2 ring-indigo-400' : '');
+        b.textContent = icon;
+        b.onclick = () => {
+          const a = getActiveData();
+          if (a.duties[iconTargetIdx]) {
+            a.duties[iconTargetIdx].icon = icon;
+            saveStorage();
+          }
+          closeIconGallery();
+          renderBoard();
+        };
+        grid.appendChild(b);
+      });
+      document.getElementById('iconGallery').classList.remove('hidden');
+    }
+    function closeIconGallery() {
+      iconTargetIdx = null;
+      const gallery = document.getElementById('iconGallery');
+      if (gallery) gallery.classList.add('hidden');
     }
 
     // 名簿統合で退避した旧・掃除名簿の表示
@@ -768,6 +811,9 @@ function migrateData(parsed, presets) {
         saveStorage();
         renderBoard();
       };
+
+      // アイコンギャラリーを閉じる
+      document.getElementById('iconGalleryClose').onclick = () => closeIconGallery();
 
       // 席替えインポート
       document.getElementById('importSekigaeBtn').onclick = importFromSekigae;
