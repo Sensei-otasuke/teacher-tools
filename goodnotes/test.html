@@ -2085,7 +2085,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           addText(pg, '相手の名前', contentX + labelW1 / 2, curY + rowH + 5.4, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true });
           addText(pg, '対応者', contentX + halfW + labelW2 / 2, curY + rowH + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
 
-          // 3行目：区分チェック（電話／来校／面談／その他）
+          // 3行目：区分チェック（直接／電話／その他）
           const row3Y = curY + rowH * 2;
           addText(pg, '区分', contentX + labelW1 / 2, row3Y + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
           const valX = contentX + labelW1 + 3.5;
@@ -2093,10 +2093,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const boxSize = 4.0;
           const boxY = row3Y + (rowH - boxSize) / 2;
           const categories = [
-            { label: '電話', offset: 0 },
-            { label: '来校', offset: valW * 0.22 },
-            { label: '面談', offset: valW * 0.44 },
-            { label: 'その他', offset: valW * 0.66, hasLine: true }
+            { label: '直接', offset: 0 },
+            { label: '電話', offset: valW * 0.25 },
+            { label: 'その他', offset: valW * 0.5, hasLine: true }
           ];
           categories.forEach(cat => {
             const bx = valX + cat.offset;
