@@ -904,11 +904,11 @@
             }
             if (item.punct) {
               const punctChars = Array.from(item.punct);
-              const punctFont = +(fontSize * (punctChars.length > 1 ? 0.62 : 0.85)).toFixed(2);
+              const punctFont = +(fontSize * (punctChars.length > 1 ? 0.74 : 0.85)).toFixed(2);
               punctChars.forEach((pc, pIdx) => {
                 // 縦書きでは句読点・閉じカッコを右側に縦に添える。横書きでは右下に横並び
                 const px = isVertical
-                  ? cellX + cellSize * 0.78
+                  ? cellX + cellSize * 0.74
                   : cellX + cellSize * (0.72 + pIdx * 0.24);
                 const py = isVertical
                   ? cellY + cellSize * (!item.char
