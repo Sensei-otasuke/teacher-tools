@@ -86,7 +86,20 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<style>@media print{.privacy-note{display:none!important}}</style>
+<style>
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  /* 操作系は印刷しない（正式経路はPDF保存。Ctrl+Pでも結果だけが出るように） */
+  header, #settingsColumn, #presentationExitBar, #groupPdfBtn, #kujiQrModal,
+  .no-print, .privacy-note, .seo-guide { display: none !important; }
+  body { background: #ffffff !important; }
+  main { display: block !important; max-width: none !important; width: 100% !important; padding: 0 !important; background: none !important; }
+  #stageColumn { width: 100% !important; max-width: 100% !important; }
+  #stageCard { min-height: 0 !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+  #groupCardsGrid { grid-template-columns: repeat(2, 1fr) !important; }
+  #groupCardsGrid > div, #multiWinnerGrid > div { break-inside: avoid; }
+}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-amber-500 selection:text-white">
 
@@ -370,7 +383,7 @@
         </div>
 
         <!-- 下部：メインアクションボタン -->
-        <div class="pt-3 flex flex-col items-center gap-2">
+        <div class="no-print pt-3 flex flex-col items-center gap-2">
           <div class="w-full max-w-xl flex items-center gap-3">
             <button id="mainActionBtn" class="flex-1 py-4 sm:py-5 bg-amber-500 hover:bg-amber-600 active:scale-98 text-white font-black text-xl sm:text-2xl rounded-2xl shadow-lg transition flex items-center justify-center gap-2.5">
               <i data-lucide="sparkles" class="w-6 h-6"></i>
@@ -1207,23 +1220,70 @@
 </div>
 
   <script>
+    // tobanアプリと同じスペーサー挿入方式:
+    // カード行を計測し、ページ境界を跨ぐ行の前にスペーサーを入れて行ごと次ページへ送ってから、
+    // ページ単位で切り出してPDF化する（277mmごとの単純スライスでは境界のカードが上下に割れるため）
     async function elementToA4Pdf(el, filename) {
-      const canvas = await html2canvas(el, { scale: 3, backgroundColor: '#ffffff', logging: false });
+      const PAGE_W_MM = 190; // A4幅210mm - 余白10mm×2
+      const PAGE_H_MM = 277; // A4高297mm - 余白10mm×2
+      const elW = el.offsetWidth; // シート幅760pxが190mmに写る（4px=1mm）
+      const pageCssH = PAGE_H_MM * elW / PAGE_W_MM; // 1ページ分の高さ（760px幅なら1108px）
+      const grid = el.querySelector('#pdfGroupGrid');
+      if (grid) {
+        const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+        const elTop = el.getBoundingClientRect().top;
+        // 行（同じ高さに並んだカード群）を測る
+        const rows = [];
+        [...grid.querySelectorAll(':scope > .pdf-group-card')].forEach((item) => {
+          const rect = item.getBoundingClientRect();
+          const t = rect.top - elTop;
+          const b = t + rect.height;
+          const row = rows.find((r) => Math.abs(r.top - t) < 4);
+          if (row) {
+            row.bottom = Math.max(row.bottom, b);
+          } else {
+            rows.push({ top: t, bottom: b, first: item });
+          }
+        });
+        rows.sort((a, b) => a.top - b.top);
+        let shift = 0;
+        let pageStart = 0;
+        rows.forEach((r) => {
+          const finalTop = r.top + shift;
+          const finalBottom = r.bottom + shift;
+          // すでに次ページ以降に収まっている行は、属するページまで pageStart を進める
+          while (pageStart + pageCssH <= finalTop) pageStart += pageCssH;
+          if (finalBottom - pageStart > pageCssH && finalTop > pageStart) {
+            const boundary = pageStart + pageCssH;
+            // スペーサーを grid に入れると行間 gap が1つ増えるので、その分を差し引く。
+            // これでこの行の上端がちょうど次ページの先頭（boundary）に来る。
+            const h = Math.max(0, boundary - finalTop - gap);
+            const spacer = document.createElement('div');
+            spacer.style.cssText = `grid-column:1 / -1;height:${h}px;`;
+            grid.insertBefore(spacer, r.first);
+            shift += h + gap;
+            pageStart = boundary;
+          }
+        });
+      }
+      const totalCssH = el.offsetHeight;
+      const scale = 3;
+      const canvas = await html2canvas(el, { scale, backgroundColor: '#ffffff', logging: false });
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
-      const m = 10, cw = 190, ch = 277;
-      const imgH = cw * canvas.height / canvas.width;
-      const dataUrl = canvas.toDataURL('image/png');
-      if (imgH <= ch) {
-        pdf.addImage(dataUrl, 'PNG', m, m, cw, imgH);
-      } else {
-        let rendered = 0, page = 0;
-        while (rendered < imgH) {
-          if (page > 0) pdf.addPage();
-          pdf.addImage(dataUrl, 'PNG', m, m - rendered, cw, imgH);
-          rendered += ch;
-          page++;
-        }
+      const pageCount = Math.max(1, Math.ceil(totalCssH / pageCssH));
+      for (let p = 0; p < pageCount; p++) {
+        if (p > 0) pdf.addPage();
+        const y0 = p * pageCssH;
+        const hCss = Math.min(pageCssH, totalCssH - y0);
+        const slice = document.createElement('canvas');
+        slice.width = canvas.width;
+        slice.height = Math.round(hCss * scale);
+        const ctx = slice.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, slice.width, slice.height);
+        ctx.drawImage(canvas, 0, Math.round(y0 * scale), canvas.width, Math.round(hCss * scale), 0, 0, canvas.width, Math.round(hCss * scale));
+        pdf.addImage(slice.toDataURL('image/png'), 'PNG', 10, 10, PAGE_W_MM, hCss * PAGE_W_MM / elW);
       }
       pdf.save(filename);
     }
@@ -1243,7 +1303,7 @@
       grid.querySelectorAll(':scope > div').forEach(card => {
         const badge = card.children[0] ? card.children[0].querySelector('span').textContent : '';
         const members = card.children[1] ? [...card.children[1].querySelectorAll('span')].map(s => s.textContent) : [];
-        groupsHtml += `<div style="border:1.5px solid #cbd5e1; border-radius:12px; padding:14px 16px;">
+        groupsHtml += `<div class="pdf-group-card" style="border:1.5px solid #cbd5e1; border-radius:12px; padding:14px 16px;">
           <div style="font-weight:900; font-size:17px; margin-bottom:8px;">${esc(badge)}<span style="font-size:13px; color:#64748b; margin-left:8px;">${members.length}人</span></div>
           <ol style="margin:0; padding-left:22px; font-size:15px; line-height:1.9; font-weight:700;">${members.map(m => `<li>${esc(m)}</li>`).join('')}</ol>
         </div>`;
@@ -1252,7 +1312,7 @@
       const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
       const sheet = document.createElement('div');
       sheet.style.cssText = 'position:fixed; left:-10000px; top:0; width:760px; background:#ffffff; padding:32px; color:#1e293b; z-index:-1;';
-      sheet.innerHTML = `<h2 style="font-size:24px; font-weight:900; margin:0 0 4px;">グループ分け結果</h2><p style="font-size:13px; color:#64748b; margin:0 0 18px;">${dateStr}　センセイボックス 教室くじ引き＆グループ分けメーカー</p><div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">${groupsHtml}</div>`;
+      sheet.innerHTML = `<h2 style="font-size:24px; font-weight:900; margin:0 0 4px;">グループ分け結果</h2><p style="font-size:13px; color:#64748b; margin:0 0 18px;">${dateStr}　センセイボックス 教室くじ引き＆グループ分けメーカー</p><div id="pdfGroupGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">${groupsHtml}</div>`;
       document.body.appendChild(sheet);
       const btn = document.getElementById('groupPdfBtn');
       btn.disabled = true;

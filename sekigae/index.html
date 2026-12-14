@@ -281,7 +281,7 @@
     </div>
 
     <!-- トースト通知 -->
-    <div id="toastMessage" class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-3 pointer-events-none">
+    <div id="toastMessage" class="no-print fixed bottom-6 right-6 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-3 pointer-events-none">
       <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
       <span id="toastText">メッセージ</span>
     </div>
@@ -716,6 +716,106 @@
       showToast('固定席以外を再抽選しました！');
     }
 
+    // XLSXライブラリ（SheetJS CE）は ws['!pageSetup'] を書き出さないため、
+    // 生成したxlsx（zip）内のシートXMLへ fitToPage 設定を直接注入する。
+    function crc32Bytes(bytes) {
+      let table = crc32Bytes.table;
+      if (!table) {
+        table = crc32Bytes.table = [];
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+          table[n] = c >>> 0;
+        }
+      }
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function patchXlsxFitToPage(buffer, orientation) {
+      const src = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      // EOCD（zip終端レコード）を探す
+      let eocd = -1;
+      for (let i = src.length - 22; i >= 0; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('zip EOCD not found');
+      const count = view.getUint16(eocd + 10, true);
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const entries = [];
+      let p = cdOffset;
+      for (let i = 0; i < count; i++) {
+        if (view.getUint32(p, true) !== 0x02014b50) throw new Error('bad central directory');
+        const nameLen = view.getUint16(p + 28, true);
+        const extraLen = view.getUint16(p + 30, true);
+        const commentLen = view.getUint16(p + 32, true);
+        const name = new TextDecoder().decode(src.subarray(p + 46, p + 46 + nameLen));
+        entries.push({
+          name,
+          method: view.getUint16(p + 10, true),
+          compSize: view.getUint32(p + 20, true),
+          localOffset: view.getUint32(p + 42, true),
+          central: src.slice(p, p + 46 + nameLen + extraLen + commentLen),
+        });
+        p += 46 + nameLen + extraLen + commentLen;
+      }
+      entries.sort((a, b) => a.localOffset - b.localOffset);
+      const chunks = [];
+      const centrals = [];
+      let offset = 0;
+      for (const e of entries) {
+        const lp = e.localOffset;
+        if (view.getUint32(lp, true) !== 0x04034b50) throw new Error('bad local header');
+        if (view.getUint16(lp + 6, true) & 0x8) throw new Error('data descriptor not supported');
+        const lNameLen = view.getUint16(lp + 26, true);
+        const lExtraLen = view.getUint16(lp + 28, true);
+        const dataStart = lp + 30 + lNameLen + lExtraLen;
+        let data = src.slice(dataStart, dataStart + e.compSize);
+        const local = src.slice(lp, dataStart);
+        const central = e.central.slice();
+        if (e.name === 'xl/worksheets/sheet1.xml') {
+          if (e.method !== 0) throw new Error('sheet xml is compressed');
+          let xml = new TextDecoder().decode(data);
+          if (!xml.includes('fitToPage')) {
+            xml = xml.replace(/(<worksheet[^>]*>)/, '$1<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+            const pageSetup = '<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>'
+              + `<pageSetup paperSize="9" orientation="${orientation}" fitToWidth="1" fitToHeight="1"/>`;
+            xml = xml.includes('<ignoredErrors')
+              ? xml.replace('<ignoredErrors', pageSetup + '<ignoredErrors')
+              : xml.replace('</worksheet>', pageSetup + '</worksheet>');
+          }
+          data = new TextEncoder().encode(xml);
+          const crc = crc32Bytes(data);
+          const lv = new DataView(local.buffer, local.byteOffset, local.byteLength);
+          lv.setUint16(8, 0, true); // 無圧縮（stored）
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          const cv = new DataView(central.buffer, central.byteOffset, central.byteLength);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+        }
+        const cv2 = new DataView(central.buffer, central.byteOffset, central.byteLength);
+        cv2.setUint32(42, offset, true);
+        chunks.push(local, data);
+        centrals.push(central);
+        offset += local.length + data.length;
+      }
+      const cdStart = offset;
+      let cdSize = 0;
+      for (const c of centrals) { chunks.push(c); cdSize += c.length; }
+      const tail = src.slice(eocd);
+      const tv = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+      tv.setUint32(12, cdSize, true);
+      tv.setUint32(16, cdStart, true);
+      chunks.push(tail);
+      return new Blob(chunks, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
+
     function exportToExcel() {
       const aoa = [];
       const today = new Date().toLocaleDateString('ja-JP');
@@ -751,10 +851,26 @@
 
       const ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = Array(state.cols).fill({ wch: 16 });
+      // 印刷時にA4・1ページに収める（向きは列数・行数で判定。画面印刷と同じ基準）
+      const orientation = state.cols >= state.rows ? 'landscape' : 'portrait';
+      ws['!pageSetup'] = { paperSize: 9, orientation, fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '座席表');
       const fileName = `座席表_${new Date().toISOString().slice(0,10)}.xlsx`;
-      XLSX.writeFile(wb, fileName);
+      try {
+        // SheetJS CEは!pageSetupを書き出さないため、生成ファイルへ直接注入して保存する
+        const blob = patchXlsxFitToPage(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), orientation);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (e) {
+        XLSX.writeFile(wb, fileName);
+      }
       showToast(`Excelファイル (${fileName}) を保存しました！`);
     }
 

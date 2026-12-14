@@ -1034,6 +1034,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return { top: 12, right: 12, bottom: 12, left: 12 };
     }
 
+    // フッター（ページ番号・目次へ等）のベースライン位置（用紙下端からのmm）。
+    // 画面用（下余白8mm）は従来どおり2.6mm。印刷用・ファイル用（下余白12mm）は
+    // 下端2.6mmだとプリンタの印刷可能域外になるため、本文下端（下端12mm）より
+    // 下・印刷可能域内（下端から約5mm以上）になる6.5mmまで引き上げる。
+    function getFooterBaselineMm(preset) {
+      return Math.max(2.6, getMarginsMm(preset).bottom - 5.5);
+    }
+
     // ==========================================
     // 2. 状態管理 ＆ localStorage 保存・復元
     // ==========================================
@@ -1410,7 +1418,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           align: opts.align || 'left',
           bold: Boolean(opts.bold),
           isTitle: Boolean(opts.isTitle),
-          userText: Boolean(opts.userText)
+          userText: Boolean(opts.userText),
+          // 固定幅ボックスに描く文字列の上限幅（mm）。描画側で共通フィットする。
+          maxWidthMm: (typeof opts.maxWidthMm === 'number' && opts.maxWidthMm > 0) ? opts.maxWidthMm : null
         });
       };
 
@@ -1421,18 +1431,22 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
         const titleH = 9;
         const titleStr = (state.weeklyTitle || '週間指導計画').trim() || '週間指導計画';
-        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
-
         const dateBoxW = Math.min(68, contentW * 0.44);
         const dateBoxX = maxX - dateBoxW;
+        // タイトルは日付ボックスに重ならない幅まで（描画側で縮小・切り捨て）
+        addText(pg, titleStr, contentX, curY + 6.2, {
+          fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true,
+          maxWidthMm: Math.max(10, dateBoxX - contentX - 2)
+        });
+
         addRect(pg, dateBoxX, curY + 0.8, dateBoxW, 7.2, { stroke: mainLineColor, strokeWidth: thinW });
         if (opts.weekLabel) {
           addText(pg, opts.weekLabel, dateBoxX + dateBoxW / 2, curY + 5.6, {
-            fontSizeMm: 2.8, color: textMainColor, align: 'center'
+            fontSizeMm: 2.8, color: textMainColor, align: 'center', maxWidthMm: dateBoxW - 2
           });
         } else {
           addText(pg, '　　月　　日（　）〜　　月　　日（　）', dateBoxX + dateBoxW / 2, curY + 5.6, {
-            fontSizeMm: 3.1, color: textMutedColor, align: 'center'
+            fontSizeMm: 3.1, color: textMutedColor, align: 'center', maxWidthMm: dateBoxW - 2
           });
         }
         curY += titleH + 1.5;
@@ -1443,7 +1457,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           addRect(pg, contentX, curY, labelW, goalH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
           addRect(pg, contentX + labelW, curY, contentW - labelW, goalH, { stroke: mainLineColor, strokeWidth: thickW });
           addText(pg, '週の目標', contentX + labelW / 2, curY + 6.0, {
-            fontSizeMm: 3.2, color: accentColor, align: 'center', bold: true
+            fontSizeMm: 3.2, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW - 2
           });
           curY += goalH + 2;
         }
@@ -1475,11 +1489,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
         addRect(pg, contentX, gridTop, contentW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
         addText(pg, '校時', contentX + periodColW / 2, gridTop + 5.0, {
-          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: periodColW - 1
         });
         if (state.showTime) {
           addText(pg, '時刻', contentX + periodColW + timeColW / 2, gridTop + 5.0, {
-            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: timeColW - 1
           });
         }
         const mondayDate = opts.mondayIso ? parseIso(opts.mondayIso) : null;
@@ -1488,7 +1502,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (mondayDate) {
             const dayDate = addDays(mondayDate, idx);
             addText(pg, `${d} ${dayDate.getMonth() + 1}/${dayDate.getDate()}`, cx, gridTop + 4.3, {
-              fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+              fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: dayColW - 1.5
             });
             const hol = state.holidaysEnabled ? JP_HOLIDAYS[toIsoDate(dayDate)] : null;
             const ev = state.events ? state.events[toIsoDate(dayDate)] : null;
@@ -1496,12 +1510,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             if (sub) {
               addText(pg, sub, cx, gridTop + 6.7, {
                 fontSizeMm: 1.7, color: ev ? accentColor : (isColor ? '#B3402A' : textMutedColor),
-                align: 'center', bold: !!ev, isTitle: !!ev
+                align: 'center', bold: !!ev, isTitle: !!ev, maxWidthMm: dayColW - 1.5
               });
             }
           } else {
             addText(pg, d, cx, gridTop + 5.2, {
-              fontSizeMm: 3.6, color: accentColor, align: 'center', bold: true
+              fontSizeMm: 3.6, color: accentColor, align: 'center', bold: true, maxWidthMm: dayColW - 1.5
             });
           }
         });
@@ -1521,12 +1535,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const rowTop = gridTop + headerRowH + periodH * p;
           addLine(pg, contentX, rowTop, maxX, rowTop, { stroke: mainLineColor, strokeWidth: thinW });
           addText(pg, String(p + 1), contentX + periodColW / 2, rowTop + periodH * 0.5 + 1.3, {
-            fontSizeMm: 3.6, color: textMainColor, align: 'center', bold: true
+            fontSizeMm: 3.6, color: textMainColor, align: 'center', bold: true, maxWidthMm: periodColW - 1
           });
           if (state.showTime) {
             const tStr = formatPeriodStartTime(state.startTime, p, state.periodMinutes);
             addText(pg, tStr, contentX + periodColW + timeColW / 2, rowTop + periodH * 0.5 + 1.1, {
-              fontSizeMm: 2.8, color: textMutedColor, align: 'center'
+              fontSizeMm: 2.8, color: textMutedColor, align: 'center', maxWidthMm: timeColW - 1
             });
           }
           if (state.twoRows) {
@@ -1547,7 +1561,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               const cx = contentX + leftColsW + dayColW * (d + 0.5);
               const fitSize = Math.min(3.3, Math.max(2.1, (dayColW - 1.5) / Math.max(1, subj.length)));
               addText(pg, subj, cx, rowTop + zoneH * 0.5 + fitSize * 0.35, {
-                fontSizeMm: fitSize, color: textMainColor, align: 'center', bold: true, userText: true
+                fontSizeMm: fitSize, color: textMainColor, align: 'center', bold: true, userText: true,
+                maxWidthMm: dayColW - 1.5
               });
             }
           }
@@ -1560,7 +1575,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (state.renrakuRow) {
             addLine(pg, contentX, extraTop, maxX, extraTop, { stroke: mainLineColor, strokeWidth: thinW });
             addText(pg, '連絡帳', contentX + leftColsW / 2, extraTop + renrakuH / 2 + labelFont * 0.35, {
-              fontSizeMm: labelFont, color: accentColor, align: 'center', bold: true
+              fontSizeMm: labelFont, color: accentColor, align: 'center', bold: true, maxWidthMm: leftColsW - 1
             });
             const markers = state.renrakuNotation === 'kanji' ? ['宿', '手', '持', '連'] : ['し', 'て', 'も', 'れ'];
             const subH = renrakuH / 4;
@@ -1570,7 +1585,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               markers.forEach((m, j) => {
                 const subTop = extraTop + subH * j;
                 addText(pg, m, cellX + 3.4, subTop + subH / 2 + markerFont * 0.35, {
-                  fontSizeMm: markerFont, color: accentColor, align: 'center', bold: true
+                  fontSizeMm: markerFont, color: accentColor, align: 'center', bold: true, maxWidthMm: 6.4
                 });
                 if (j > 0) {
                   addLine(pg, cellX + 6.4, subTop, cellX + dayColW - 1.6, subTop, {
@@ -1584,7 +1599,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             const houkagoTop = extraTop + renrakuH;
             addLine(pg, contentX, houkagoTop, maxX, houkagoTop, { stroke: mainLineColor, strokeWidth: thinW });
             addText(pg, '放課後', contentX + leftColsW / 2, houkagoTop + houkagoH / 2 + labelFont * 0.35, {
-              fontSizeMm: labelFont, color: accentColor, align: 'center', bold: true
+              fontSizeMm: labelFont, color: accentColor, align: 'center', bold: true, maxWidthMm: leftColsW - 1
             });
           }
         }
@@ -1595,7 +1610,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           addRect(pg, contentX, memoTop, contentW, memoH, { stroke: mainLineColor, strokeWidth: thickW });
           addRect(pg, contentX, memoTop, 28, memoHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
           addText(pg, '行事・メモ', contentX + 14, memoTop + 4.6, {
-            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+            fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: 26
           });
           const remainMemoH = memoH - memoHeaderH;
           const line1Y = memoTop + memoHeaderH + remainMemoH * 0.5;
@@ -1639,10 +1654,12 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           let curY = contentY;
 
           addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, {
-            fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true
+            fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true,
+            maxWidthMm: Math.max(10, contentW * 0.54 - 2)
           });
           addText(pg, '　　年　　組　　記録期間：　　月　　日〜　　月　　日', maxX, curY + 6.0, {
-            fontSizeMm: 3.0, color: textMutedColor, align: 'right'
+            fontSizeMm: 3.0, color: textMutedColor, align: 'right',
+            maxWidthMm: Math.max(10, contentW * 0.46)
           });
           curY += titleH + 1.5;
 
@@ -1663,22 +1680,22 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
           let colX = contentX;
           if (state.showNumber) {
-            addText(pg, '番', colX + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            addText(pg, '番', colX + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: numColW - 1 });
             colX += numColW;
             addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
           }
           if (state.columns === 'withDate') {
-            addText(pg, '日付', colX + dateColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+            addText(pg, '日付', colX + dateColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: dateColW - 1.5 });
             colX += dateColW;
             addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
           }
-          addText(pg, 'なまえ', colX + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+          addText(pg, 'なまえ', colX + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true, maxWidthMm: nameColW - 2 });
           colX += nameColW;
           addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
 
           for (let ci = 0; ci < colCount; ci++) {
             const nm = (state.obsColNames[ci] || '').trim() || ['観察・気づきの記録', '様子', 'メモ'][ci];
-            addText(pg, nm, colX + recordColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true, isTitle: true });
+            addText(pg, nm, colX + recordColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true, isTitle: true, maxWidthMm: recordColW - 2 });
             colX += recordColW;
             if (ci < colCount - 1) {
               addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
@@ -1686,7 +1703,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           }
           if (state.obsCheckCol) {
             addLine(pg, colX, tableTop, colX, maxY, { stroke: mainLineColor, strokeWidth: thinW });
-            addText(pg, (state.obsCheckName || 'チェック').trim() || 'チェック', colX + checkColW / 2, tableTop + 5.0, { fontSizeMm: 2.6, color: accentColor, align: 'center', bold: true, isTitle: true });
+            addText(pg, (state.obsCheckName || 'チェック').trim() || 'チェック', colX + checkColW / 2, tableTop + 5.0, { fontSizeMm: 2.6, color: accentColor, align: 'center', bold: true, isTitle: true, maxWidthMm: checkColW - 1.5 });
           }
 
           addRect(pg, contentX, tableTop, contentW, tableH, { stroke: mainLineColor, strokeWidth: thickW });
@@ -1698,7 +1715,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               const studentNo = chunk.startIdx + i;
               const numFont = Math.min(3.3, Math.max(2.2, rowH * 0.45));
               addText(pg, String(studentNo), contentX + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, {
-                fontSizeMm: numFont, color: textMutedColor, align: 'center'
+                fontSizeMm: numFont, color: textMutedColor, align: 'center',
+                maxWidthMm: (numColW > 0 ? numColW : 9) - 1
               });
             }
             const sName = state.studentNames[chunk.startIdx + i - 1];
@@ -1706,7 +1724,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               const nameCap = Math.min(3.9 * NAME_SIZE_MULT[state.nameSize], rowH * 0.72);
               const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
               addText(pg, sName, contentX + numColW + dateColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, {
-                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true, maxWidthMm: nameColW - 2
               });
             }
           }
@@ -1770,10 +1788,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const pg = createEmptyPage();
           let curY = contentY;
           addText(pg, `${titleStr} ${chunk.pageLabel}`.trim(), contentX, curY + 6.2, {
-            fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true
+            fontSizeMm: 5.0, color: accentColor, bold: true, isTitle: true,
+            maxWidthMm: Math.max(10, contentW - 26)
           });
           addText(pg, '　　年　　組', maxX, curY + 6.0, {
-            fontSizeMm: 3.0, color: textMutedColor, align: 'right'
+            fontSizeMm: 3.0, color: textMutedColor, align: 'right', maxWidthMm: 24
           });
           curY += titleH + 1.5;
 
@@ -1806,15 +1825,16 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
             // ヘッダー行
             addRect(pg, bx, tableTop, blockW, headerRowH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
-            addText(pg, '番', bx + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
-            addText(pg, 'なまえ', bx + numColW + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true });
+            addText(pg, '番', bx + numColW / 2, tableTop + 5.0, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: numColW - 1 });
+            addText(pg, 'なまえ', bx + numColW + nameColW / 2, tableTop + 5.0, { fontSizeMm: 3.1, color: accentColor, align: 'center', bold: true, maxWidthMm: nameColW - 2 });
             for (let ci = 0; ci < colCount; ci++) {
               const nm = (state.rosterColNames[ci] || '').trim();
               if (nm) {
                 const cw = colWidths[ci];
                 const hfs = Math.max(2.0, Math.min(2.9, (cw - 2) / Math.max(1, nm.length)));
                 addText(pg, nm, colOffsets[ci] + cw / 2, tableTop + 5.0, {
-                  fontSizeMm: hfs, color: accentColor, align: 'center', bold: true, isTitle: true
+                  fontSizeMm: hfs, color: accentColor, align: 'center', bold: true, isTitle: true,
+                  maxWidthMm: cw - 2
                 });
               }
             }
@@ -1835,7 +1855,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               const studentNo = blockStart + i;
               const numFont = Math.min(3.3, Math.max(2.2, rowH * 0.4));
               addText(pg, String(studentNo), bx + numColW / 2, ry + rowH * 0.5 + numFont * 0.35, {
-                fontSizeMm: numFont, color: textMutedColor, align: 'center'
+                fontSizeMm: numFont, color: textMutedColor, align: 'center', maxWidthMm: numColW - 1
               });
 
               const sName = state.studentNames[studentNo - 1];
@@ -1843,7 +1863,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
                 const nameCap = Math.min(3.9 * NAME_SIZE_MULT[state.nameSize], rowH * 0.72);
                 const nfs = Math.max(2.0, Math.min(nameCap, (nameColW - 3) / Math.max(1, sName.length)));
                 addText(pg, sName, bx + numColW + nameColW / 2, ry + rowH * 0.5 + nfs * 0.35, {
-                  fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+                  fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true, maxWidthMm: nameColW - 2
                 });
               }
 
@@ -1892,8 +1912,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const pg = createEmptyPage();
         let curY = contentY;
         const titleStr = (state.seatingTitle || '座席表').trim() || '座席表';
-        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
-        addText(pg, '　　年　　組', maxX, curY + 6.0, { fontSizeMm: 3.2, color: textMutedColor, align: 'right' });
+        addText(pg, titleStr, contentX, curY + 6.2, {
+          fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true,
+          maxWidthMm: Math.max(10, contentW - 28)
+        });
+        addText(pg, '　　年　　組', maxX, curY + 6.0, {
+          fontSizeMm: 3.2, color: textMutedColor, align: 'right', maxWidthMm: 26
+        });
         curY += 10;
 
         const boardH = 9;
@@ -1903,9 +1928,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const boardY = state.boardPos === 'top' ? curY : maxY - boardH;
 
         addRect(pg, contentX, boardY, contentW, boardH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thickW });
-        addText(pg, '黒板', contentX + contentW / 2, boardY + 6.0, { fontSizeMm: 3.4, color: accentColor, align: 'center', bold: true });
+        addText(pg, '黒板', contentX + contentW / 2, boardY + 6.0, { fontSizeMm: 3.4, color: accentColor, align: 'center', bold: true, maxWidthMm: Math.max(10, contentW - 44) });
         const viewLabel = state.boardPos === 'bottom' ? '先生目線' : '児童目線';
-        addText(pg, viewLabel, maxX - 2, boardY + 6.0, { fontSizeMm: 2.8, color: textMutedColor, align: 'right' });
+        addText(pg, viewLabel, maxX - 2, boardY + 6.0, { fontSizeMm: 2.8, color: textMutedColor, align: 'right', maxWidthMm: 20 });
 
         const rows = state.seatRows, cols = state.seatCols;
         const gap = 1.6;
@@ -1918,13 +1943,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             const y = gridTop + visRow * (cellH + gap);
             addRect(pg, x, y, cellW, cellH, { stroke: mainLineColor, strokeWidth: thinW });
             const no = rowFromFront * cols + c + 1;
-            addText(pg, String(no), x + 1.8, y + 3.8, { fontSizeMm: 2.6, color: textMutedColor });
+            addText(pg, String(no), x + 1.8, y + 3.8, { fontSizeMm: 2.6, color: textMutedColor, maxWidthMm: cellW - 3 });
             const sName = state.studentNames[no - 1];
             if (sName) {
               const nameCap = Math.min(4.4 * NAME_SIZE_MULT[state.nameSize], cellH * 0.36);
               const nfs = Math.max(2.2, Math.min(nameCap, (cellW - 4) / Math.max(1, sName.length)));
               addText(pg, sName, x + cellW / 2, y + cellH / 2 + nfs * 0.35, {
-                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true
+                fontSizeMm: nfs, color: textMainColor, align: 'center', isTitle: true, maxWidthMm: cellW - 3
               });
             }
           }
@@ -1942,7 +1967,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const titleStr = opts.ym
           ? `${y}年${mo}月 予定表`
           : ((state.monthlyTitle || '').trim() || `${y}年${mo}月 予定表`);
-        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+        addText(pg, titleStr, contentX, curY + 6.2, {
+          fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true, maxWidthMm: contentW - 2
+        });
         curY += 10;
 
         const startBase = state.monthlyStartDow === 'mon' ? 1 : 0;
@@ -1959,7 +1986,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         dowLabels.forEach((d, i) => {
           const dowVal = (startBase + i) % 7;
           const c = isColor ? (dowVal === 0 ? '#B3402A' : (dowVal === 6 ? '#2E4A73' : textMainColor)) : textMainColor;
-          addText(pg, d, contentX + colW * (i + 0.5), curY + 4.9, { fontSizeMm: 3.1, color: c, align: 'center', bold: true });
+          addText(pg, d, contentX + colW * (i + 0.5), curY + 4.9, { fontSizeMm: 3.1, color: c, align: 'center', bold: true, maxWidthMm: colW - 1.5 });
         });
         const gridTop = curY + headerH;
         addRect(pg, contentX, gridTop, contentW, cellH * rows, { stroke: mainLineColor, strokeWidth: thickW });
@@ -1979,16 +2006,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const ev = state.events ? state.events[toIsoDate(dateObj)] : null;
           const numColor = hol && isColor ? '#B3402A' : (isColor ? (dowVal === 0 ? '#B3402A' : (dowVal === 6 ? '#2E4A73' : textMainColor)) : textMainColor);
           addText(pg, String(dayNum), contentX + colW * cIdx + 1.8, gridTop + cellH * r + 4.4, {
-            fontSizeMm: 3.0, color: numColor, bold: dowVal === 0 || dowVal === 6 || !!hol
+            fontSizeMm: 3.0, color: numColor, bold: dowVal === 0 || dowVal === 6 || !!hol,
+            maxWidthMm: colW - 3
           });
           if (hol) {
             addText(pg, hol, contentX + colW * cIdx + 1.8, gridTop + cellH * r + 8.0, {
-              fontSizeMm: 1.9, color: isColor ? '#B3402A' : textMutedColor
+              fontSizeMm: 1.9, color: isColor ? '#B3402A' : textMutedColor, maxWidthMm: colW - 3
             });
           }
           if (ev) {
             addText(pg, ev, contentX + colW * cIdx + 1.8, gridTop + cellH * r + (hol ? 11.8 : 8.2), {
-              fontSizeMm: 2.2, color: accentColor, bold: true, isTitle: true
+              fontSizeMm: 2.2, color: accentColor, bold: true, isTitle: true, maxWidthMm: colW - 3
             });
           }
         }
@@ -2014,9 +2042,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const cx = contentX + contentW / 2;
         const midY = contentY + contentH * 0.40;
         addLine(pg, cx - 30, midY - 14, cx + 30, midY - 14, { stroke: accentColor, strokeWidth: thickW });
-        addText(pg, name, cx, midY, { fontSizeMm: 10, color: accentColor, bold: true, align: 'center', isTitle: true });
+        addText(pg, name, cx, midY, { fontSizeMm: 10, color: accentColor, bold: true, align: 'center', isTitle: true, maxWidthMm: contentW - 4 });
         if (period) {
-          addText(pg, period, cx, midY + 10, { fontSizeMm: 3.6, color: textMutedColor, align: 'center', isTitle: true });
+          addText(pg, period, cx, midY + 10, { fontSizeMm: 3.6, color: textMutedColor, align: 'center', isTitle: true, maxWidthMm: contentW - 4 });
         }
         addLine(pg, cx - 30, midY + 17, cx + 30, midY + 17, { stroke: accentColor, strokeWidth: thickW });
         return { pages: [pg], rowHeightMm: 10 };
@@ -2028,7 +2056,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       let curY = contentY;
 
       const titleStr = (state.meetTitle || '会議メモ').trim() || '会議メモ';
-      addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+      addText(pg, titleStr, contentX, curY + 6.2, {
+        fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true, maxWidthMm: contentW - 2
+      });
       curY += 9.5;
 
       if (state.headerFields) {
@@ -2044,10 +2074,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         addLine(pg, contentX, curY + rowH, maxX, curY + rowH, { stroke: mainLineColor, strokeWidth: thinW });
         addLine(pg, contentX + halfW, curY, contentX + halfW, curY + boxH, { stroke: mainLineColor, strokeWidth: thinW });
 
-        addText(pg, '日付', contentX + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
-        addText(pg, '場所', contentX + halfW + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
-        addText(pg, '会議名', contentX + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
-        addText(pg, '出席者', contentX + halfW + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+        addText(pg, '日付', contentX + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW - 2 });
+        addText(pg, '場所', contentX + halfW + labelW / 2, curY + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW - 2 });
+        addText(pg, '会議名', contentX + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW - 2 });
+        addText(pg, '出席者', contentX + halfW + labelW / 2, curY + rowH + 5.3, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW - 2 });
 
         curY += boxH + 3;
       }
@@ -2079,7 +2109,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         addRect(pg, contentX, bottomCursor, contentW, decisionH, { stroke: mainLineColor, strokeWidth: thickW });
         addRect(pg, contentX, bottomCursor, 26, decHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
         addText(pg, '決定事項', contentX + 13, bottomCursor + 4.6, {
-          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: 24
         });
         addLine(pg, contentX, bottomCursor + decHeaderH, maxX, bottomCursor + decHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
 
@@ -2092,7 +2122,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         addRect(pg, contentX, bottomCursor, contentW, todoH, { stroke: mainLineColor, strokeWidth: thickW });
         addRect(pg, contentX, bottomCursor, 26, todoHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
         addText(pg, 'ToDo', contentX + 13, bottomCursor + 4.6, {
-          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true
+          fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: 24
         });
         addLine(pg, contentX, bottomCursor + todoHeaderH, maxX, bottomCursor + todoHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
 
@@ -2117,7 +2147,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         let curY = contentY;
 
         const titleStr = (state.recordTitle || '対応聞き取り表').trim() || '対応聞き取り表';
-        addText(pg, titleStr, contentX, curY + 6.2, { fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true });
+        addText(pg, titleStr, contentX, curY + 6.2, {
+          fontSizeMm: 5.2, color: accentColor, bold: true, isTitle: true, maxWidthMm: contentW - 2
+        });
         curY += 9.5;
 
         if (state.recordHeaderFields !== false) {
@@ -2136,22 +2168,22 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           addLine(pg, contentX + halfW, curY, contentX + halfW, curY + rowH * 2, { stroke: mainLineColor, strokeWidth: thinW });
 
           // 1行目：日付（年・月・日・曜日）・時刻（開始〜終了）
-          addText(pg, '日付', contentX + labelW1 / 2, curY + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          addText(pg, '日付', contentX + labelW1 / 2, curY + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW1 - 2 });
           addText(pg, '　　　年　　月　　日（　）', contentX + labelW1 + (halfW - labelW1) / 2, curY + 5.4, {
-            fontSizeMm: 3.0, color: textMutedColor, align: 'center'
+            fontSizeMm: 3.0, color: textMutedColor, align: 'center', maxWidthMm: halfW - labelW1 - 2
           });
-          addText(pg, '時刻', contentX + halfW + labelW2 / 2, curY + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          addText(pg, '時刻', contentX + halfW + labelW2 / 2, curY + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW2 - 2 });
           addText(pg, '　　：　　　〜　　：　　', contentX + halfW + labelW2 + (halfW - labelW2) / 2, curY + 5.4, {
-            fontSizeMm: 3.0, color: textMutedColor, align: 'center'
+            fontSizeMm: 3.0, color: textMutedColor, align: 'center', maxWidthMm: halfW - labelW2 - 2
           });
 
           // 2行目：相手の名前・対応者
-          addText(pg, '相手の名前', contentX + labelW1 / 2, curY + rowH + 5.4, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true });
-          addText(pg, '対応者', contentX + halfW + labelW2 / 2, curY + rowH + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          addText(pg, '相手の名前', contentX + labelW1 / 2, curY + rowH + 5.4, { fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW1 - 2 });
+          addText(pg, '対応者', contentX + halfW + labelW2 / 2, curY + rowH + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW2 - 2 });
 
           // 3行目：区分チェック（直接／電話／その他）
           const row3Y = curY + rowH * 2;
-          addText(pg, '区分', contentX + labelW1 / 2, row3Y + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true });
+          addText(pg, '区分', contentX + labelW1 / 2, row3Y + 5.4, { fontSizeMm: 3.0, color: accentColor, align: 'center', bold: true, maxWidthMm: labelW1 - 2 });
           const valX = contentX + labelW1 + 3.5;
           const valW = maxX - valX - 3;
           const boxSize = 4.0;
@@ -2164,7 +2196,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           categories.forEach(cat => {
             const bx = valX + cat.offset;
             addRect(pg, bx, boxY, boxSize, boxSize, { stroke: mainLineColor, strokeWidth: 0.35 });
-            addText(pg, cat.label, bx + boxSize + 1.8, row3Y + 5.4, { fontSizeMm: 3.0, color: textMainColor });
+            addText(pg, cat.label, bx + boxSize + 1.8, row3Y + 5.4, { fontSizeMm: 3.0, color: textMainColor, maxWidthMm: Math.max(6, valW * 0.25 - boxSize - 3) });
             if (cat.hasLine) {
               const lineStartX = bx + boxSize + 12.2;
               if (lineStartX < maxX - 4) {
@@ -2190,7 +2222,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         addRect(pg, contentX, bodyTop, contentW, bodyTotalH, { stroke: mainLineColor, strokeWidth: thickW });
         addRect(pg, contentX, bodyTop, 38, secHeaderH, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
         addText(pg, '聞き取り・対応内容', contentX + 19, bodyTop + 4.6, {
-          fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true
+          fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, maxWidthMm: 36
         });
         addLine(pg, contentX, bodyTop + secHeaderH, maxX, bodyTop + secHeaderH, { stroke: mainLineColor, strokeWidth: thinW });
 
@@ -2209,7 +2241,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           addLine(pg, contentX, ruledBottom, maxX, ruledBottom, { stroke: mainLineColor, strokeWidth: thinW });
           addRect(pg, contentX, ruledBottom, 34, 6.2, { fill: accentFill, stroke: mainLineColor, strokeWidth: thinW });
           addText(pg, 'フリースペース', contentX + 17, ruledBottom + 4.4, {
-            fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true
+            fontSizeMm: 2.9, color: accentColor, align: 'center', bold: true, maxWidthMm: 32
           });
         }
 
@@ -2312,6 +2344,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (t.align === 'center') el.setAttribute('text-anchor', 'middle');
           else if (t.align === 'right') el.setAttribute('text-anchor', 'end');
           else el.setAttribute('text-anchor', 'start');
+          // PDF側の共通フィットに合わせ、プレビューでも上限幅を超える分だけ横に詰める
+          if (t.maxWidthMm) {
+            let estMm = 0;
+            for (const ch of t.text) estMm += (ch.codePointAt(0) > 0xFF ? 1 : 0.55) * t.fontSizeMm;
+            if (estMm > t.maxWidthMm) {
+              el.setAttribute('textLength', String(t.maxWidthMm));
+              el.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+            }
+          }
           el.textContent = t.text;
           svg.appendChild(el);
         });
@@ -2425,6 +2466,34 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       wrap.classList.remove('hidden');
     }
 
+    // 固定幅ボックスへの共通フィット：まずフォントを縮小し、下限（1.4mm）でも
+    // 入らなければ末尾から切り捨てる。切り捨て記号はラベルフォントの文字集合に
+    // 無いため付けない。戻り値の width は必ず maxWidthPt 以下になる。
+    function fitTextToWidthPt(font, text, sizePt, maxWidthPt) {
+      let str = String(text == null ? '' : text);
+      if (!str || !(maxWidthPt > 0)) return { text: str, size: sizePt, width: 0 };
+      let size = sizePt;
+      let width = font.widthOfTextAtSize(str, size);
+      if (width <= maxWidthPt) return { text: str, size, width };
+      const minSize = Math.min(mmToPt(1.4), sizePt);
+      size = Math.max(minSize, sizePt * (maxWidthPt / width) * 0.998);
+      width = font.widthOfTextAtSize(str, size);
+      if (width > maxWidthPt) {
+        const chars = [...str];
+        while (chars.length > 1 && width > maxWidthPt) {
+          chars.pop();
+          str = chars.join('');
+          width = font.widthOfTextAtSize(str, size);
+        }
+        if (width > maxWidthPt) {
+          // 1文字でも入らない極端な場合だけ下限未満まで縮小して必ず収める
+          size = size * (maxWidthPt / width) * 0.998;
+          width = font.widthOfTextAtSize(str, size);
+        }
+      }
+      return { text: str, size, width };
+    }
+
     function drawLayoutPageToPdf(pdfPage, pageLayoutMm, fonts, PDFLib) {
       const pageHeightPt = pageLayoutMm.heightPt;
       const toPdfY = (topMm) => pageHeightPt - mmToPt(topMm);
@@ -2457,12 +2526,18 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
       pageLayoutMm.texts.forEach(t => {
         const font = (t.isTitle || t.userText) ? fonts.titleFont : fonts.labelFont;
-        const sizePt = mmToPt(t.fontSizeMm);
-        const textWidthPt = font.widthOfTextAtSize(t.text, sizePt);
+        // 上限幅の指定が無い文字列も用紙端からはみ出さないよう安全網をかける
+        const pageBoundMm = t.align === 'center'
+          ? 2 * Math.min(t.x, pageLayoutMm.widthMm - t.x)
+          : t.align === 'right' ? t.x : pageLayoutMm.widthMm - t.x;
+        const maxWidthMm = Math.max(1, Math.min(t.maxWidthMm || Infinity, pageBoundMm - 1));
+        const fitted = fitTextToWidthPt(font, t.text, mmToPt(t.fontSizeMm), mmToPt(maxWidthMm));
+        const sizePt = fitted.size;
+        const textWidthPt = fitted.width;
         let drawX = mmToPt(t.x);
         if (t.align === 'center') drawX -= textWidthPt / 2;
         else if (t.align === 'right') drawX -= textWidthPt;
-        pdfPage.drawText(t.text, {
+        pdfPage.drawText(fitted.text, {
           x: Math.max(0, drawX),
           y: Math.max(0, toPdfY(t.y)),
           size: sizePt,
@@ -2509,9 +2584,13 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         });
       }
 
-      const titleSizePt = mmToPt(state.coverDesign === 'minimal' ? 8.6 : 7.5);
-      const titleW = fonts.titleFont.widthOfTextAtSize(titleText, titleSizePt);
-      pdfPage.drawText(titleText, {
+      const coverMaxWPt = mmToPt(Math.max(10, pageW - 24));
+      const titleFit = fitTextToWidthPt(
+        fonts.titleFont, titleText,
+        mmToPt(state.coverDesign === 'minimal' ? 8.6 : 7.5), coverMaxWPt);
+      const titleSizePt = titleFit.size;
+      const titleW = titleFit.width;
+      pdfPage.drawText(titleFit.text, {
         x: (spec.widthPt - titleW) / 2,
         y: spec.heightPt * 0.62,
         size: titleSizePt,
@@ -2528,9 +2607,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       });
 
       if (subText) {
-        const subSizePt = mmToPt(3.6);
-        const subW = fonts.titleFont.widthOfTextAtSize(subText, subSizePt);
-        pdfPage.drawText(subText, {
+        const subFit = fitTextToWidthPt(fonts.titleFont, subText, mmToPt(3.6), coverMaxWPt);
+        const subSizePt = subFit.size;
+        const subW = subFit.width;
+        pdfPage.drawText(subFit.text, {
           x: (spec.widthPt - subW) / 2,
           y: spec.heightPt * 0.545,
           size: subSizePt,
@@ -2539,10 +2619,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         });
       }
 
-      const fieldSizePt = mmToPt(4.2);
-      const yearLabel = '20　　年度';
-      const yearW = fonts.labelFont.widthOfTextAtSize(yearLabel, fieldSizePt);
-      pdfPage.drawText(yearLabel, {
+      const yearFit = fitTextToWidthPt(fonts.labelFont, '20　　年度', mmToPt(4.2), coverMaxWPt);
+      const fieldSizePt = yearFit.size;
+      const yearW = yearFit.width;
+      pdfPage.drawText(yearFit.text, {
         x: (spec.widthPt - yearW) / 2,
         y: spec.heightPt * 0.44,
         size: fieldSizePt,
@@ -2550,14 +2630,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         color: hexToPdfRgb('#334155', PDFLib)
       });
 
-      const nameLabel = 'なまえ：　　　　　　　　　　　　';
-      const nameW = fonts.labelFont.widthOfTextAtSize(nameLabel, fieldSizePt);
+      const nameFit = fitTextToWidthPt(
+        fonts.labelFont, 'なまえ：　　　　　　　　　　　　', mmToPt(4.2), coverMaxWPt);
+      const nameW = nameFit.width;
       const nameX = (spec.widthPt - nameW) / 2;
       const nameY = spec.heightPt * 0.34;
-      pdfPage.drawText(nameLabel, {
+      pdfPage.drawText(nameFit.text, {
         x: nameX,
         y: nameY,
-        size: fieldSizePt,
+        size: nameFit.size,
         font: fonts.labelFont,
         color: hexToPdfRgb('#0F172A', PDFLib)
       });
@@ -2646,9 +2727,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
       entries.forEach(entry => {
         const baseline = rowTop - mmToPt(6.6);
-        pdfPage.drawText(entry.name, { x: x0 + mmToPt(1.5), y: baseline, size: nameSize, font: fonts.titleFont, color: main });
         const pageLabel = `${entry.page} ページ`;
         const pw = fonts.labelFont.widthOfTextAtSize(pageLabel, pageSize);
+        const nameFit = fitTextToWidthPt(
+          fonts.titleFont, entry.name, nameSize, Math.max(mmToPt(10), (x1 - x0) - pw - mmToPt(6)));
+        pdfPage.drawText(nameFit.text, { x: x0 + mmToPt(1.5), y: baseline, size: nameFit.size, font: fonts.titleFont, color: main });
         pdfPage.drawText(pageLabel, { x: x1 - pw - mmToPt(1.5), y: baseline, size: pageSize, font: fonts.labelFont, color: muted });
         pdfPage.drawLine({
           start: { x: x0, y: rowTop - rowH + mmToPt(1.4) },
@@ -2956,7 +3039,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const backText = '目次へ';
         const backW = fonts.labelFont.widthOfTextAtSize(backText, backSize);
         const backX = spec.widthPt - mmToPt(margin.right) - backW;
-        const backY = mmToPt(2.6);
+        const backY = mmToPt(getFooterBaselineMm(state.marginPreset));
         contentPages.forEach(page => {
           page.drawText(backText, {
             x: backX, y: backY, size: backSize,
@@ -2999,7 +3082,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const backSize2 = mmToPt(2.7);
         const backTw = fonts.labelFont.widthOfTextAtSize(backLabel, backSize2);
         const bx = mmToPt(margin.left);
-        const by = mmToPt(2.6);
+        const by = mmToPt(getFooterBaselineMm(state.marginPreset));
         weeklyDraws.forEach(({ page, mondayIso }) => {
           const target = monthlyPageByMonday.get(mondayIso);
           if (!target) return;
@@ -3016,12 +3099,17 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const all = pdfDoc.getPages();
         const total = all.length;
         const footSize = mmToPt(2.5);
+        const footMargin = getMarginsMm(state.marginPreset);
+        // 左右の「目次へ」「予定表へ」と重ならない幅に収める
+        const footMaxWPt = Math.max(mmToPt(20),
+          spec.widthPt - mmToPt(footMargin.left + footMargin.right + 36));
+        const footY = mmToPt(getFooterBaselineMm(state.marginPreset));
         all.forEach((page, i) => {
           if (i === 0) return;
           const label = `${coverTitle} ・ ${i + 1} / ${total}`;
-          const w = fonts.titleFont.widthOfTextAtSize(label, footSize);
-          page.drawText(label, {
-            x: (spec.widthPt - w) / 2, y: mmToPt(2.6), size: footSize,
+          const fit = fitTextToWidthPt(fonts.titleFont, label, footSize, footMaxWPt);
+          page.drawText(fit.text, {
+            x: (spec.widthPt - fit.width) / 2, y: footY, size: fit.size,
             font: fonts.titleFont, color: hexToPdfRgb('#94A3B8', PDFLib)
           });
         });

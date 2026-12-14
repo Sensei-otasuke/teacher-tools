@@ -151,7 +151,7 @@
 
       <!-- 中央：特大デジタルタイム表示 -->
       <div class="my-auto py-6 sm:py-10 flex flex-col items-center justify-center">
-        <div id="timeDisplay" class="font-mono-tech font-black text-slate-900 tracking-tight leading-none transition-colors duration-300 text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]">
+        <div id="timeDisplay" class="font-mono-tech font-black text-slate-900 tracking-tight leading-none whitespace-nowrap transition-colors duration-300 text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]">
           03:00
         </div>
 
@@ -398,6 +398,16 @@
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(centis).padStart(2, '0')}`;
     }
 
+    // 表示桁数に応じたフォントサイズ（100:00等の3桁分でもカード幅に収める）。
+    // 等幅フォントなので「文字数×フォントサイズ」が5文字表示以下なら横幅は増えない。
+    function timeSizeClass(text) {
+      const len = text.length;
+      if (len <= 5) return 'text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]';
+      if (len === 6) return 'text-[4.3rem] sm:text-[7.9rem] md:text-[9.5rem] lg:text-[10.4rem]';
+      if (len === 7) return 'text-[3.7rem] sm:text-[6.7rem] md:text-[8.2rem] lg:text-[8.9rem]';
+      return 'text-[3.2rem] sm:text-[5.9rem] md:text-[7.1rem] lg:text-[7.8rem]';
+    }
+
     // ==========================================
     // 4. 画面描画・視覚アラート更新
     // ==========================================
@@ -410,21 +420,21 @@
 
         // 残り時間に応じたカラー変化
         if (remainingMs <= 0) {
-          timeDisplay.className = 'font-mono-tech font-black text-rose-600 tracking-tight leading-none text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]';
+          timeDisplay.className = `font-mono-tech font-black text-rose-600 tracking-tight leading-none whitespace-nowrap ${timeSizeClass(timeDisplay.textContent)}`;
           progressBar.className = 'h-full bg-rose-500 transition-all duration-200 rounded-full';
         } else if (remainingMs <= 10000 && isRunning) {
-          timeDisplay.className = 'font-mono-tech font-black text-rose-600 tracking-tight leading-none text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]';
+          timeDisplay.className = `font-mono-tech font-black text-rose-600 tracking-tight leading-none whitespace-nowrap ${timeSizeClass(timeDisplay.textContent)}`;
           progressBar.className = 'h-full bg-rose-500 transition-all duration-200 rounded-full';
         } else if (ratio <= 0.2 && isRunning) {
-          timeDisplay.className = 'font-mono-tech font-black text-amber-500 tracking-tight leading-none text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]';
+          timeDisplay.className = `font-mono-tech font-black text-amber-500 tracking-tight leading-none whitespace-nowrap ${timeSizeClass(timeDisplay.textContent)}`;
           progressBar.className = 'h-full bg-amber-400 transition-all duration-200 rounded-full';
         } else {
-          timeDisplay.className = 'font-mono-tech font-black text-slate-900 tracking-tight leading-none text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]';
+          timeDisplay.className = `font-mono-tech font-black text-slate-900 tracking-tight leading-none whitespace-nowrap ${timeSizeClass(timeDisplay.textContent)}`;
           progressBar.className = 'h-full bg-sky-500 transition-all duration-200 rounded-full';
         }
       } else {
         timeDisplay.textContent = formatCountup(elapsedMs);
-        timeDisplay.className = 'font-mono-tech font-black text-emerald-950 tracking-tight leading-none text-[5.2rem] sm:text-[9.5rem] md:text-[11.5rem] lg:text-[12.5rem]';
+        timeDisplay.className = `font-mono-tech font-black text-emerald-950 tracking-tight leading-none whitespace-nowrap ${timeSizeClass(timeDisplay.textContent)}`;
       }
     }
 

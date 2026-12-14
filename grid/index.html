@@ -515,10 +515,14 @@
 
       if (state.layoutType === 'genkou') {
         // 原稿用紙モード（用紙いっぱいに美しく広がる専用レイアウト）
+        // SVG外枠pad（外枠1.2mm＋余白0.3mm＝片側1.5mm、上下計3.0mm）も有効高さに計上する。
+        // 計上しないとコンテンツがシートのpadding boxを約2.92mm超過し、印刷で下端がはみ出す。
+        const outerPad = 1.2;
+        const padTotalH = (outerPad + 0.3) * 2;
         if (state.sizeMode === 'mm') {
           cellH = Math.max(3, Math.min(50, state.cellMm));
           cellW = cellH;
-          rows = Math.max(1, Math.floor(availH / cellH));
+          rows = Math.max(1, Math.floor((availH - padTotalH) / cellH));
           const gapW = cellW * genkouGapRatio;
           const centerW = cellW * genkouCenterRatio;
           // 1列あたり (cellW + gapW) で何列入るか計算
@@ -526,7 +530,7 @@
         } else {
           cols = Math.max(2, state.colsCount);
           rows = Math.max(1, state.rowsCount);
-          cellH = +(availH / rows).toFixed(2);
+          cellH = Math.floor(((availH - padTotalH) / rows) * 100) / 100; // 切り捨ててpad込みで有効高さを超えないようにする
           // 横幅いっぱいに広がるよう1マスの横幅を自動フィット（正方形〜やや横長で用紙全面を使う）
           const hasCenter = cols >= 4;
           const totalRatioW = cols + (cols - 1) * genkouGapRatio + (hasCenter ? (genkouCenterRatio - genkouGapRatio) : 0);
@@ -614,7 +618,6 @@
         }
 
         // 全体の外枠（二重線風の外枠）
-        const outerPad = 1.2;
         svgParts.push(
           `<rect x="${-outerPad}" y="${-outerPad}" width="${+(totalGridW + outerPad * 2).toFixed(3)}" height="${+(totalGridH + outerPad * 2).toFixed(3)}" fill="none" stroke="${palette.bold}" stroke-width="0.45"/>`
         );
@@ -744,7 +747,7 @@
     function renderHtmlToSheet(paperW, paperH, margin, headerH, footerH, palette, totalGridW, totalGridH, svgParts, pad) {
       const headerHtml = state.showHeader
         ? `<div style="height:${headerH}mm; color:${palette.text}; border-bottom: 0.35mm solid ${palette.main};" class="w-full flex items-end justify-between pb-1.5 mb-2 shrink-0">
-            <div style="line-height:1.5; padding-top:0.7mm;" class="font-black text-[13pt] tracking-tight truncate pr-3">${escapeHtml(state.sheetTitle)}</div>
+            <div style="line-height:1.5; padding-top:0.7mm;" class="font-black text-[13pt] tracking-tight truncate pr-3 min-w-0">${escapeHtml(state.sheetTitle)}</div>
             <div class="text-[10.5pt] font-bold whitespace-nowrap flex items-baseline">
               <span class="inline-block w-[8mm]"></span><span>年</span>
               <span class="inline-block w-[8mm]"></span><span>組</span>

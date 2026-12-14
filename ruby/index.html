@@ -105,7 +105,7 @@
         height: auto !important;
         overflow: visible !important;
       }
-      header, #dictStatusBanner, #leftColumn, #previewToolbar, #overlayControlsBar, #previewActions, #toast, #editRubyModal, #myDictModal, #helpGuideModal, .seo-guide {
+      header, #dictStatusBanner, #leftColumn, #previewToolbar, #missedKanjiPanel, #overlayControlsBar, #previewActions, #toast, #editRubyModal, #myDictModal, #helpGuideModal, .seo-guide {
         display: none !important;
       }
       main, #rightColumn, #previewCard {
@@ -130,7 +130,7 @@
         color: black !important;
         padding: 0 !important;
         margin: 0 !important;
-        font-size: 13pt !important;
+        font-size: var(--ruby-print-font-size, 13pt) !important;
       }
       #printArea.vertical-text { height: 172mm !important; }
       #printArea.horizontal-text { height: auto !important; }
@@ -1023,6 +1023,12 @@
     let overlayOffsetPt = 0;
 
     const kanjiRegex = /[\u4E00-\u9FFF\u3400-\u4DBF々ヶ]/;
+
+    // ルビ描画座標を用紙（キャンバス／PDFページ）の内側に収めるためのクランプ。
+    // max < min（ルビ自体が用紙幅より広い）場合でも min を返し、左端・下端は切れないようにする。
+    function clampToRange(value, min, max) {
+      return Math.max(min, Math.min(value, Math.max(min, max)));
+    }
     const katakanaRegex = /^[\u30A1-\u30F6ー]+$/;
     const W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
@@ -2041,16 +2047,24 @@
             ctx.strokeRect(xPx, yTopPx, wPx, hPx);
 
             ctx.fillStyle = rubyColor;
-            ctx.fillText(seg.ruby, xPx, yTopPx - 2);
+            const anaumeRubyWidthPx = ctx.measureText(seg.ruby).width;
+            const anaumeDrawX = clampToRange(xPx, 0, targetCanvas.width - anaumeRubyWidthPx);
+            const anaumeDrawY = clampToRange(yTopPx - 2, rubyFontPx, targetCanvas.height);
+            ctx.fillText(seg.ruby, anaumeDrawX, anaumeDrawY);
             continue;
           }
 
           if (b.isVert) {
-            const xCanvas = (b.x + b.w + 1.2 + overlayOffsetPt) * scale;
+            const xCanvas = clampToRange((b.x + b.w + 1.2 + overlayOffsetPt) * scale, 0, targetCanvas.width - rubyFontPx);
             const rubyChars = Array.from(seg.ruby);
-            const topYCanvas = (pageData.heightPt - (b.y + b.h)) * scale + rubyFontPx;
+            const rubyStepPx = rubyFontPx * 1.05;
+            let topYCanvas = (pageData.heightPt - (b.y + b.h)) * scale + rubyFontPx;
+            // 列の下端がはみ出す場合は列全体を上へずらし、文字間隔を保ったまま収める
+            const lastYCanvas = topYCanvas + Math.max(0, rubyChars.length - 1) * rubyStepPx;
+            if (lastYCanvas > targetCanvas.height) topYCanvas -= (lastYCanvas - targetCanvas.height);
+            topYCanvas = clampToRange(topYCanvas, rubyFontPx, targetCanvas.height);
             rubyChars.forEach((rch, idx) => {
-              const cy = topYCanvas + idx * (rubyFontPx * 1.05);
+              const cy = clampToRange(topYCanvas + idx * rubyStepPx, rubyFontPx, targetCanvas.height);
               if (haloOn) {
                 ctx.fillStyle = 'rgba(255,255,255,0.88)';
                 ctx.fillRect(xCanvas - 1, cy - rubyFontPx * 0.85, rubyFontPx + 2, rubyFontPx * 1.02);
@@ -2061,9 +2075,9 @@
           } else {
             const rubyWidthPx = ctx.measureText(seg.ruby).width;
             const centerXCanvas = (b.x + b.w / 2) * scale;
-            const drawX = centerXCanvas - rubyWidthPx / 2;
+            const drawX = clampToRange(centerXCanvas - rubyWidthPx / 2, 0, targetCanvas.width - rubyWidthPx);
             const topOfKanjiPt = b.y + b.h * 0.92 + overlayOffsetPt;
-            const drawY = (pageData.heightPt - topOfKanjiPt) * scale;
+            const drawY = clampToRange((pageData.heightPt - topOfKanjiPt) * scale, rubyFontPx, targetCanvas.height);
 
             if (haloOn) {
               ctx.fillStyle = 'rgba(255,255,255,0.88)';
@@ -2522,6 +2536,7 @@
         overlayPages.forEach((pgData, pIdx) => {
           const pdfPage = pages[pIdx];
           if (!pdfPage) return;
+          const { width: pageWidthPt, height: pageHeightPt } = pdfPage.getSize();
 
           for (const line of pgData.lines) {
             for (const seg of (line.segments || [])) {
@@ -2530,18 +2545,21 @@
               const rubySize = Math.max(4.5, b.fontSize * sizeRatio);
 
               if (scriptMode === 'anaume') {
+                const anaumeRectX = clampToRange(b.x - 0.5, 0, pageWidthPt);
+                const anaumeRectY = clampToRange(b.y - 0.5, 0, pageHeightPt);
                 pdfPage.drawRectangle({
-                  x: b.x - 0.5,
-                  y: b.y - 0.5,
-                  width: b.w + 1,
-                  height: b.h + 1,
+                  x: anaumeRectX,
+                  y: anaumeRectY,
+                  width: Math.min(b.w + 1, pageWidthPt - anaumeRectX),
+                  height: Math.min(b.h + 1, pageHeightPt - anaumeRectY),
                   color: rgb(1, 1, 1),
                   borderColor: rgb(0.39, 0.40, 0.95),
                   borderWidth: 0.8
                 });
+                const anaumeRubyWidth = jpFont.widthOfTextAtSize(seg.ruby, rubySize);
                 pdfPage.drawText(seg.ruby, {
-                  x: b.x,
-                  y: b.y + b.h + 1.5,
+                  x: clampToRange(b.x, 0, pageWidthPt - anaumeRubyWidth),
+                  y: clampToRange(b.y + b.h + 1.5, 0, pageHeightPt - rubySize),
                   size: rubySize,
                   font: jpFont,
                   color: textColor
@@ -2550,11 +2568,16 @@
               }
 
               if (b.isVert) {
-                const xPt = b.x + b.w + 1.2 + overlayOffsetPt;
+                const xPt = clampToRange(b.x + b.w + 1.2 + overlayOffsetPt, 0, pageWidthPt - rubySize);
                 const rubyChars = Array.from(seg.ruby);
-                const topYPt = b.y + b.h - rubySize;
+                const rubyStepPt = rubySize * 1.05;
+                let topYPt = b.y + b.h - rubySize;
+                // 列の下端が用紙外へ出る場合は列全体を上へずらし、文字間隔を保ったまま収める
+                const lowestYPt = topYPt - Math.max(0, rubyChars.length - 1) * rubyStepPt;
+                if (lowestYPt < 0) topYPt -= lowestYPt;
+                topYPt = clampToRange(topYPt, 0, pageHeightPt - rubySize);
                 rubyChars.forEach((rch, idx) => {
-                  const yPt = topYPt - idx * (rubySize * 1.05);
+                  const yPt = clampToRange(topYPt - idx * rubyStepPt, 0, pageHeightPt - rubySize);
                   if (haloOn) {
                     pdfPage.drawRectangle({
                       x: xPt - 0.5,
@@ -2570,8 +2593,8 @@
               } else {
                 const rubyWidth = jpFont.widthOfTextAtSize(seg.ruby, rubySize);
                 const centerX = b.x + b.w / 2;
-                const drawX = Math.max(2, centerX - rubyWidth / 2);
-                const drawY = b.y + b.h * 0.92 + overlayOffsetPt;
+                const drawX = clampToRange(centerX - rubyWidth / 2, 2, pageWidthPt - rubyWidth);
+                const drawY = clampToRange(b.y + b.h * 0.92 + overlayOffsetPt, 0, pageHeightPt - rubySize);
 
                 if (haloOn) {
                   pdfPage.drawRectangle({
@@ -3044,6 +3067,99 @@
       fontToggleBtn.textContent = isMincho ? 'ゴシック体' : '明朝体';
     };
 
+    // 縦書き印刷がA4横1枚に収まるかの判定。
+    // 前提（印刷CSSと@page設定）: A4横 297mm×210mm、余白15mm → 印刷できる幅は267mm。
+    // 本文の高さは172mm固定、文字13pt・行間2.35・字間0.04em。
+    // 13ptでは1列の幅が約10.8mm（最大24列）、1列に入るのは約36字。
+    // これを超えると列が左へはみ出して用紙外で切れてしまうため、
+    // 安全側に倒して「印刷できる幅262mm」「1列あたり1字分少なく」見積もる。
+    // paragraphLines: 段落ごとに、改行で分かれた行の文字数（単位）の配列。
+    function verticalPrintFit(paragraphLines) {
+      const PRINTABLE_WIDTH_MM = 262;
+      const COLUMN_HEIGHT_MM = 172;
+      const BASE_FONT_PT = 13;
+      const MIN_FONT_PT = 7.5;
+      function columnsAt(fontPt) {
+        const charAdvanceMm = fontPt * 25.4 / 72 * 1.04; // 文字の高さ＋字間0.04em
+        const charsPerColumn = Math.max(1, Math.floor(COLUMN_HEIGHT_MM / charAdvanceMm) - 1);
+        let columns = 0;
+        paragraphLines.forEach(lines => {
+          lines.forEach(units => { columns += Math.max(1, Math.ceil(units / charsPerColumn)); });
+        });
+        return columns;
+      }
+      function widthAt(fontPt) {
+        return columnsAt(fontPt) * 2.35 * fontPt * 25.4 / 72; // 列数 × 1列の幅（行間2.35）
+      }
+      if (widthAt(BASE_FONT_PT) <= PRINTABLE_WIDTH_MM) {
+        return { fontSizePt: BASE_FONT_PT, columnsAtBase: columnsAt(BASE_FONT_PT) };
+      }
+      for (let f = BASE_FONT_PT - 0.1; f >= MIN_FONT_PT - 0.001; f -= 0.1) {
+        const fontPt = Math.round(f * 10) / 10;
+        if (widthAt(fontPt) <= PRINTABLE_WIDTH_MM) {
+          return { fontSizePt: fontPt, columnsAtBase: columnsAt(BASE_FONT_PT) };
+        }
+      }
+      return { fontSizePt: null, columnsAtBase: columnsAt(BASE_FONT_PT) };
+    }
+
+    // 段落・改行ごとの文字数（縦書きで何字分の高さを使うか）を数える
+    function collectVerticalParagraphLines() {
+      const scriptMode = document.getElementById('rubyScriptMode').value;
+      const tcyOn = document.getElementById('tcyNumberCheck').checked;
+      return paragraphModels.map(pModel => {
+        const lines = [0];
+        (pModel.segments || []).forEach(seg => {
+          if (seg.rawXml && !seg.text) return;
+          if (seg.ruby && scriptMode === 'anaume') {
+            lines[lines.length - 1] += 6 + Array.from(seg.ruby).length; // 「（  ）（よみ）」の分
+            return;
+          }
+          if (tcyOn && /^[0-9]{2}$/.test(seg.text || '')) {
+            lines[lines.length - 1] += 1; // 2けた数字は横向きで1字分
+            return;
+          }
+          String(seg.text || '').split('\n').forEach((part, idx) => {
+            if (idx > 0) lines.push(0);
+            lines[lines.length - 1] += Array.from(part).length;
+          });
+        });
+        return lines;
+      });
+    }
+
+    // 縦書きで長すぎる場合に、印刷用フォントサイズ（CSS変数）を縮小して1枚に収める。
+    // askFirst=true（印刷ボタン経由）なら事前に確認し、キャンセルされたら false を返す。
+    // 最小サイズでも収めきれない場合は警告し、印刷するかどうかを選んでもらう。
+    function prepareVerticalPrint(askFirst) {
+      if (!isVertical) return true;
+      const fit = verticalPrintFit(collectVerticalParagraphLines());
+      if (fit.fontSizePt === 13) return true;
+      if (fit.fontSizePt === null) {
+        // 最小サイズでも収まらない場合: 警告したうえで、印刷するかどうかを選んでもらう
+        if (askFirst && !confirm('文章がとても長いため、文字を一番小さくしてもA4横1枚に収まりません。\nこのまま印刷すると左側が切れてしまいます。\n文章を分けて2回に分けて印刷するのがおすすめです。\nそれでもこのまま印刷しますか？')) {
+          return false;
+        }
+        printArea.style.setProperty('--ruby-print-font-size', '7.5pt');
+        return true;
+      }
+      if (askFirst && !confirm('文章が長いため、このままでは左側が用紙からはみ出して切れてしまいます。\n文字を少し小さくして、A4横1枚に収めて印刷しますか？')) {
+        return false;
+      }
+      printArea.style.setProperty('--ruby-print-font-size', fit.fontSizePt + 'pt');
+      return true;
+    }
+
+    // Ctrl+Pなど印刷ボタン以外からの印刷でも切れないよう、印刷直前に自動で縮小する
+    window.addEventListener('beforeprint', () => {
+      if (isVertical && paragraphModels.length > 0 && !printArea.style.getPropertyValue('--ruby-print-font-size')) {
+        prepareVerticalPrint(false);
+      }
+    });
+    window.addEventListener('afterprint', () => {
+      printArea.style.removeProperty('--ruby-print-font-size');
+    });
+
     document.getElementById('printBtn').onclick = () => {
       if (inputMode === 'pdf' || inputMode === 'image') {
         document.getElementById('downloadOverlayPdfBtn').click();
@@ -3053,6 +3169,7 @@
         showToast('先に「一気にルビを振る！」を押してください');
         return;
       }
+      if (!prepareVerticalPrint(true)) return;
       window.print();
     };
 
