@@ -550,17 +550,24 @@
     }
 
 
-    // 原稿用紙の禁則処理：句読点が行頭（列の最上部）に来てしまう場合は、
-    // 直前の文字と同じマスに入れる（例：列の最下部で「す。」を1マスに）
+    // 原稿用紙の禁則処理：句読点・閉じカッコが行頭（列の最上部）に来てしまう場合は、
+    // 直前の文字と同じマスに入れる（例：列の最下部で「す。」や「す。」」を1マスに）
+    const KINSOKU_CHARS = new Set([...TOP_RIGHT_PUNCT, '」', '』', '）', ')', '】', '〕', '〉', '》', '］', ']']);
     function applyKinsoku(cells, charsPerLine) {
-      if (cells.length !== charsPerLine + 1) return cells;
-      const last = cells[cells.length - 1];
-      const prev = cells[cells.length - 2];
-      if (!TOP_RIGHT_PUNCT.has(last.char)) return cells;
-      if (!prev || prev.badge || TOP_RIGHT_PUNCT.has(prev.char)) return cells;
+      const excess = cells.length - charsPerLine;
+      if (excess < 1 || excess > 3) return cells;
+      const tail = cells.slice(cells.length - excess);
+      if (!tail.every(t => KINSOKU_CHARS.has(t.char))) return cells;
+      const prev = cells[cells.length - excess - 1];
+      if (!prev || prev.badge) return cells;
       if (!prev.char || prev.char === ' ' || prev.char === '　') return cells;
-      const merged = cells.slice(0, -1);
-      merged[merged.length - 1] = { ...prev, punct: last.char };
+      const merged = cells.slice(0, cells.length - excess);
+      if (KINSOKU_CHARS.has(prev.char)) {
+        // 「。」のマスに「」」が重なる場合は「。」」を同じマスに入れる
+        merged[merged.length - 1] = { ...prev, char: '', punct: prev.char + tail.map(t => t.char).join('') };
+      } else {
+        merged[merged.length - 1] = { ...prev, punct: tail.map(t => t.char).join('') };
+      }
       return merged;
     }
 
@@ -851,7 +858,7 @@
           if (state.hideModelText) continue;
 
           // 文字描画（空白はスキップ）
-          if (item.char && item.char !== ' ' && item.char !== '　') {
+          if ((item.char && item.char !== ' ' && item.char !== '　') || item.punct) {
             let cx = cellX + cellSize / 2;
             let cy = cellY + cellSize / 2;
             let transformAttr = '';
@@ -888,15 +895,30 @@
               ? (item.badge === 'blue' ? '#0369a1' : (item.badge === 'emerald' ? '#047857' : '#be123c'))
               : textFill;
 
-            svgParts.push(
-              `<text x="${cx.toFixed(3)}" y="${cy.toFixed(3)}" fill="${badgeTextColor}" font-size="${charFontSize}" font-weight="${item.badge ? '700' : '600'}" text-anchor="middle" dominant-baseline="central" class="font-kyokasho"${transformAttr}>${escapeXml(item.char)}</text>`
-            );
-            if (item.punct) {
-              const px = cellX + cellSize * 0.76;
-              const py = cellY + cellSize * (isVertical ? 0.74 : 0.70);
+            if (item.char) {
               svgParts.push(
-                `<text x="${px.toFixed(3)}" y="${py.toFixed(3)}" fill="${badgeTextColor}" font-size="${+(fontSize * 0.85).toFixed(2)}" font-weight="600" text-anchor="middle" dominant-baseline="central" class="font-kyokasho">${escapeXml(item.punct)}</text>`
+                `<text x="${cx.toFixed(3)}" y="${cy.toFixed(3)}" fill="${badgeTextColor}" font-size="${charFontSize}" font-weight="${item.badge ? '700' : '600'}" text-anchor="middle" dominant-baseline="central" class="font-kyokasho"${transformAttr}>${escapeXml(item.char)}</text>`
               );
+            }
+            if (item.punct) {
+              const punctChars = Array.from(item.punct);
+              const punctFont = +(fontSize * (punctChars.length > 1 ? 0.62 : 0.85)).toFixed(2);
+              punctChars.forEach((pc, pIdx) => {
+                // 縦書きでは句読点・閉じカッコを右側に縦に添える。横書きでは右下に横並び
+                const px = isVertical
+                  ? cellX + cellSize * 0.78
+                  : cellX + cellSize * (0.72 + pIdx * 0.24);
+                const py = isVertical
+                  ? cellY + cellSize * (!item.char
+                      ? 0.30 + pIdx * 0.38
+                      : (punctChars.length > 1 ? 0.58 + pIdx * 0.30 : 0.74))
+                  : cellY + cellSize * 0.70;
+                const rot = isVertical && ROTATE_90_CHARS.has(pc)
+                  ? ` transform="rotate(90 ${px.toFixed(3)} ${py.toFixed(3)})"` : '';
+                svgParts.push(
+                  `<text x="${px.toFixed(3)}" y="${py.toFixed(3)}" fill="${badgeTextColor}" font-size="${punctFont}" font-weight="600" text-anchor="middle" dominant-baseline="central" class="font-kyokasho"${rot}>${escapeXml(pc)}</text>`
+                );
+              });
             }
           }
 
