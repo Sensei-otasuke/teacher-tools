@@ -616,10 +616,12 @@
 
       const palette = COLOR_PALETTES[state.color];
       const traceColor = TRACE_SHADES[state.traceShade];
-      const headerH = state.showHeader ? 14 : 0;
+      // ヘッダーは高さ14mm＋下マージン（mb-2）分も差し引く。
+      // ここを引かないとグリッドが用紙下端からはみ出し、最下段が切れる
+      const headerH = state.showHeader ? 14 + 2.2 : 0;
 
-      const availW = paperW - margin * 2;
-      const availH = paperH - margin * 2 - headerH;
+      const availW = paperW - margin * 2 - 0.6;
+      const availH = paperH - margin * 2 - headerH - 0.6;
 
       const furiganaRatio = state.hasFurigana ? 0.36 : 0;
       const isVertical = state.direction === 'vertical';
