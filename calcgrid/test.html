@@ -149,6 +149,7 @@ font-weight: 800;
 </style>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>@media print{.privacy-note{display:none!important}}</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
 
@@ -1633,11 +1634,28 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
       label.textContent = 'PDFを作成中…';
       const was = showAnswersOnScreen;
       const wait = () => new Promise(r => setTimeout(r, 90));
+      // プレビューをそのまま撮影すると狭い画面で右端が切れるため、
+      // 画面外に固定幅クローンを置いて撮影する
+      const captureBox = async () => {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'position:fixed;left:-10000px;top:0;background:#ffffff;';
+        const clone = box.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.style.width = '794px';
+        clone.style.maxWidth = 'none';
+        wrap.appendChild(clone);
+        document.body.appendChild(wrap);
+        try {
+          return await html2canvas(clone, { scale: 3, backgroundColor: '#ffffff', logging: false });
+        } finally {
+          wrap.remove();
+        }
+      };
       try {
         showAnswersOnScreen = false; renderAll(); await wait();
-        const c1 = await html2canvas(box, { scale: 3, backgroundColor: '#ffffff', logging: false });
+        const c1 = await captureBox();
         showAnswersOnScreen = true; renderAll(); await wait();
-        const c2 = await html2canvas(box, { scale: 3, backgroundColor: '#ffffff', logging: false });
+        const c2 = await captureBox();
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
         [c1, c2].forEach((cv, i) => {
@@ -1680,7 +1698,7 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
   </section>
 
 <!-- privacy-note -->
-<div style="max-width:920px;margin:28px auto 8px;padding:14px 18px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.9;color:#475569;">
+<div class="privacy-note" style="max-width:920px;margin:28px auto 8px;padding:14px 18px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.9;color:#475569;">
 <strong style="color:#334155;">🔒 なぜ安全なの？</strong>
 このアプリは、入力した名前や文章をサーバーに送りません。すべての処理はこの端末のブラウザの中で完結し、データは端末の中にだけ保存されるため、運営者にも届きません。くわしい仕組みは<a href="https://sensei-otasuke.github.io/teacher-tools/#privacy" style="color:#2563eb;text-decoration:underline;">トップページの「個人情報と安全について」</a>をご覧ください。なお、端末の紛失やのぞき見など、端末側の管理に起因する情報の漏えい等について、本サイトの運営者は責任を負いかねます。
 </div>

@@ -53,8 +53,11 @@
     }
     @media print {
       .no-print { display: none !important; }
-      .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
-      .seat-print { break-inside: avoid; border: 2px solid #334155 !important; background: #fff !important; color: #000 !important; }
+      main { padding: 0 !important; }
+      .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; min-height: 0 !important; }
+      #printTitleBlock { margin-bottom: 4mm !important; }
+      #podiumTop, #podiumBottom { margin: 4mm 0 !important; }
+      .seat-print { break-inside: avoid; border: 2px solid #334155 !important; background: #fff !important; color: #000 !important; transform: none !important; }
     }
     @keyframes slotAnim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); filter: brightness(1.2); } }
     .anim-slot { animation: slotAnim 0.12s infinite; }
@@ -62,6 +65,7 @@
     .anim-pop { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
   </style>
   <style id="dynamicPageStyle"></style>
+<style>@media print{.privacy-note{display:none!important}}</style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased select-none">
 
@@ -284,7 +288,7 @@
 
     <!-- 座席表描画エリア -->
     <div class="print-area bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm flex flex-col items-center justify-center min-h-[480px]">
-      <div class="hidden print:block w-full text-center mb-6">
+      <div id="printTitleBlock" class="hidden print:block w-full text-center mb-6">
         <h2 class="text-2xl font-black">【座席表】</h2>
         <p class="text-xs text-slate-500 mt-1" id="printDateText"></p>
       </div>
@@ -756,7 +760,17 @@
 
     function syncPrintPageRule() {
       const el = document.getElementById('dynamicPageStyle');
-      if (el) el.textContent = `@page { size: A4 ${state.cols >= state.rows ? 'landscape' : 'portrait'}; margin: 10mm; }`;
+      if (!el) return;
+      const landscape = state.cols >= state.rows;
+      // A4・余白10mmの印刷可能域。タイトル＋教卓＋余白で約36mm使う前提で、
+      // 座席グリッド（席は横:縦=4:3、間隔3mm）が1ページに収まる幅を逆算する
+      const printW = landscape ? 277 : 190;
+      const printH = (landscape ? 190 : 277) - 36;
+      const gap = 3;
+      const maxCellWByH = ((printH - (state.rows - 1) * gap) / state.rows) * (4 / 3);
+      const gridW = Math.min(printW, Math.floor(state.cols * maxCellWByH + (state.cols - 1) * gap));
+      el.textContent = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 10mm; }
+        @media print { #gridContainer { width: ${gridW}mm !important; max-width: none !important; gap: ${gap}mm !important; margin: 0 auto !important; } }`;
     }
 
     function renderGrid() {
@@ -1208,7 +1222,7 @@
 <style>@media print{.seo-guide{display:none!important}}</style><section class="seo-guide" style="max-width:880px;margin:56px auto 0;padding:32px 24px 40px;border-top:2px solid #e5e7eb;font-family:inherit;line-height:1.9;color:#374151;font-size:15px;"><h2 style="font-size:22px;font-weight:800;color:#1f2937;margin:0 0 16px;">スマート席替えメーカーの使い方と特徴</h2><p>スマート席替えメーカーは、配慮が必要な児童の席を事前に固定したまま、クラス全員の席替えができる無料のWebアプリです。先生が決めた座席を、児童用発表画面ではスロットのような抽選演出で発表できるため、席替えの時間が学級のイベントになります。</p><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">使い方</h3><ol style="margin:0;padding-left:22px;"><li>出席番号や名前で名簿を用意し、教室の列数・席数に合わせて座席表を設定します。</li><li>視力への配慮などで席を固定したい児童は「配慮席」として事前に固定します。通路の位置や黒板の位置（上側＝児童目線／下側＝先生目線）も切り替えられます。</li><li>「座席にランダム配置」を押すと、固定席以外の席がランダムに決まります。あとは児童用発表画面の「席替えスタート！」を押せば、スロット演出とともに決まった座席が発表されます。</li><li>決まった座席表はExcel（.xlsx）ファイルとして保存したり、印刷したりできます。発表後に席を入れ替えたいときは、iPadのタッチ操作や指ドラッグで2つの席を入れ替えられます。</li></ol><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">こんな場面で使えます</h3><ul style="margin:0;padding-left:22px;"><li>学期はじめや月ごとの定期席替え</li><li>席替えを学級レクのようなイベントとして楽しみたいとき</li><li>配慮席を確実に守りながら、公平な抽選にしたいとき</li></ul><h3 style="font-size:17px;font-weight:800;color:#1f2937;margin:28px 0 8px;">よくある質問</h3><dl style="margin:0;"><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 登録やインストールは必要ですか？</dt><dd style="margin:4px 0 0 0;">A. 不要です。ブラウザで開くだけで、学校のPCやiPad・タブレットからそのまま使えます。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 児童の名前などの個人情報は送信されますか？</dt><dd style="margin:4px 0 0 0;">A. 送信されません。すべての処理はお使いの端末のブラウザの中で完結し、外部サーバーに個人情報を送らない設計です。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 配慮席とは何ですか？</dt><dd style="margin:4px 0 0 0;">A. 視力や特性への配慮から、先生が事前に決めた席に固定しておく機能です。固定した席は抽選の対象から外れ、他の席だけがランダムに決まります。</dd><dt style="font-weight:700;color:#1f2937;margin-top:14px;">Q. 結果を印刷できますか？</dt><dd style="margin:4px 0 0 0;">A. できます。座席表は印刷のほか、Excelファイルとして保存できるので、記録や掲示にも使えます。</dd></dl><p style="margin-top:24px;">センセイボックスは、現役の小学校教員が開発した無料の教室支援Webツール集です。すべてのツールが登録不要・インストール不要で、個人情報をサーバーに送信しません。</p></section>
 
 <!-- privacy-note -->
-<div style="max-width:920px;margin:28px auto 8px;padding:14px 18px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.9;color:#475569;">
+<div class="privacy-note" style="max-width:920px;margin:28px auto 8px;padding:14px 18px;border-top:1px solid #e2e8f0;font-size:12px;line-height:1.9;color:#475569;">
 <strong style="color:#334155;">🔒 なぜ安全なの？</strong>
 このアプリは、入力した名前や文章をサーバーに送りません。すべての処理はこの端末のブラウザの中で完結し、データは端末の中にだけ保存されるため、運営者にも届きません。くわしい仕組みは<a href="https://sensei-otasuke.github.io/teacher-tools/#privacy" style="color:#2563eb;text-decoration:underline;">トップページの「個人情報と安全について」</a>をご覧ください。なお、端末の紛失やのぞき見など、端末側の管理に起因する情報の漏えい等について、本サイトの運営者は責任を負いかねます。
 </div>
