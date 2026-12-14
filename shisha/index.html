@@ -1376,10 +1376,19 @@
         pdfBtn.disabled = true;
         const origLabel = label.textContent;
         label.textContent = 'PDFを作成中…';
-        sheet.style.transform = 'none';
-        sheet.style.marginBottom = '0px';
+        // プレビュー内の用紙をそのまま撮影すると、スクロール位置や画面外へのはみ出しで
+        // 上部・右端が切れるため、画面外に実寸クローンを置いて撮影する
+        const cloneWrap = document.createElement('div');
+        cloneWrap.style.cssText = 'position:fixed;left:-10000px;top:0;background:#ffffff;';
+        const clone = sheet.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.style.transform = 'none';
+        clone.style.margin = '0';
+        clone.style.boxShadow = 'none';
+        cloneWrap.appendChild(clone);
+        document.body.appendChild(cloneWrap);
         try {
-          const canvas = await html2canvas(sheet, { scale: 3, backgroundColor: '#ffffff', logging: false });
+          const canvas = await html2canvas(clone, { scale: 3, backgroundColor: '#ffffff', logging: false });
           const dataUrl = canvas.toDataURL('image/png');
           const { jsPDF } = window.jspdf;
           const pdf = new jsPDF({ orientation: pw > ph ? 'landscape' : 'portrait', unit: 'mm', format: [pw, ph], compress: true });
@@ -1388,7 +1397,7 @@
         } catch (e) {
           alert('PDFの作成に失敗しました。「この用紙を印刷する」の印刷画面で「PDFに保存」を選んでも同じ用紙が作れます。');
         } finally {
-          applyPreviewScale();
+          cloneWrap.remove();
           pdfBtn.disabled = false;
           label.textContent = origLabel;
         }
