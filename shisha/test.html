@@ -549,6 +549,21 @@
       return { cells: tokens, callout };
     }
 
+
+    // 原稿用紙の禁則処理：句読点が行頭（列の最上部）に来てしまう場合は、
+    // 直前の文字と同じマスに入れる（例：列の最下部で「す。」を1マスに）
+    function applyKinsoku(cells, charsPerLine) {
+      if (cells.length !== charsPerLine + 1) return cells;
+      const last = cells[cells.length - 1];
+      const prev = cells[cells.length - 2];
+      if (!TOP_RIGHT_PUNCT.has(last.char)) return cells;
+      if (!prev || prev.badge || TOP_RIGHT_PUNCT.has(prev.char)) return cells;
+      if (!prev.char || prev.char === ' ' || prev.char === '　') return cells;
+      const merged = cells.slice(0, -1);
+      merged[merged.length - 1] = { ...prev, punct: last.char };
+      return merged;
+    }
+
     // ==========================================
     // 4. 印刷CSS（@page）同期 ＆ プレビュー倍率調整
     // ==========================================
@@ -683,6 +698,10 @@
           }
         }
       }
+
+      // 禁則処理（句読点が行頭に来る場合は直前の文字と同マスへ）
+      parsedLines.forEach(p => { p.cells = applyKinsoku(p.cells, charsPerLine); });
+      renderRows.forEach(r => { r.cells = applyKinsoku(r.cells, charsPerLine); });
 
       // 文字数オーバー・行数不足チェック（警告表示）
       const warnings = [];
@@ -854,6 +873,17 @@
               }
             }
 
+            // 禁則処理で同マスに入った句読点（例：「す。」）は文字を寄せて右下に添える
+            if (item.punct) {
+              if (isVertical) {
+                cx = cellX + cellSize * 0.40;
+                cy = cellY + cellSize * 0.38;
+              } else {
+                cx = cellX + cellSize * 0.38;
+              }
+              charFontSize = +(fontSize * 0.88).toFixed(2);
+            }
+
             const badgeTextColor = item.badge
               ? (item.badge === 'blue' ? '#0369a1' : (item.badge === 'emerald' ? '#047857' : '#be123c'))
               : textFill;
@@ -861,6 +891,13 @@
             svgParts.push(
               `<text x="${cx.toFixed(3)}" y="${cy.toFixed(3)}" fill="${badgeTextColor}" font-size="${charFontSize}" font-weight="${item.badge ? '700' : '600'}" text-anchor="middle" dominant-baseline="central" class="font-kyokasho"${transformAttr}>${escapeXml(item.char)}</text>`
             );
+            if (item.punct) {
+              const px = cellX + cellSize * 0.76;
+              const py = cellY + cellSize * (isVertical ? 0.74 : 0.70);
+              svgParts.push(
+                `<text x="${px.toFixed(3)}" y="${py.toFixed(3)}" fill="${badgeTextColor}" font-size="${+(fontSize * 0.85).toFixed(2)}" font-weight="600" text-anchor="middle" dominant-baseline="central" class="font-kyokasho">${escapeXml(item.punct)}</text>`
+              );
+            }
           }
 
           // ふりがな（ルビ）描画
