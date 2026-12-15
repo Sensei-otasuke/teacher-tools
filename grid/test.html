@@ -416,8 +416,17 @@
     // 2.5 前回の設定の自動保存・復元（このブラウザの中だけ）
     // ==========================================
     const GRID_STORAGE_KEY = 'senseibox_grid_v1';
+    let saveFailureWarned = false;
     function saveGridState() {
-      try { localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(GRID_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        if (!saveFailureWarned) {
+          saveFailureWarned = true;
+          console.warn('設定をブラウザに保存できませんでした', e);
+          alert('設定をブラウザに保存できませんでした。次回開いたときに設定が戻る場合があります。ブラウザの保存容量や設定をご確認ください。');
+        }
+      }
     }
     function loadGridState() {
       try {
@@ -525,8 +534,14 @@
           rows = Math.max(1, Math.floor((availH - padTotalH) / cellH));
           const gapW = cellW * genkouGapRatio;
           const centerW = cellW * genkouCenterRatio;
-          // 1列あたり (cellW + gapW) で何列入るか計算
-          cols = Math.max(2, Math.floor((availW - centerW + gapW) / (cellW + gapW)));
+          // 全体の横幅 = cols*cellW + (cols-2)*gapW + centerW（中央の綴じ目が通常のすき間1つ分と置き換わる）
+          // が availW に収まる最大の cols を求める
+          const totalWidthFor = (c) => c >= 4
+            ? c * cellW + (c - 2) * gapW + centerW
+            : c * cellW + (c - 1) * gapW;
+          cols = Math.max(2, Math.floor((availW - centerW + 2 * gapW) / (cellW + gapW)));
+          while (totalWidthFor(cols + 1) <= availW + 1e-9) cols++;
+          while (cols > 2 && totalWidthFor(cols) > availW + 1e-9) cols--;
         } else {
           cols = Math.max(2, state.colsCount);
           rows = Math.max(1, state.rowsCount);
@@ -565,6 +580,12 @@
 
         const svgParts = [];
 
+        // 極端な設定でもSVG要素数が爆発しないよう、横仕切り線と十字リーダーは
+        // 1本の<path>に集約する（要素数は列数程度に収まる）
+        const dividerSegs = [];
+        const crossSegs = [];
+        const crossDash = +(Math.max(0.5, Math.min(cellW, cellH) * 0.07)).toFixed(2);
+
         // 各行（縦の列）の枠線と横仕切り線を描画
         for (let c = 0; c < cols; c++) {
           const cx = +colRects[c].x.toFixed(3);
@@ -578,25 +599,25 @@
           // マスごとの横線
           for (let r = 1; r < rows; r++) {
             const y = +(r * cellH).toFixed(3);
-            svgParts.push(
-              `<line x1="${cx}" y1="${y}" x2="${+(cx + cw).toFixed(3)}" y2="${y}" stroke="${palette.main}" stroke-width="0.22"/>`
-            );
+            dividerSegs.push(`M${cx} ${y}H${+(cx + cw).toFixed(3)}`);
           }
 
           // 十字リーダー（低学年原稿用紙用）
           if (state.crossLeader) {
-            const dash = +(Math.max(0.5, Math.min(cw, cellH) * 0.07)).toFixed(2);
             const midX = +(cx + cw / 2).toFixed(3);
             for (let r = 0; r < rows; r++) {
               const y1 = +(r * cellH).toFixed(3);
               const y2 = +((r + 1) * cellH).toFixed(3);
               const midY = +(y1 + cellH / 2).toFixed(3);
-              svgParts.push(
-                `<line x1="${midX}" y1="${y1}" x2="${midX}" y2="${y2}" stroke="${palette.sub}" stroke-width="0.18" stroke-dasharray="${dash},${dash}"/>`,
-                `<line x1="${cx}" y1="${midY}" x2="${+(cx + cw).toFixed(3)}" y2="${midY}" stroke="${palette.sub}" stroke-width="0.18" stroke-dasharray="${dash},${dash}"/>`
-              );
+              crossSegs.push(`M${midX} ${y1}V${y2}`, `M${cx} ${midY}H${+(cx + cw).toFixed(3)}`);
             }
           }
+        }
+        if (dividerSegs.length > 0) {
+          svgParts.push(`<path d="${dividerSegs.join('')}" fill="none" stroke="${palette.main}" stroke-width="0.22"/>`);
+        }
+        if (crossSegs.length > 0) {
+          svgParts.push(`<path d="${crossSegs.join('')}" fill="none" stroke="${palette.sub}" stroke-width="0.18" stroke-dasharray="${crossDash},${crossDash}"/>`);
         }
 
         // 中央の綴じ目スペースに魚尾（ぎょび）マークを描画
@@ -623,6 +644,7 @@
         );
 
         renderHtmlToSheet(paperW, paperH, margin, headerH, footerH, palette, totalGridW, totalGridH, svgParts, outerPad + 0.3);
+        saveGridState();
         return;
       }
 
@@ -714,9 +736,10 @@
         }
       }
 
-      // 3. 十字リーダー
+      // 3. 十字リーダー（極端な設定でも要素数が爆発しないよう1本の<path>に集約）
       if (state.crossLeader) {
         const dash = +(Math.max(0.5, cellW * 0.07)).toFixed(2);
+        const segs = [];
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const mainX = c * unitW;
@@ -727,11 +750,11 @@
             const x2 = +(mainX + cellW).toFixed(3);
             const y1 = +mainY.toFixed(3);
             const y2 = +(mainY + cellH).toFixed(3);
-            svgParts.push(
-              `<line x1="${midX}" y1="${y1}" x2="${midX}" y2="${y2}" stroke="${palette.sub}" stroke-width="0.2" stroke-dasharray="${dash},${dash}"/>`,
-              `<line x1="${x1}" y1="${midY}" x2="${x2}" y2="${midY}" stroke="${palette.sub}" stroke-width="0.2" stroke-dasharray="${dash},${dash}"/>`
-            );
+            segs.push(`M${midX} ${y1}V${y2}`, `M${x1} ${midY}H${x2}`);
           }
+        }
+        if (segs.length > 0) {
+          svgParts.push(`<path d="${segs.join('')}" fill="none" stroke="${palette.sub}" stroke-width="0.2" stroke-dasharray="${dash},${dash}"/>`);
         }
       }
 
@@ -920,8 +943,25 @@
       renderSheet();
     }
 
+    // 入力のたびの全再描画を間引く（タイトル・数値入力用）。印刷・PDF前には必ず反映する
+    let renderDebounceTimer = null;
+    function scheduleRenderSheet() {
+      if (renderDebounceTimer) clearTimeout(renderDebounceTimer);
+      renderDebounceTimer = setTimeout(() => {
+        renderDebounceTimer = null;
+        renderSheet();
+      }, 200);
+    }
+    function flushScheduledRender() {
+      if (renderDebounceTimer) {
+        clearTimeout(renderDebounceTimer);
+        renderDebounceTimer = null;
+        renderSheet();
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
 
       document.querySelectorAll('.preset-chip').forEach(btn => {
         btn.onclick = () => applyPreset(btn.dataset.preset);
@@ -973,7 +1013,7 @@
         if (!isNaN(val) && val >= 3 && val <= 50) {
           state.cellMm = val;
           syncUiButtons();
-          renderSheet();
+          scheduleRenderSheet();
         }
       };
 
@@ -981,14 +1021,14 @@
         const val = parseInt(e.target.value, 10);
         if (!isNaN(val) && val >= 2 && val <= 80) {
           state.colsCount = val;
-          renderSheet();
+          scheduleRenderSheet();
         }
       };
       document.getElementById('rowsCountInput').oninput = (e) => {
         const val = parseInt(e.target.value, 10);
         if (!isNaN(val) && val >= 2 && val <= 100) {
           state.rowsCount = val;
-          renderSheet();
+          scheduleRenderSheet();
         }
       };
 
@@ -1024,7 +1064,7 @@
       };
       document.getElementById('sheetTitleInput').oninput = (e) => {
         state.sheetTitle = e.target.value;
-        renderSheet();
+        scheduleRenderSheet();
       };
       document.getElementById('showScaleCheck').onchange = (e) => {
         state.showScale = e.target.checked;
@@ -1046,10 +1086,11 @@
         applyPreviewScale();
       };
 
-      document.getElementById('headerPrintBtn').onclick = () => window.print();
+      document.getElementById('headerPrintBtn').onclick = () => { flushScheduledRender(); window.print(); };
 
       // PDFで保存（用紙プレビューをそのまま画像化し、用紙サイズ実寸のPDFにする）
       async function downloadSheetPdf() {
+        flushScheduledRender();
         const pdfBtn = document.getElementById('headerPdfBtn');
         const label = pdfBtn.querySelector('span');
         if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {

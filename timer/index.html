@@ -343,7 +343,11 @@
     let mode = 'countdown'; // 'countdown' | 'countup'
     let isRunning = false;
     let rafId = null;
-    let lastTimestamp = 0;
+    // 時刻ベース計測のアンカー（壁時計）。背景タブでrAFが止まっても、
+    // スリープしても、復帰時に「今の時刻」との差で正しい経過を出せる。
+    let deadlineAtMs = 0;  // カウントダウン終了予定時刻 (Date.now() 基準)
+    let startedAtMs = 0;   // カウントアップ開始時刻 (Date.now() 基準、経過分を引いた値)
+    let watchdogId = null; // 背景タブでも終了判定を拾うための定期チェック
 
     // カウントダウン用状態（ミリ秒精度）
     let initialDurationMs = 180 * 1000; // 初期値 3分
@@ -465,25 +469,49 @@
     // ==========================================
     // 5. メインループ（requestAnimationFrameによる高精度計測）
     // ==========================================
-    function tick(now) {
-      if (!isRunning) return;
-      const delta = now - lastTimestamp;
-      lastTimestamp = now;
-
+    // アンカー時刻から現在の残り／経過を再計算する。
+    // カウントダウンが終了していたら終了処理をして true を返す。
+    function syncFromClock() {
+      if (!isRunning) return false;
+      const now = Date.now();
       if (mode === 'countdown') {
-        remainingMs -= delta;
+        remainingMs = deadlineAtMs - now;
         if (remainingMs <= 0) {
           remainingMs = 0;
           isRunning = false;
+          cancelAnimationFrame(rafId);
+          stopWatchdog();
           updateDisplay();
           updateStartPauseButtonUI();
           onCountdownFinished();
-          return;
+          return true;
         }
       } else {
-        elapsedMs += delta;
+        elapsedMs = Math.max(0, now - startedAtMs);
       }
+      return false;
+    }
 
+    function startWatchdog() {
+      stopWatchdog();
+      // rAFは背景タブで止まるため、定期チェックでも終了判定する。
+      // 背景では間引かれるが、復帰・スリープ明けの最初の実行で拾える。
+      watchdogId = setInterval(() => {
+        if (syncFromClock()) return;
+        updateDisplay();
+      }, 250);
+    }
+
+    function stopWatchdog() {
+      if (watchdogId !== null) {
+        clearInterval(watchdogId);
+        watchdogId = null;
+      }
+    }
+
+    function tick() {
+      if (!isRunning) return;
+      if (syncFromClock()) return;
       updateDisplay();
       rafId = requestAnimationFrame(tick);
     }
@@ -502,8 +530,12 @@
     function toggleStartPause() {
       soundEngine.unlock();
       if (isRunning) {
+        syncFromClock(); // 一時停止時点の残り／経過を確定させる（終了済みなら終了処理が走る）
+        if (!isRunning) return;
         isRunning = false;
         cancelAnimationFrame(rafId);
+        stopWatchdog();
+        updateDisplay();
         updateStartPauseButtonUI();
       } else {
         if (mode === 'countdown' && remainingMs <= 0) {
@@ -511,8 +543,14 @@
         }
         timerStageCard.classList.remove('finish-flash');
         isRunning = true;
-        lastTimestamp = performance.now();
+        const now = Date.now();
+        if (mode === 'countdown') {
+          deadlineAtMs = now + remainingMs;
+        } else {
+          startedAtMs = now - elapsedMs;
+        }
         updateStartPauseButtonUI();
+        startWatchdog();
         rafId = requestAnimationFrame(tick);
       }
     }
@@ -520,6 +558,7 @@
     function resetTimer() {
       isRunning = false;
       cancelAnimationFrame(rafId);
+      stopWatchdog();
       timerStageCard.classList.remove('finish-flash');
 
       if (mode === 'countdown') {
@@ -539,8 +578,10 @@
       if ((isRunning || elapsedMs > 0 || lapRecords.length > 0) && !confirm('切り替えると、今の計測がリセットされます。よろしいですか？')) return;
       isRunning = false;
       cancelAnimationFrame(rafId);
+      stopWatchdog();
       timerStageCard.classList.remove('finish-flash');
       mode = newMode;
+      clearLaps(); // ラップ記録・順位を次のモードへ引き継がない
 
       if (mode === 'countdown') {
         modeCountdownBtn.className = 'px-3.5 sm:px-5 py-1.5 rounded-xl bg-white text-sky-700 font-black text-xs sm:text-sm shadow-xs transition flex items-center gap-1.5';
@@ -577,6 +618,7 @@
     // ==========================================
     function recordLap() {
       if (mode !== 'countup') return;
+      syncFromClock();
       if (elapsedMs === 0 && !isRunning) return;
 
       soundEngine.playClick();
@@ -611,6 +653,7 @@
       const wasRunning = isRunning;
       isRunning = false;
       cancelAnimationFrame(rafId);
+      stopWatchdog();
       timerStageCard.classList.remove('finish-flash');
 
       initialDurationMs = sec * 1000;
@@ -634,12 +677,19 @@
 
     function adjustCountdownSeconds(deltaSec) {
       if (mode !== 'countdown') return;
-      if (remainingMs + deltaSec * 1000 < 5000) {
+      if (syncFromClock()) return; // 終了済みなら調整しない
+      // 下限は原則5秒。ただし残りがすでに5秒未満のときは、その残り自体を下限にして
+      // 「-10秒を押したら5秒に増える」逆転を起こさない（例: 残り3秒 → 3秒のまま）。
+      const floorMs = Math.min(5000, remainingMs);
+      const newRemaining = Math.max(floorMs, remainingMs + deltaSec * 1000);
+      if (deltaSec < 0 && newRemaining >= remainingMs) {
         statusBadge.textContent = 'これ以上短くできません';
-        setTimeout(() => updateStartPauseButtonUI(), 1500);
+        setTimeout(() => { if (isRunning || remainingMs > 0) updateStartPauseButtonUI(); }, 1500);
       }
-      const newRemaining = Math.max(5000, remainingMs + deltaSec * 1000);
       remainingMs = newRemaining;
+      if (isRunning) {
+        deadlineAtMs = Date.now() + remainingMs; // 調整後の残りで終了時刻を引き直す
+      }
       if (!isRunning || remainingMs > initialDurationMs) {
         initialDurationMs = remainingMs;
       }
@@ -691,9 +741,24 @@
         }
       };
 
+      // 背景タブ・スリープから戻ったら、その場で経過分を処理する
+      // （終了時刻を過ぎていれば、復帰した瞬間に終了表示・終了音を出す）
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isRunning) {
+          if (!syncFromClock()) updateDisplay();
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (isRunning && !syncFromClock()) updateDisplay();
+      });
+
       // キーボードショートカット
       window.addEventListener('keydown', (e) => {
         if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
+        if (e.repeat) { // 長押しリピートで開始/停止・リセット・ラップが暴走しないように
+          if (e.code === 'Space') e.preventDefault();
+          return;
+        }
         if (e.code === 'Space') {
           e.preventDefault();
           toggleStartPause();

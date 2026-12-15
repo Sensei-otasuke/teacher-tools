@@ -330,7 +330,7 @@ font-weight: 800;
                   </button>
                 </div>
                 <p id="divAutoNote" class="hidden text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5">
-                  ※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。
+                  ※わり算は九九の範囲で作ります。「わる数（上の数）」は2〜9、答えも1〜9で、全マスがわり切れます。
                 </p>
               </div>
 
@@ -574,7 +574,7 @@ font-weight: 800;
       size: 10,
       numMode: 'auto',      // 'auto' | 'manual'
       range: 'easy',        // 'easy' | 'normal' | 'hard'
-      noDuplicate: true,
+      noDuplicate: false,   // 初期状態（1年たし算10ます×1〜9）ではかぶせない設定が不可能なため許可
       noNegativeSub: true,
       divKuku: false,       // 3年わり算プリセット専用：九九の範囲（最大81÷9）で作る
       showHeader: true,
@@ -592,18 +592,45 @@ font-weight: 800;
     function loadSettings() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          state = { ...defaultState, ...parsed };
-          // 安全範囲の補正
-          state.size = Math.min(15, Math.max(3, parseInt(state.size, 10) || 10));
-          if (!['add', 'sub', 'mul', 'div'].includes(state.op)) state.op = 'add';
-          if (!['auto', 'manual'].includes(state.numMode)) state.numMode = 'auto';
-          if (!['easy', 'normal', 'hard'].includes(state.range)) state.range = 'easy';
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        // 壊れた保存データ（型違い・配列・null等）でも起動できるよう、項目ごとに検証して取り込む
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return;
+        const next = { ...defaultState };
+        if (['g1_add', 'g1_sub', 'g2_mul', 'g3_div', 'free'].includes(parsed.preset)) next.preset = parsed.preset;
+        if (['add', 'sub', 'mul', 'div'].includes(parsed.op)) next.op = parsed.op;
+        const sizeNum = Number(parsed.size);
+        if (Number.isFinite(sizeNum)) next.size = Math.min(15, Math.max(3, Math.trunc(sizeNum)));
+        if (['auto', 'manual'].includes(parsed.numMode)) next.numMode = parsed.numMode;
+        if (['easy', 'normal', 'hard'].includes(parsed.range)) next.range = parsed.range;
+        for (const k of ['noDuplicate', 'noNegativeSub', 'divKuku', 'showHeader']) {
+          if (typeof parsed[k] === 'boolean') next[k] = parsed[k];
         }
+        if (typeof parsed.printTitle === 'string') next.printTitle = parsed.printTitle.slice(0, 100);
+        if (typeof parsed.manualTopRaw === 'string') next.manualTopRaw = parsed.manualTopRaw.slice(0, 200);
+        if (typeof parsed.manualLeftRaw === 'string') next.manualLeftRaw = parsed.manualLeftRaw.slice(0, 200);
+        const validNums = (arr) => Array.isArray(arr) && arr.length <= 15 &&
+          arr.every(v => Number.isInteger(v) && v >= 1 && v <= 9999);
+        if (validNums(parsed.topNums)) next.topNums = [...parsed.topNums];
+        if (validNums(parsed.leftNums)) next.leftNums = [...parsed.leftNums];
+        // マス数と合わない数字列は捨てて、おまかせ生成し直す
+        if (next.topNums.length !== next.size || next.leftNums.length !== next.size) {
+          next.topNums = [];
+          next.leftNums = [];
+        }
+        if (next.op !== 'div') next.divKuku = false;
+        state = next;
       } catch (e) {
         state = { ...defaultState };
       }
+    }
+
+    let saveFailureWarned = false;
+    function warnSaveFailureOnce() {
+      if (saveFailureWarned) return;
+      saveFailureWarned = true;
+      console.warn('設定をブラウザに保存できませんでした');
+      showToast('設定を保存できませんでした。ブラウザの保存容量や設定をご確認ください');
     }
 
     function saveSettings() {
@@ -626,7 +653,7 @@ font-weight: 800;
           manualLeftRaw: state.manualLeftRaw
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-      } catch (e) {}
+      } catch (e) { warnSaveFailureOnce(); }
     }
 
     // ==========================================
@@ -671,8 +698,21 @@ font-weight: 800;
           [pool[i], pool[j]] = [pool[j], pool[i]];
         }
         return { nums: pool.slice(0, count), dupUsed: false };
+      } else if (pool.length < count) {
+        // 候補よりマス数が多い場合は、シャッフルした候補を循環させて
+        // 特定の数字ばかり出る偏りを抑える（例：10ます×1〜9は1〜9が1回ずつ＋1個だけ重複）
+        if (noDuplicate) dupUsed = true;
+        const nums = [];
+        while (nums.length < count) {
+          const cycle = [...pool];
+          for (let i = cycle.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cycle[i], cycle[j]] = [cycle[j], cycle[i]];
+          }
+          nums.push(...cycle);
+        }
+        return { nums: nums.slice(0, count), dupUsed };
       } else {
-        if (noDuplicate && pool.length < count) dupUsed = true;
         const nums = [];
         for (let i = 0; i < count; i++) {
           nums.push(randInt(min, max));
@@ -685,6 +725,8 @@ font-weight: 800;
      * 3年わり算プリセット専用：九九の範囲に収まる「わる数」と「わられる数」の組み合わせ。
      * どの組み合わせでも、全マスが「わられる数 ÷ わる数 ＝ 9以下の答え」になり、わられる数は最大54（81÷9の範囲内）。
      */
+    // どの組み合わせでも「わる数」は2〜9（÷1なし）、商は1〜9（九九の範囲）に収まる。
+    // ふつう／むずかしいでは左の数を2倍・3倍して商の上限を広げる。
     const KUKU_FAMILIES = [
       { tops: [2, 3, 6], lefts: [6, 12, 18] },
       { tops: [2, 4], lefts: [4, 8, 12, 16] },
@@ -695,7 +737,17 @@ font-weight: 800;
       { tops: [4, 6], lefts: [12, 24, 36] },
       { tops: [2, 4, 8], lefts: [8, 16] },
       { tops: [3, 4, 6], lefts: [12, 24] },
-      { tops: [6, 8], lefts: [24, 48] }
+      { tops: [6, 8], lefts: [24, 48] },
+      { tops: [2, 6], lefts: [6, 12, 18] },
+      { tops: [3, 6, 9], lefts: [18] },
+      { tops: [2, 8], lefts: [8, 16] },
+      { tops: [2, 3], lefts: [6, 12, 18] },
+      { tops: [3, 4], lefts: [12, 24] },
+      { tops: [4, 9], lefts: [36] },
+      { tops: [8, 9], lefts: [72] },
+      { tops: [7, 8], lefts: [56] },
+      { tops: [6, 7], lefts: [42] },
+      { tops: [3, 7], lefts: [21] }
     ];
 
     function fillByCycling(values, count) {
@@ -712,9 +764,12 @@ font-weight: 800;
     function generateKukuDivision() {
       const n = state.size;
       const fam = KUKU_FAMILIES[randInt(0, KUKU_FAMILIES.length - 1)];
+      // かんたん＝九九の範囲そのまま。ふつうは左を1〜2倍、むずかしいは2〜3倍して商を広げる
+      const factor = state.range === 'hard' ? randInt(2, 3)
+        : state.range === 'normal' ? randInt(1, 2) : 1;
       state.topNums = fillByCycling(fam.tops, n);
-      state.leftNums = fillByCycling(fam.lefts, n);
-      // このモードでは同じ数字の繰り返しが前提なので、かぶり通知は出さない
+      state.leftNums = fillByCycling(fam.lefts.map(v => v * factor), n);
+      // このモードでは同じ数字の繰り返しが前提なので、かぶり通知は出さない（注記で説明する）
       autoDupForced = false;
     }
 
@@ -726,70 +781,28 @@ font-weight: 800;
       const maxVal = RANGE_MAX[state.range] || 9;
       autoDupForced = false;
 
-      if (state.op === 'div' && state.divKuku) {
+      if (state.op === 'div') {
+        // わり算おまかせは常に九九ファミリーから作る：
+        // わる数は2〜9（÷1なし）、かんたんでは商も1〜9に収まる
         generateKukuDivision();
         return;
       }
 
-      if (state.op === 'div') {
-        // わり算：先にわる数（上の数）を1〜9で決める。最小公倍数 L が小さい組み合わせを優先する
-        // （L が大きいと「わられる数」が大きくなりすぎて低学年に合わないため、36以下を目標にする）
-        let topNums = [];
-        let L = 1;
-        let dupT = false;
-        let bestNums = null;
-        let bestL = Infinity;
-        let bestDup = false;
-
-        for (let attempt = 0; attempt < 300; attempt++) {
-          const picked = pickNumbers(n, 1, 9, state.noDuplicate);
-          const candidateL = arrayLcm(picked.nums);
-          if (candidateL < bestL) {
-            bestL = candidateL;
-            bestNums = picked.nums;
-            bestDup = picked.dupUsed;
-          }
-          if (candidateL <= 36) break;
-        }
-        if (bestNums) {
-          topNums = bestNums;
-          L = bestL;
-          dupT = bestDup;
-        }
-        // 万一300回で収まらない場合は1〜6の約数グループから安全に生成
-        if (topNums.length === 0) {
-          const safeDivisors = [1, 2, 3, 4, 6];
-          topNums = Array.from({ length: n }, (_, i) => safeDivisors[i % safeDivisors.length]);
-          L = arrayLcm(topNums);
-          dupT = state.noDuplicate && n > safeDivisors.length;
-        }
-
-        // かんたんでは「わられる数」を81までに収める（最大でも81÷9の大きさ）
-        if (state.range === 'easy' && L > 81) {
-          const safeDivisors = [1, 2, 3, 4, 6];
-          topNums = Array.from({ length: n }, (_, i) => safeDivisors[i % safeDivisors.length]);
-          L = arrayLcm(topNums);
-          dupT = state.noDuplicate && n > safeDivisors.length;
-        }
-        const qCap = state.range === 'easy' ? Math.max(1, Math.min(5, Math.floor(81 / L))) : 5;
-
-        // 左の「わられる数」は L × q（q は 1〜qCap）で作る
-        const qPicked = pickNumbers(n, 1, qCap, state.noDuplicate);
-        const leftNums = qPicked.nums.map(q => L * q);
-
-        autoDupForced = dupT || qPicked.dupUsed;
-        state.topNums = topNums;
-        state.leftNums = leftNums;
-        return;
-      }
-
       if (state.op === 'sub' && state.noNegativeSub) {
-        // ひき算（マイナスなし）：上の数を決めてから、左の数を上の最大値以上になるよう生成
-        const topPicked = pickNumbers(n, 1, Math.max(2, maxVal - 1), state.noDuplicate);
-        const maxTop = Math.max(...topPicked.nums);
-        const leftMin = maxTop;
-        const leftMax = Math.max(maxVal, leftMin + n);
-        const leftPicked = pickNumbers(n, leftMin, leftMax, state.noDuplicate);
+        // ひき算（マイナスなし）：上・左とも数字の大きさの範囲（1〜maxVal）の中に収め、
+        // 左の最小値が上の最大値以上になる境目 M を決めてから生成する。
+        // かぶせない設定では、上の候補（1〜M）と左の候補（M〜maxVal）が
+        // どちらもマス数以上ある境目だけを選ぶ（可能な場合のみ）。
+        let boundary;
+        const feasibleMin = n;              // 上の候補が n 個以上になる境目
+        const feasibleMax = maxVal - n + 1; // 左の候補が n 個以上になる境目
+        if (state.noDuplicate && feasibleMin <= feasibleMax) {
+          boundary = randInt(feasibleMin, feasibleMax);
+        } else {
+          boundary = Math.max(2, Math.min(maxVal, Math.round((maxVal + 1) / 2)));
+        }
+        const topPicked = pickNumbers(n, 1, boundary, state.noDuplicate);
+        const leftPicked = pickNumbers(n, boundary, maxVal, state.noDuplicate);
 
         autoDupForced = topPicked.dupUsed || leftPicked.dupUsed;
         state.topNums = topPicked.nums;
@@ -963,11 +976,9 @@ btn.className = active
 });
 
 document.getElementById('divAutoNote').classList.toggle('hidden', state.op!== 'div');
-document.getElementById('divAutoNote').textContent = (state.op === 'div' && state.divKuku)
-  ? '※3年わり算では、九九の範囲（最大81÷9）で答えられる数を作ります。同じ数字がくり返し出ます。'
-  : (state.range === 'easy'
-      ? '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。かんたんでは「わられる数」は81までです。'
-      : '※わり算の「わる数（上の数）」は常に 1〜9 で、全マスがわり切れる数を作ります。');
+document.getElementById('divAutoNote').textContent = state.range === 'easy'
+  ? '※わり算は九九の範囲で作ります。「わる数（上の数）」は2〜9、答えも1〜9で、全マスがわり切れます。同じ数字がくり返し出ます。'
+  : '※わり算の「わる数（上の数）」は2〜9で、全マスがわり切れる数を作ります。同じ数字がくり返し出ます。';
 document.getElementById('dupAutoNotice').classList.toggle('hidden',!(state.numMode === 'auto' && autoDupForced));
 
 // 手入力欄の必要個数表示
@@ -1205,6 +1216,20 @@ return String(str?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '
 // ==========================================
 // 5. Word (.docx) ＆ Excel (.xlsx) 書き出し
 // ==========================================
+// わり切れない／マイナスになるマスがあるまま出力しようとしたら確認する
+function confirmInvalidOutput(actionLabel) {
+const { top, left } = getCurrentActiveArrays();
+let invalidCount = 0;
+for (let r = 0; r < state.size; r++) {
+for (let c = 0; c < state.size; c++) {
+if (evaluateCell(left[r], top[c]).isInvalid) invalidCount++;
+}
+}
+if (invalidCount === 0) return true;
+const kind = state.op === 'div' ? 'わり切れないマス' : '答えがマイナスになるマス';
+return confirm(`${kind}が${invalidCount}個あります。このまま${actionLabel}しますか？`);
+}
+
 function getCurrentActiveArrays() {
 const n = state.size;
 if (state.numMode === 'manual') {
@@ -1219,6 +1244,7 @@ return { top: state.topNums, left: state.leftNums};
 }
 
 document.getElementById('downloadDocxBtn').onclick = async () => {
+if (!confirmInvalidOutput('Wordで保存')) return;
 if (!window.docx) {
 showToast('Word作成機能の読み込み中です。少し待ってからもう一度押してください');
 return;
@@ -1367,6 +1393,7 @@ showToast('問題と答えを分けたWordファイルを保存しました！')
 };
 
 document.getElementById('downloadXlsxBtn').onclick = () => {
+if (!confirmInvalidOutput('Excelで保存')) return;
 if (!window.XLSX) {
 showToast('Excel作成機能の読み込み中です。少し待ってからもう一度押してください');
 return;
@@ -1457,7 +1484,8 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
         state.size = 10;
         state.numMode = 'auto';
         state.range = 'easy';
-        state.noDuplicate = true;
+        // 10ます×1〜9では「かぶせない」が数学的に不可能なため、かぶりを許可する
+        state.noDuplicate = false;
         state.printTitle = '1ねん たし算ます計算';
         generateAutoNumbers();
       } else if (presetKey === 'g1_sub') {
@@ -1465,7 +1493,8 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
         state.size = 10;
         state.numMode = 'auto';
         state.range = 'easy';
-        state.noDuplicate = true;
+        // 10ます×1〜9では「かぶせない」が数学的に不可能なため、かぶりを許可する
+        state.noDuplicate = false;
         state.noNegativeSub = true;
         state.printTitle = '1ねん ひき算ます計算';
         generateAutoNumbers();
@@ -1474,7 +1503,8 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
         state.size = 10;
         state.numMode = 'auto';
         state.range = 'easy';
-        state.noDuplicate = true;
+        // 10ます×1〜9では「かぶせない」が数学的に不可能なため、かぶりを許可する
+        state.noDuplicate = false;
         state.printTitle = '2年 かけ算（九九）ます計算';
         generateAutoNumbers();
       } else if (presetKey === 'g3_div') {
@@ -1616,12 +1646,14 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
     };
 
     document.getElementById('printBtn').onclick = () => {
+      if (!confirmInvalidOutput('印刷')) return;
       window.print();
     };
 
     document.getElementById('pdfBtn').onclick = () => downloadCalcPdf();
 
     async function downloadCalcPdf() {
+      if (!confirmInvalidOutput('PDFで保存')) return;
       const btn = document.getElementById('pdfBtn');
       const label = btn.querySelector('span');
       if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
@@ -1686,7 +1718,7 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
       }
       saveSettings();
       renderAll();
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     });
   </script>
 

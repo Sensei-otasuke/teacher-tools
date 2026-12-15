@@ -309,6 +309,22 @@
       }
     }
 
+    // ループ再生の表示だけを停止状態に戻す（他の再生中の音は止めない）
+    function resetLoopUI() {
+      loopingAudio = null;
+      if (visualTimer) { clearTimeout(visualTimer); visualTimer = null; }
+      const thinkBtn = document.getElementById('thinkingBtn');
+      const badge = document.getElementById('loopBadge');
+      thinkBtn.classList.remove('ring-4', 'ring-sky-400', 'bg-sky-950/60');
+      badge.textContent = '繰り返し';
+      badge.className = 'absolute top-2.5 right-3 text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-700 px-1.5 py-0.5 rounded';
+      const eq = document.getElementById('eqVisualizer');
+      const st = document.getElementById('statusText');
+      eq.classList.remove('eq-active');
+      st.textContent = '準備OK';
+      st.classList.replace('text-cyan-400', 'text-emerald-400');
+    }
+
     function playSound(btn) {
       const fileName = btn.dataset.file;
       const isLoop = btn.dataset.loop === 'true';
@@ -332,7 +348,15 @@
         badge.className = 'absolute top-2.5 right-3 text-[10px] font-bold bg-sky-400 text-slate-950 px-1.5 py-0.5 rounded animate-pulse';
         setVisualStatus('繰り返し再生中', 999999);
 
-        audio.play().catch(err => { console.error('再生エラー:', fileName, err); notifyPlayError(); });
+        const onLoopPlayFailed = (err) => {
+          // すでに停止済み／別の再生に切り替わっていたら何もしない（停止操作による中断を含む）
+          if (loopingAudio !== audio) return;
+          console.error('再生エラー:', fileName, err);
+          resetLoopUI(); // 「再生中」表示のまま固着させず、停止状態に戻して再試行できるようにする
+          notifyPlayError();
+        };
+        audio.onerror = () => onLoopPlayFailed(new Error('audio error'));
+        audio.play().catch(onLoopPlayFailed);
         return;
       }
 
@@ -345,32 +369,25 @@
       player.onerror = () => { activePlayers.delete(player); notifyPlayError(); };
 
       setVisualStatus('再生中', 1200);
-      player.play().catch(err => { console.error('再生エラー:', fileName, err); notifyPlayError(); });
+      player.play().catch(err => {
+        if (!activePlayers.has(player)) return; // 全停止で中断された場合はエラー扱いしない
+        activePlayers.delete(player);
+        console.error('再生エラー:', fileName, err);
+        notifyPlayError();
+      });
     }
 
     function stopAll() {
       if (loopingAudio) {
         loopingAudio.pause();
         loopingAudio.currentTime = 0;
-        loopingAudio = null;
       }
       activePlayers.forEach(player => {
         player.pause();
         player.currentTime = 0;
       });
       activePlayers.clear();
-
-      const thinkBtn = document.getElementById('thinkingBtn');
-      const badge = document.getElementById('loopBadge');
-      thinkBtn.classList.remove('ring-4', 'ring-sky-400', 'bg-sky-950/60');
-      badge.textContent = 'LOOP';
-      badge.className = 'absolute top-2.5 right-3 text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-700 px-1.5 py-0.5 rounded';
-
-      const eq = document.getElementById('eqVisualizer');
-      const st = document.getElementById('statusText');
-      eq.classList.remove('eq-active');
-      st.textContent = '準備OK';
-      st.classList.replace('text-cyan-400', 'text-emerald-400');
+      resetLoopUI();
     }
 
     window.addEventListener('DOMContentLoaded', () => {

@@ -436,8 +436,17 @@
     // 2.5 前回の設定と内容の自動保存・復元（このブラウザの中だけ）
     // ==========================================
     const SHISHA_STORAGE_KEY = 'senseibox_shisha_v1';
+    let saveFailureWarned = false;
     function saveShishaState() {
-      try { localStorage.setItem(SHISHA_STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(SHISHA_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        if (!saveFailureWarned) {
+          saveFailureWarned = true;
+          console.warn('設定と文章をブラウザに保存できませんでした', e);
+          alert('設定と文章をブラウザに保存できませんでした。次回開いたときに内容が戻る場合があります。ブラウザの保存容量や設定をご確認ください。');
+        }
+      }
     }
     function loadShishaState() {
       try {
@@ -479,6 +488,63 @@
     // カッコの中身がひらがな・カタカナ（伸ばし棒・中黒・空白含む）のみならルビとみなす
     const RUBY_ONLY_REGEX = /^[ぁ-んァ-ヶー・\s　]+$/;
 
+    // 読みを対象漢字数に分ける。ン・ッ・小書き仮名・長音は前の音に付けて数える
+    // （例：漢字（かんじ）→かん／じ、学校（がっこう）→がっ／こう、目標（もくひょう）→もく／ひょう）
+    function splitRuby(rubyStr, targetCount) {
+      const chars = Array.from(rubyStr);
+      if (targetCount <= 1) return [rubyStr];
+      const small = new Set(['ゃ', 'ゅ', 'ょ', 'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'ゎ', 'ャ', 'ュ', 'ョ', 'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ヮ']);
+      const vowelOf = (ch) => {
+        if ('あかさたなはまやらわがざだばぱぁゃ'.includes(ch)) return 'a';
+        if ('いきしちにひみりぎじぢびぴぃ'.includes(ch)) return 'i';
+        if ('うくすつぬふむゆるぐずづぶぷぅゅ'.includes(ch)) return 'u';
+        if ('えけせてねへめれげぜでべぺぇ'.includes(ch)) return 'e';
+        if ('おこそとのほもよろをごぞどぼぽぉょ'.includes(ch)) return 'o';
+        return '';
+      };
+      // 音の単位に分ける（weight：ン・ッ・長音など2拍分は2、小書き仮名は0）
+      const units = [];
+      for (const ch of chars) {
+        const prev = units[units.length - 1];
+        const prevLast = prev ? Array.from(prev.text).pop() : '';
+        const isLongVowel = prev && ((ch === 'う' && (vowelOf(prevLast) === 'o' || vowelOf(prevLast) === 'u')) ||
+          (ch === 'い' && (vowelOf(prevLast) === 'e' || vowelOf(prevLast) === 'i')) ||
+          (ch === 'ー') || (vowelOf(ch) && vowelOf(ch) === vowelOf(prevLast) && 'あいうえお'.includes(ch)));
+        if (prev && (small.has(ch) || ch === 'ん' || ch === 'ン' || ch === 'っ' || ch === 'ッ' || isLongVowel)) {
+          prev.text += ch;
+          if (!small.has(ch)) prev.weight += 1;
+        } else {
+          units.push({ text: ch, weight: 1 });
+        }
+      }
+      if (units.length < targetCount) {
+        // 音の単位より対象字数が多い場合は文字数で均等に分ける
+        const parts = [];
+        for (let t = 0; t < targetCount; t++) {
+          const a = Math.floor((t * chars.length) / targetCount);
+          const b = Math.floor(((t + 1) * chars.length) / targetCount);
+          parts.push(chars.slice(a, b).join(''));
+        }
+        return parts;
+      }
+      const base = Math.floor(units.length / targetCount);
+      const remainder = units.length % targetCount;
+      // 先頭が2拍分の音（かん・きょう等）なら余りを後ろへ、そうでなければ前へ寄せる
+      // （かんさつ→かん／さつ、ことば→こと／ば、もくひょう→もく／ひょう）
+      const extraToLater = units[0].weight >= 2;
+      const parts = [];
+      let idx = 0;
+      for (let t = 0; t < targetCount; t++) {
+        let take = base;
+        if (remainder > 0) {
+          if (extraToLater ? t >= targetCount - remainder : t < remainder) take += 1;
+        }
+        parts.push(units.slice(idx, idx + take).map(u => u.text).join(''));
+        idx += take;
+      }
+      return parts;
+    }
+
     function parseLineToCells(lineText) {
       // 行末などの ≪メモ≫ を吹き出しとして抽出
       const calloutParts = [];
@@ -511,30 +577,51 @@
           }
         }
 
-        // カッコ書きチェック：ふりがな欄ON かつ 中身がひらがな・カタカナのみの場合だけルビにする
+        // カッコ書きチェック：中身がひらがな・カタカナのみで、直前に漢字がある場合だけルビ記法とみなす
         // ※（水）や (1) や（例）などはそのまま通常のカッコ文字として1マスずつ展開する
+        // ※ふりがな欄OFFのときは、読み部分を除去して本文の漢字だけを表示する（記法がそのまま印刷されない）
         if (chars[i] === '(' || chars[i] === '（') {
           const closeChar = chars[i] === '(' ? ')' : '）';
           const closeIdx = chars.indexOf(closeChar, i + 1);
           if (closeIdx !== -1 && tokens.length > 0 && closeIdx - i <= 15) {
             const innerStr = chars.slice(i + 1, closeIdx).join('');
-            if (state.hasFurigana && RUBY_ONLY_REGEX.test(innerStr)) {
+            if (RUBY_ONLY_REGEX.test(innerStr)) {
               const rubyStr = innerStr.replace(/[\s　]/g, '');
-              let targetCount = 0;
-              for (let b = tokens.length - 1; b >= 0 && targetCount < 5; b--) {
+              // 直前の漢字連続の長さ
+              let kanjiRun = 0;
+              for (let b = tokens.length - 1; b >= 0 && kanjiRun < 5; b--) {
                 const ch = tokens[b].char;
-                if (/[\u4E00-\u9FFF々ヶ〆]/.test(ch)) {
-                  targetCount++;
+                if (/[\u4E00-\u9FFF々ヶ〆]/.test(ch) && !tokens[b].badge) {
+                  kanjiRun++;
                 } else {
                   break;
                 }
               }
-              if (targetCount > 0) {
-                const startIdx = tokens.length - targetCount;
-                for (let t = 0; t < targetCount; t++) {
-                  const rStart = Math.floor((t * rubyStr.length) / targetCount);
-                  const rEnd = Math.floor(((t + 1) * rubyStr.length) / targetCount);
-                  tokens[startIdx + t].ruby = rubyStr.slice(rStart, rEnd);
+              if (kanjiRun > 0 && rubyStr.length > 0) {
+                // 対象字数は「読みの長さ÷対象字数」が1字あたり約1.7音に最も近くなる字数を選ぶ。
+                // 例：日本学校（がっこう）は読み4音→2字（学校）、日本学校（にほんがっこう）は読み7音→4字。
+                // 漢字連続を全部対象にすると「日＝が・本＝っ」のようにずれるため。
+                let targetCount = 1;
+                let bestScore = Infinity;
+                const maxTarget = Math.min(kanjiRun, rubyStr.length);
+                for (let t = 1; t <= maxTarget; t++) {
+                  const score = Math.abs(rubyStr.length / t - 1.7);
+                  if (score < bestScore) {
+                    bestScore = score;
+                    targetCount = t;
+                  }
+                }
+                // 気持（きも）ち のように読み2音＋送り仮名が続く場合は2字を対象にする
+                const nextChar = chars[closeIdx + 1] || '';
+                if (rubyStr.length === 2 && kanjiRun >= 2 && 'ちしくいうるすつぶむぐ'.includes(nextChar)) {
+                  targetCount = 2;
+                }
+                if (state.hasFurigana) {
+                  const startIdx = tokens.length - targetCount;
+                  const parts = splitRuby(rubyStr, targetCount);
+                  for (let t = 0; t < targetCount; t++) {
+                    tokens[startIdx + t].ruby = parts[t] || '';
+                  }
                 }
                 i = closeIdx + 1;
                 continue;
@@ -553,7 +640,14 @@
 
     // 原稿用紙の禁則処理：句読点・閉じカッコが行頭（列の最上部）に来てしまう場合は、
     // 直前の文字と同じマスに入れる（例：列の最下部で「す。」や「す。」」を1マスに）
-    const KINSOKU_CHARS = new Set([...TOP_RIGHT_PUNCT, '」', '』', '）', ')', '】', '〕', '〉', '》', '］', ']']);
+    const KINSOKU_CHARS = new Set([
+      ...TOP_RIGHT_PUNCT,
+      '」', '』', '）', ')', '】', '〕', '〉', '》', '］', ']',
+      // 小書き仮名・長音・感嘆符・疑問符も行頭に来ないようにする
+      'ぁ', 'ぃ', 'ぅ', 'ぇ', 'ぉ', 'っ', 'ゃ', 'ゅ', 'ょ', 'ゎ',
+      'ァ', 'ィ', 'ゥ', 'ェ', 'ォ', 'ッ', 'ャ', 'ュ', 'ョ', 'ヮ',
+      'ー', '！', '？', '!', '?'
+    ]);
     function applyKinsoku(cells, charsPerLine) {
       const excess = cells.length - charsPerLine;
       if (excess < 1 || excess > 3) return cells;
@@ -1138,43 +1232,49 @@
       document.getElementById('sheetTitleInput').value = state.sheetTitle;
     }
 
-    function applyPreset(presetName) {
-      if (presetName === 'shisha_low') {
-        Object.assign(state, {
-          paper: 'A4', orientation: 'portrait', direction: 'vertical', shishaMode: 'copy_blank',
-          sizeMode: 'count', charsPerLine: 12, linesCount: 8, hasFurigana: true, crossLeader: true,
-          color: 'green', showHeader: true, sheetTitle: 'ししゃ プリント',
-          rawText: '　春(はる)の　朝(あさ)、\n小さな　花が　さきました。\n「きれいだな。」\nと、声(こえ)が　出ました。'
-        });
-      } else if (presetName === 'shisha_trace') {
-        Object.assign(state, {
-          paper: 'A4', orientation: 'portrait', direction: 'vertical', shishaMode: 'trace_blank',
-          sizeMode: 'count', charsPerLine: 10, linesCount: 8, hasFurigana: true, crossLeader: true,
-          color: 'green', traceShade: 'normal', showHeader: true, sheetTitle: 'なぞりがき れんしゅう',
-          rawText: '　あいうえお　かきくけこ\n　お日さまが　のぼる。\n　元気(げんき)に　あいさつ。\n　ありがとう。'
-        });
-      } else if (presetName === 'shisha_mid') {
-        Object.assign(state, {
-          paper: 'A4', orientation: 'portrait', direction: 'vertical', shishaMode: 'copy_blank',
-          sizeMode: 'count', charsPerLine: 15, linesCount: 10, hasFurigana: true, crossLeader: false,
-          color: 'green', showHeader: true, sheetTitle: '視写プリント',
-          rawText: '　自然(しぜん)の中(なか)には、\nたくさんの　ふしぎが\nかくれている。\n　よく　観察(かんさつ)して、\n発見(はっけん)を　記録(きろく)しよう。'
-        });
-      } else if (presetName === 'note_kokugo') {
-        Object.assign(state, {
-          paper: 'B5', orientation: 'portrait', direction: 'vertical', shishaMode: 'model_only',
-          sizeMode: 'count', charsPerLine: 15, linesCount: 10, hasFurigana: true, crossLeader: false,
-          color: 'green', showHeader: true, sheetTitle: '国語ノートの書き方見本',
-          rawText: '　十一月二十五日（水）≪日付を書く≫\n【めあて】場面(ばめん)の様子(ようす)を想像(そうぞう)しよう。\n\n　主人公(しゅじんこう)の気持(きも)ちが\n変化(へんか)した　理由(りゆう)は、\n友(とも)だちの　言葉(ことば)にある。≪１マスあける≫\n\n【まとめ】会話文(かいわぶん)に気をつけて読むと\n気持(きも)ちの変化(へんか)がよくわかる。'
-        });
-      } else if (presetName === 'shisha_horiz') {
-        Object.assign(state, {
-          paper: 'A4', orientation: 'portrait', direction: 'horizontal', shishaMode: 'copy_blank',
-          sizeMode: 'count', charsPerLine: 16, linesCount: 10, hasFurigana: false, crossLeader: false,
-          color: 'blue', showHeader: true, sheetTitle: 'よこがき 視写プリント',
-          rawText: 'きょうは　いい　てんきです。\nみんなで　きょうりょくしよう。\n目標(もくひょう)を　もって\nまいにち　がんばろう。'
-        });
+    const PRESET_DEFS = {
+      shisha_low: {
+        paper: 'A4', orientation: 'portrait', direction: 'vertical', shishaMode: 'copy_blank',
+        sizeMode: 'count', charsPerLine: 12, linesCount: 8, hasFurigana: true, crossLeader: true,
+        color: 'green', showHeader: true, sheetTitle: 'ししゃ プリント',
+        rawText: '　春(はる)の　朝(あさ)、\n小さな　花が　さきました。\n「きれいだな。」\nと、声(こえ)が　出ました。'
+      },
+      shisha_trace: {
+        paper: 'A4', orientation: 'portrait', direction: 'vertical', shishaMode: 'trace_blank',
+        sizeMode: 'count', charsPerLine: 10, linesCount: 8, hasFurigana: true, crossLeader: true,
+        color: 'green', traceShade: 'normal', showHeader: true, sheetTitle: 'なぞりがき れんしゅう',
+        rawText: '　あいうえお　かきくけこ\n　お日さまが　のぼる。\n　元気(げんき)に　あいさつ。\n　ありがとう。'
+      },
+      shisha_mid: {
+        paper: 'A4', orientation: 'portrait', direction: 'vertical', shishaMode: 'copy_blank',
+        sizeMode: 'count', charsPerLine: 15, linesCount: 10, hasFurigana: true, crossLeader: false,
+        color: 'green', showHeader: true, sheetTitle: '視写プリント',
+        rawText: '　自然(しぜん)の中(なか)には、\nたくさんの　ふしぎが\nかくれている。\n　よく　観察(かんさつ)して、\n発見(はっけん)を　記録(きろく)しよう。'
+      },
+      note_kokugo: {
+        paper: 'B5', orientation: 'portrait', direction: 'vertical', shishaMode: 'model_only',
+        sizeMode: 'count', charsPerLine: 15, linesCount: 10, hasFurigana: true, crossLeader: false,
+        color: 'green', showHeader: true, sheetTitle: '国語ノートの書き方見本',
+        rawText: '　十一月二十五日（水）≪日付を書く≫\n【めあて】場面(ばめん)の様子(ようす)を想像(そうぞう)しよう。\n\n　主人公(しゅじんこう)の気持(きも)ちが\n変化(へんか)した　理由(りゆう)は、\n友(とも)だちの　言葉(ことば)にある。≪１マスあける≫\n\n【まとめ】会話文(かいわぶん)に気をつけて読むと\n気持(きも)ちの変化(へんか)がよくわかる。'
+      },
+      shisha_horiz: {
+        paper: 'A4', orientation: 'portrait', direction: 'horizontal', shishaMode: 'copy_blank',
+        sizeMode: 'count', charsPerLine: 16, linesCount: 10, hasFurigana: false, crossLeader: false,
+        color: 'blue', showHeader: true, sheetTitle: 'よこがき 視写プリント',
+        rawText: 'きょうは　いい　てんきです。\nみんなで　きょうりょくしよう。\n目標(もくひょう)を　もって\nまいにち　がんばろう。'
       }
+    };
+
+    function applyPreset(presetName) {
+      const def = PRESET_DEFS[presetName];
+      if (!def) return;
+      // 入力中の文章がプリセットの例文と違う場合は、上書き前に確認する
+      // （空欄・例文のままなら確認なしで切り替えられる）
+      const isPresetText = Object.values(PRESET_DEFS).some(d => d.rawText === state.rawText);
+      if (state.rawText.trim() && !isPresetText && state.rawText !== def.rawText) {
+        if (!confirm('プリセットを適用すると、入力中の文章が例文に置き換わります。よろしいですか？')) return;
+      }
+      Object.assign(state, def);
       // 前のプリセット・モードの状態を持ち越さない
       state.hideModelText = false;
       if (presetName !== 'shisha_trace') state.traceShade = 'normal';

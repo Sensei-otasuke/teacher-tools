@@ -331,16 +331,18 @@ function computeAssignments(board, groups) {
   const flat = groups.flat();
   const cards = [];
   const notes = [];
+  if (duties.length === 0) notes.push('当番場所がありません。設定の「場所を追加」から追加してください。');
 
   if (board.mode === 'group') {
     let eff = groups;
     let auto = false;
     if (eff.length <= 1 && flat.length > 0 && duties.length > 0) {
-      // 空行がない場合は当番場所の数で自動等分する
+      // 空行がない場合は当番場所の数ぶんの班にラウンドロビンで等分する
+      // （連続ブロックで割ると割り切れない人数で班数が場所数より少なくなり、
+      //  同じ班が2か所に割り当てられてしまう。ラウンドロビンなら班数＝場所数で人数差は1以内）
       auto = true;
-      const size = Math.max(1, Math.ceil(flat.length / duties.length));
-      eff = [];
-      for (let i = 0; i < flat.length; i += size) eff.push(flat.slice(i, i + size));
+      eff = Array.from({ length: duties.length }, () => []);
+      flat.forEach((name, i) => eff[i % duties.length].push(name));
     }
     const used = new Set();
     duties.forEach((duty, di) => {
@@ -348,7 +350,14 @@ function computeAssignments(board, groups) {
         cards.push({ duty, badge: '', members: [{ name: '—', weekday: null }] });
         return;
       }
-      const gi = (di + off) % eff.length;
+      // 班数＜場所数のときは同じ班を2か所に割り当てず、担当なしの場所を作る（空き場所も週ごとに回る）
+      const gi = eff.length >= duties.length
+        ? (di + off) % eff.length
+        : ((di - off) % duties.length + duties.length) % duties.length;
+      if (gi >= eff.length || eff[gi].length === 0) {
+        cards.push({ duty, badge: '担当なし', members: [{ name: '—', weekday: null }] });
+        return;
+      }
       used.add(gi);
       const members = eff[gi].map((name, mi) => ({
         name,
@@ -356,6 +365,10 @@ function computeAssignments(board, groups) {
       }));
       cards.push({ duty, badge: `${gi + 1}班・${eff[gi].length}名`, members });
     });
+    const filledGroups = eff.filter((g) => g.length > 0).length;
+    if (duties.length > 0 && filledGroups < duties.length) {
+      notes.push(`⚠️ 班数（${filledGroups}班）が当番場所（${duties.length}か所）より少ないため、${duties.length - filledGroups}か所は担当なしになっています。名簿の空行で班を増やすか、当番場所を減らしてください。`);
+    }
     const rest = [];
     eff.forEach((g, gi) => { if (!used.has(gi)) rest.push(`${gi + 1}班`); });
     if (rest.length) notes.push(`今週お休みの班: ${rest.join('、')}`);
@@ -369,7 +382,14 @@ function computeAssignments(board, groups) {
     const halfArr = isFront ? front : back;
     const turn = Math.floor(off / 2);
     const totalCap = duties.reduce((s, d) => s + (d.count || 0), 0);
-    const rotated = rotateArr(halfArr, halfArr.length ? (turn * totalCap) % halfArr.length : 0);
+    // 定員合計が半分の人数と一致（またはその倍数）すると、ずらし幅が人数の倍数になって
+    // 毎回同じ担当に固定されてしまう。その場合は1人ずつずらして担当場所を回す
+    let step = totalCap;
+    if (halfArr.length > 1 && step % halfArr.length === 0) step = 1;
+    const rotated = rotateArr(halfArr, halfArr.length ? (turn * step) % halfArr.length : 0);
+    if (totalCap > halfArr.length) {
+      notes.push(`⚠️ 担当人数の合計（${totalCap}名）が半分グループの人数（${halfArr.length}名）より多いため、担当が足りない場所があります。`);
+    }
     let idx = 0;
     duties.forEach((duty) => {
       const members = [];
@@ -414,11 +434,12 @@ function sanitizeRoster(r) {
 function sanitizeBoard(raw, presetDuties, keepMode) {
   const src = raw && typeof raw === 'object' ? raw : {};
   let duties;
-  if (Array.isArray(src.duties) && src.duties.length) {
+  if (Array.isArray(src.duties)) {
+    // 空配列は「場所を全部消した」という保存状態。プリセットに戻さない
     duties = src.duties.map((d) => ({
-      name: typeof d.name === 'string' ? d.name : '担当場所',
-      icon: typeof d.icon === 'string' ? d.icon : '📌',
-      count: Math.min(10, Math.max(1, parseInt(d.count, 10) || 1)),
+      name: d && typeof d.name === 'string' ? d.name : '担当場所',
+      icon: d && typeof d.icon === 'string' ? d.icon : '📌',
+      count: Math.min(10, Math.max(1, parseInt(d && d.count, 10) || 1)),
     }));
   } else {
     duties = JSON.parse(JSON.stringify(presetDuties));
@@ -526,12 +547,28 @@ function migrateData(parsed, presets) {
     }
 
     function loadStorage() {
-      const raw = localStorage.getItem('sb_toban_app_state');
+      let raw = null;
+      try {
+        raw = localStorage.getItem('sb_toban_app_state');
+      } catch (e) {
+        console.error(e);
+        return;
+      }
       if (raw) {
         try {
           state.data = migrateData(JSON.parse(raw), DEFAULT_PRESETS);
         } catch (e) {
           console.error(e);
+          // 壊れた保存データを消さずに別キーへ退避してから初期状態で起動する（あとで復旧できるように）
+          const backupKey = `sb_toban_app_state_corrupt_${new Date().toISOString().replace(/[:.]/g, '-')}`;
+          let backedUp = false;
+          try {
+            localStorage.setItem(backupKey, raw);
+            backedUp = true;
+          } catch (e2) { console.error(e2); }
+          alert(backedUp
+            ? `保存データが壊れていたため、初期状態で起動しました。元のデータはこの端末に「${backupKey}」として退避してあります（復旧が必要な場合は開発者にお知らせください）。`
+            : '保存データが壊れていたため、初期状態で起動しました。');
         }
       }
     }
@@ -661,8 +698,11 @@ function migrateData(parsed, presets) {
         if (countInput) {
           countInput.onchange = (e) => { duty.count = Math.min(10, Math.max(1, parseInt(e.target.value, 10) || 1)); e.target.value = duty.count; saveStorage(); renderBoard(); };
         }
-        item.querySelector('.delete-duty-btn').onclick = () => {
+        item.querySelector('.delete-duty-btn').onclick = (e) => {
           if (!confirm(`当番場所「${duty.name}」を削除しますか？`)) return;
+          // 削除ボタンにフォーカスが残ると編集リストが再描画されず、古い並びのまま
+          // 次の削除で別の場所が消えてしまう。先にフォーカスを外して再描画させる
+          e.currentTarget.blur();
           active.duties.splice(idx, 1);
           saveStorage();
           renderBoard();
@@ -721,21 +761,31 @@ function migrateData(parsed, presets) {
 
     // 席替えメーカーからの名簿インポート（共通名簿へ）
     function importFromSekigae() {
-      const sekigaeRaw = localStorage.getItem('sekigae_app_state');
+      let sekigaeRaw = null;
+      try { sekigaeRaw = localStorage.getItem('sekigae_app_state'); } catch (e) { console.error(e); }
       if (!sekigaeRaw) {
         alert('席替えメーカーの保存データが見つかりませんでした。');
         return;
       }
       try {
         const sekigae = JSON.parse(sekigaeRaw);
-        if (sekigae.roster && sekigae.roster.length > 0) {
+        const entries = Array.isArray(sekigae.roster) ? sekigae.roster.filter((n) => typeof n === 'string') : [];
+        const names = entries.map((n) => n.trim()).filter(Boolean);
+        if (names.length > 0) {
           const currentCount = parseGroups(state.data.rosterText).flat().length;
-          if (currentCount > 0 && !confirm(`現在の名簿（${currentCount}名）を、席替えメーカーの名簿（${sekigae.roster.length}名）で上書きしますか？`)) return;
-          state.data.rosterText = sekigae.roster.join('\n');
+          if (currentCount > 0 && !confirm(`現在の名簿（${currentCount}名）を、席替えメーカーの名簿（${names.length}名）で上書きしますか？`)) return;
+          // 当番表では空行＝班の区切りなので、欠番（空行）は名簿に入れない。
+          // 番号付きの名前（「3 佐藤」など）はそのまま残るため出席番号はずれない
+          const blankCount = entries.length - names.length;
+          state.data.rosterText = names.join('\n');
           document.getElementById('rosterInput').value = state.data.rosterText;
           saveStorage();
           renderBoard();
-          alert(`席替えメーカーから名簿（${sekigae.roster.length}名）を読み込みました！`);
+          const warnings = [];
+          if (blankCount > 0) warnings.push(`欠番（空行）${blankCount}件は当番表では除きました。`);
+          if (entries.length > 64) warnings.push('名簿が64名を超えています（グッドノートメーカー連携では64名までしか渡りません）。');
+          if (names.some((n) => n.length > 10)) warnings.push('10文字を超える名前があります（グッドノートメーカー連携では10文字で切れます）。');
+          alert(`席替えメーカーから名簿（${names.length}名）を読み込みました！` + (warnings.length ? `\n※ ${warnings.join('\n※ ')}` : ''));
         } else {
           alert('席替えメーカーに登録された名簿が空でした。');
         }
@@ -967,7 +1017,8 @@ function migrateData(parsed, presets) {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const hadStorage = !!localStorage.getItem('sb_toban_app_state');
+      let hadStorage = false;
+      try { hadStorage = !!localStorage.getItem('sb_toban_app_state'); } catch (e) { console.error(e); }
       loadStorage();
       if (hadStorage) saveStorage(); // 旧形式からの移行結果を保存しておく
       setupEventListeners();

@@ -430,6 +430,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div>
 <label class="lbl" for="studentNamesObs">名簿（任意・1行に1人）</label>
 <textarea id="studentNamesObs" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="studentNamesWarn hidden text-xs font-black mt-1.5" style="color: #B45309;" role="alert"></p>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。座席表にも同じ名簿が使われます。</p>
 </div>
 <div class="fold">
@@ -582,6 +583,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div>
 <label class="lbl" for="studentNamesRoster">名簿（任意・1行に1人）</label>
 <textarea id="studentNamesRoster" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="studentNamesWarn hidden text-xs font-black mt-1.5" style="color: #B45309;" role="alert"></p>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">名前はこの端末の中だけに保存されます。共有リンクには含まれません。観察記録・座席表にも同じ名簿が使われます。</p>
 </div>
 <div>
@@ -712,6 +714,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <div>
 <label class="lbl" for="studentNamesSeat">名簿（任意・1行に1人）</label>
 <textarea id="studentNamesSeat" class="txt-input studentNamesInput" rows="4" placeholder="出席番号の順に、1行に1人ずつ入力すると名前も印刷されます"></textarea>
+<p class="studentNamesWarn hidden text-xs font-black mt-1.5" style="color: #B45309;" role="alert"></p>
 <p class="text-xs font-bold mt-1.5" style="color: var(--warm-gray);">児童観察記録と共通の名簿です。名前はこの端末の中だけに保存され、共有リンクには含まれません。</p>
 </div>
 <div class="fold">
@@ -1124,30 +1127,61 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       sections: [{ layout: 'weekly', count: 10, name: '' }]
     };
 
-    let state = { ...DEFAULT_STATE };
+    let state = freshDefaultState();
 
     function clampNum(val, min, max, fallback) {
+      if (typeof val === 'boolean' || val === null || val === '' || Array.isArray(val) || typeof val === 'object') return fallback;
       const n = Number(val);
       if (!Number.isFinite(n)) return fallback;
       return Math.min(max, Math.max(min, Math.round(n)));
     }
 
+    function isPlainObject(v) {
+      return !!v && typeof v === 'object' && !Array.isArray(v);
+    }
+
+    // 'YYYY-MM-DD' が実在する日付かどうか（2026-02-30 のような繰り上がりを弾く）
+    function isValidIsoDate(v) {
+      if (typeof v !== 'string') return false;
+      const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return false;
+      const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+    }
+
     function freshDefaultState() {
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      // 初回訪問（保存データなし）でも学期セットが空にならないよう既定学期を入れる
+      if (!Array.isArray(s.terms) || s.terms.length === 0) {
+        s.terms = defaultTerms(s.termSystem, s.schoolYear);
+      }
+      return s;
     }
 
     function loadState() {
+      let raw = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        applyRawState(JSON.parse(raw));
+        raw = localStorage.getItem(STORAGE_KEY);
       } catch (e) {
         state = freshDefaultState();
+        showStorageWarning('この端末の保存データを読み取れませんでした。初期設定で開いています。変更が保存されない場合があります。');
+        return;
+      }
+      if (!raw) { state = freshDefaultState(); return; }
+      try {
+        if (!applyRawState(JSON.parse(raw))) throw new Error('invalid saved state');
+      } catch (e) {
+        state = freshDefaultState();
+        showStorageWarning('保存されていた設定を読み取れなかったため、初期設定で開きました。');
       }
     }
 
+    // 復元に成功したら true。壊れたデータでは今の state をそのまま残して false。
     function applyRawState(p) {
-      if (!p || typeof p !== 'object') return;
+      if (!isPlainObject(p)) return false;
+      const prevState = state;
       state = freshDefaultState();
       try {
 
@@ -1161,7 +1195,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         state.periods = clampNum(p.periods, 4, 7, 6);
         state.twoRows = typeof p.twoRows === 'boolean' ? p.twoRows : true;
         state.showTime = typeof p.showTime === 'boolean' ? p.showTime : false;
-        if (typeof p.startTime === 'string' && /^\d{2}:\d{2}$/.test(p.startTime)) state.startTime = p.startTime;
+        if (typeof p.startTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.startTime)) state.startTime = p.startTime;
         state.periodMinutes = clampNum(p.periodMinutes, 15, 120, 45);
         state.goalRow = typeof p.goalRow === 'boolean' ? p.goalRow : true;
         state.memoRow = typeof p.memoRow === 'boolean' ? p.memoRow : true;
@@ -1197,21 +1231,34 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         }
         state.rosterBoxes = typeof p.rosterBoxes === 'boolean' ? p.rosterBoxes : true;
         state.rosterChecks = Array.isArray(p.rosterChecks)
-          ? [...new Set(p.rosterChecks.filter(k => typeof k === 'string' && /^\d{1,2}-[0-5]$/.test(k)))].slice(0, 240)
+          ? [...new Set(p.rosterChecks.filter(k => {
+              if (typeof k !== 'string') return false;
+              const m = k.match(/^(\d{1,2})-([0-5])$/);
+              return !!m && Number(m[1]) >= 1 && Number(m[1]) <= 40;
+            }))].slice(0, 240)
           : [];
 
         // 拡張設定（マトリクス・対応聞き取り表・カラーパレット）の復元
         if (['check', 'shoken', 'support'].includes(p.rosterPreset)) state.rosterPreset = p.rosterPreset;
         if (Array.isArray(p.rosterColTypes)) {
-          state.rosterColTypes = p.rosterColTypes.slice(0, 6).map(t => ['check', 'free', 'ruled'].includes(t) ? t : 'check');
+          state.rosterColTypes = [0, 1, 2, 3, 4, 5].map(i =>
+            ['check', 'free', 'ruled'].includes(p.rosterColTypes[i]) ? p.rosterColTypes[i] : 'check');
         }
         if (typeof p.rosterFreeGrid === 'boolean') state.rosterFreeGrid = p.rosterFreeGrid;
-        if (Array.isArray(p.rosterColWidths)) state.rosterColWidths = p.rosterColWidths.slice(0, 6);
+        if (Array.isArray(p.rosterColWidths) && p.rosterColWidths.length > 0 &&
+            p.rosterColWidths.every(w => typeof w === 'number' && Number.isFinite(w) && w >= 0.1 && w <= 10)) {
+          state.rosterColWidths = p.rosterColWidths.slice(0, 6);
+        } else {
+          state.rosterColWidths = null;
+        }
         if (['compact', 'roomy', 'large'].includes(p.rosterRowMode)) state.rosterRowMode = p.rosterRowMode;
         if (typeof p.recordTitle === 'string') state.recordTitle = p.recordTitle.slice(0, 30);
         if ([9, 10, 12].includes(Number(p.recordRuleMm))) state.recordRuleMm = Number(p.recordRuleMm);
         if (typeof p.recordFreeArea === 'boolean') state.recordFreeArea = p.recordFreeArea;
-        if (typeof p.recordFreeRatio === 'number') state.recordFreeRatio = p.recordFreeRatio;
+        if (typeof p.recordFreeRatio === 'number' && Number.isFinite(p.recordFreeRatio)) {
+          state.recordFreeRatio = Math.min(0.8, Math.max(0, p.recordFreeRatio));
+        }
+        if (state.recordFreeArea && !(state.recordFreeRatio > 0)) state.recordFreeRatio = 0.34;
         if (typeof p.recordHeaderFields === 'boolean') state.recordHeaderFields = p.recordHeaderFields;
         if (typeof p.colorPaletteEnabled === 'boolean') state.colorPaletteEnabled = p.colorPaletteEnabled;
         state.headerFields = typeof p.headerFields === 'boolean' ? p.headerFields : true;
@@ -1223,7 +1270,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
         state.subjectsEnabled = typeof p.subjectsEnabled === 'boolean' ? p.subjectsEnabled : false;
         state.subjects = {};
-        if (p.subjects && typeof p.subjects === 'object') {
+        if (isPlainObject(p.subjects)) {
           for (const [k, v] of Object.entries(p.subjects)) {
             if (/^[0-5]_[0-6]$/.test(k) && typeof v === 'string') state.subjects[k] = v.slice(0, 6);
           }
@@ -1232,17 +1279,18 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         if (typeof p.notebookTitle === 'string') state.notebookTitle = p.notebookTitle.slice(0, 50);
         if (['frame', 'ruled', 'minimal'].includes(p.coverDesign)) state.coverDesign = p.coverDesign;
         state.weekDatesEnabled = typeof p.weekDatesEnabled === 'boolean' ? p.weekDatesEnabled : false;
-        if (typeof p.termStartDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.termStartDate)) state.termStartDate = p.termStartDate;
+        if (isValidIsoDate(p.termStartDate)) state.termStartDate = p.termStartDate;
         if (typeof p.seatingTitle === 'string') state.seatingTitle = p.seatingTitle.slice(0, 50);
         state.seatRows = clampNum(p.seatRows, 1, 8, 5);
         state.seatCols = clampNum(p.seatCols, 1, 8, 6);
         if (['bottom', 'top'].includes(p.boardPos)) state.boardPos = p.boardPos;
         if (typeof p.monthlyTitle === 'string') state.monthlyTitle = p.monthlyTitle.slice(0, 50);
         if (p.monthlyStartDow === 'mon' || p.monthlyStartDow === 'sun') state.monthlyStartDow = p.monthlyStartDow;
-        if (p.events && typeof p.events === 'object' && !Array.isArray(p.events)) {
+        if (isPlainObject(p.events)) {
           const ev = {};
           for (const [k, v] of Object.entries(p.events)) {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string' && v.trim()) {
+            const evYear = Number(k.slice(0, 4));
+            if (isValidIsoDate(k) && evYear >= 2020 && evYear <= 2035 && typeof v === 'string' && v.trim()) {
               ev[k] = v.trim().slice(0, 10);
               if (Object.keys(ev).length >= 200) break;
             }
@@ -1250,10 +1298,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           state.events = ev;
         }
         if (Array.isArray(p.studentNames)) {
-          state.studentNames = p.studentNames
-            .filter(n => typeof n === 'string')
-            .map(n => n.slice(0, 10))
-            .slice(0, 64);
+          // 空行・不正要素も位置を保つ（出席番号がずれないように filter しない）
+          state.studentNames = p.studentNames.slice(0, 64)
+            .map(n => typeof n === 'string' ? n.slice(0, 10) : '');
         }
         if (['std', 'big', 'max'].includes(p.nameSize)) state.nameSize = p.nameSize;
         state.monthlyYear = clampNum(p.monthlyYear, 2026, 2028, 2026);
@@ -1265,8 +1312,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         state.pageNumbersEnabled = typeof p.pageNumbersEnabled === 'boolean' ? p.pageNumbersEnabled : true;
         if (typeof p.coverSubText === 'string') state.coverSubText = p.coverSubText.slice(0, 60);
         state.sections = sanitizeSections(p.sections, p);
+        return true;
       } catch (e) {
-        state = freshDefaultState();
+        state = prevState;
+        return false;
       }
     }
 
@@ -1279,9 +1328,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               layout: s.layout,
               count: clampNum(s.count, 1, 50, 10),
               name: typeof s.name === 'string' ? s.name.slice(0, 30) : '',
-              ym: typeof s.ym === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s.ym) ? s.ym : '',
+              ym: typeof s.ym === 'string' && /^(202[5-9]|2030)-(0[1-9]|1[0-2])$/.test(s.ym) ? s.ym : '',
               term: typeof s.term === 'string' ? s.term.slice(0, 12) : '',
-              startMonday: typeof s.startMonday === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.startMonday) ? s.startMonday : '',
+              startMonday: isValidIsoDate(s.startMonday) ? s.startMonday : '',
               periodLabel: typeof s.periodLabel === 'string' ? s.periodLabel.slice(0, 30) : ''
             });
           }
@@ -1296,10 +1345,36 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return out;
     }
 
+    let storageWarningActive = false;
+    function showStorageWarning(message) {
+      const wrap = document.getElementById('pdfStatusAlert');
+      if (!wrap) return;
+      const p = wrap.querySelector('p');
+      if (p) p.textContent = message;
+      wrap.classList.remove('hidden');
+      storageWarningActive = true;
+    }
+    function clearStorageWarning() {
+      if (!storageWarningActive) return;
+      storageWarningActive = false;
+      const wrap = document.getElementById('pdfStatusAlert');
+      if (!wrap) return;
+      const p = wrap.querySelector('p');
+      // PDF書き出しの注意書きを消さないよう、保存警告のときだけ消す
+      if (p && /保存できませんでした|読み取れ/.test(p.textContent)) {
+        p.textContent = '';
+        wrap.classList.add('hidden');
+      }
+    }
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+        clearStorageWarning();
+        return true;
+      } catch (e) {
+        showStorageWarning('この端末に設定を保存できませんでした。ブラウザの保存容量やプライベートモードを確認してください。画面を閉じると変更が残らない場合があります。');
+        return false;
+      }
     }
 
     // ==========================================
@@ -2773,6 +2848,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     }
 
     function parseIso(iso) {
+      if (!isValidIsoDate(iso)) return null;
       const d = new Date(`${iso}T00:00:00`);
       return Number.isNaN(d.getTime()) ? null : d;
     }
@@ -2807,22 +2883,45 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
     function sanitizeTerms(raw, system, year) {
       const defs = defaultTerms(system, year);
-      if (!Array.isArray(raw)) return defs;
-      const out = [];
-      for (const t of raw.slice(0, 4)) {
-        if (t && typeof t.name === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.start || '') && /^\d{4}-\d{2}-\d{2}$/.test(t.end || '')) {
-          out.push({ name: t.name.slice(0, 10) || '学期', start: t.start, end: t.end });
+      if (!Array.isArray(raw) || raw.length === 0) return defs;
+      const out = raw.slice(0, 4).map((t, i) => {
+        if (isPlainObject(t) && typeof t.name === 'string' && t.name.trim() &&
+            isValidIsoDate(t.start) && isValidIsoDate(t.end)) {
+          const start = parseIso(t.start), end = parseIso(t.end);
+          const spanDays = Math.round((end - start) / 86400000);
+          if (spanDays >= 0 && spanDays <= 400) {
+            return { name: t.name.trim().slice(0, 10), start: t.start, end: t.end };
+          }
         }
-      }
+        // 壊れた学期は対応する既定学期に戻す（実在しない日・逆転・長すぎる期間）
+        return defs[i] ? { ...defs[i] } : null;
+      }).filter(Boolean);
       return out.length ? out : defs;
     }
 
-    function mondaysOfMonth(y, m0) {
+    // 年度を変えたとき、学期の日付は初期値に戻さず月日を保って年だけずらす
+    function shiftTermsByYears(terms, deltaYears, system, year) {
+      if (!Array.isArray(terms) || terms.length === 0 || !deltaYears) {
+        return defaultTerms(system, year);
+      }
+      const shift = (iso) => {
+        if (!isValidIsoDate(iso)) return iso;
+        const y = Number(iso.slice(0, 4)) + deltaYears;
+        const md = iso.slice(5);
+        const cand = `${y}-${md}`;
+        return isValidIsoDate(cand) ? cand : `${y}-02-28`;
+      };
+      return terms.map(t => ({ ...t, start: shift(t.start), end: shift(t.end) }));
+    }
+
+    // その月と重なる週の月曜日一覧。月初の週（前月末の月曜始まり）も含める。
+    // 例：2026年9月は 8/31（月）〜9/4（金）の週案が必要。
+    function mondaysOverlappingMonth(y, m0) {
       const first = new Date(y, m0, 1);
-      const offset = (8 - first.getDay()) % 7;
+      const last = new Date(y, m0 + 1, 0);
+      let d = addDays(first, -((first.getDay() + 6) % 7));
       const out = [];
-      let d = addDays(first, offset);
-      while (d.getMonth() === m0) {
+      while (d <= last) {
         out.push(new Date(d));
         d = addDays(d, 7);
       }
@@ -2834,19 +2933,27 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const start = parseIso(term.start);
       const end = parseIso(term.end);
       if (!start || !end || end < start) return [];
+      if (Math.round((end - start) / 86400000) > 400) return [];
       const out = [{
         layout: 'divider', count: 1, name: term.name, term: term.name, ym: '', startMonday: '',
         periodLabel: `${start.getMonth() + 1}月${start.getDate()}日 〜 ${end.getMonth() + 1}月${end.getDate()}日`
       }];
       let cur = new Date(start.getFullYear(), start.getMonth(), 1);
       const lastMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+      const seenMondays = new Set();
       while (cur <= lastMonth) {
         const y = cur.getFullYear(), m0 = cur.getMonth();
         const ym = `${y}-${String(m0 + 1).padStart(2, '0')}`;
         out.push({ layout: 'monthly', count: 1, name: '', term: term.name, ym, startMonday: '', periodLabel: '' });
-        const mondays = mondaysOfMonth(y, m0).filter(mon => {
+        // 月初週（前月の月曜始まり）も生成する。前月分として生成済みの週は重複させない
+        // （月間予定表からのリンクは月曜日で引くため、生成済みならリンク先は存在する）。
+        const mondays = mondaysOverlappingMonth(y, m0).filter(mon => {
           const sun = addDays(mon, 6);
-          return sun >= start && mon <= end;
+          if (!(sun >= start && mon <= end)) return false;
+          const iso = toIsoDate(mon);
+          if (seenMondays.has(iso)) return false;
+          seenMondays.add(iso);
+          return true;
         });
         if (mondays.length) {
           out.push({
@@ -3297,7 +3404,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     let subjectsGridSig = '';
     function renderSubjectsGrid() {
       const sig = `${state.days}x${state.periods}`;
-      if (sig === subjectsGridSig) return;
+      if (sig === subjectsGridSig) {
+        // JSON読み込み・プリセット適用などで教科だけ変わった場合も表示を合わせる
+        document.querySelectorAll('#subjectsGrid input[data-subj-key]').forEach(inp => {
+          const v = state.subjects[inp.dataset.subjKey] || '';
+          if (document.activeElement !== inp && inp.value !== v) inp.value = v;
+        });
+        return;
+      }
       subjectsGridSig = sig;
       const grid = document.getElementById('subjectsGrid');
       grid.innerHTML = '';
@@ -3385,6 +3499,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
             <option value="seating" ${sec.layout === 'seating' ? 'selected' : ''}>座席表</option>
             <option value="monthly" ${sec.layout === 'monthly' ? 'selected' : ''}>月間予定表</option>
             <option value="roster" ${sec.layout === 'roster' ? 'selected' : ''}>児童名簿</option>
+            <option value="record" ${sec.layout === 'record' ? 'selected' : ''}>対応聞き取り表</option>
           </select>
           <button type="button" data-act="minus" data-idx="${i}" style="${btnStyle}" aria-label="枚数を減らす">−</button>
           <span class="tnum font-black text-sm" style="min-width:36px; text-align:center;">${sec.count}枚</span>
@@ -3484,9 +3599,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     })();
 
     function updateAll() {
-      saveState();
+      const saved = saveState();
       syncUiFromState();
       renderSvgPreview();
+      return saved;
     }
 
     function bindSeg(containerId, attr, apply) {
@@ -3519,8 +3635,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       wrap.querySelectorAll('button[data-step]').forEach(btn => {
         btn.addEventListener('click', () => {
           const [min, max, fb] = STEPPER_RANGES[key];
+          const oldValue = state[key];
           state[key] = clampNum(state[key] + Number(btn.dataset.step), min, max, fb);
-          if (key === 'schoolYear') state.terms = defaultTerms(state.termSystem, state.schoolYear);
+          if (key === 'schoolYear' && state.schoolYear !== oldValue) {
+            state.terms = shiftTermsByYears(state.terms, state.schoolYear - oldValue, state.termSystem, state.schoolYear);
+          }
           updateAll();
         });
       });
@@ -3671,6 +3790,25 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       return hit >= 1 && cells.every(c => parseStudentNo(c) === null);
     }
 
+    // 名前10文字・64名の上限で切り取られる分を数えて警告文にする（無言切断しない）
+    function rosterTruncationWarning(names) {
+      const list = Array.isArray(names) ? names : [];
+      const longCount = list.filter(n => typeof n === 'string' && n.length > 10).length;
+      const trimmed = [...list];
+      while (trimmed.length && !(typeof trimmed[trimmed.length - 1] === 'string' && trimmed[trimmed.length - 1].trim())) trimmed.pop();
+      const overCount = Math.max(0, trimmed.length - 64);
+      const parts = [];
+      if (longCount > 0) parts.push(`名前は10文字までです。${longCount}名分は10文字で切り取られました。`);
+      if (overCount > 0) parts.push(`名簿は64名までです。${overCount}名分は入りませんでした。`);
+      return parts.join('');
+    }
+    function showRosterWarning(message) {
+      document.querySelectorAll('.studentNamesWarn').forEach(el => {
+        el.textContent = message || '';
+        el.classList.toggle('hidden', !message);
+      });
+    }
+
     function parseTabularRosterText(rawText) {
       const normalized = String(rawText || '').replace(/\r\n?/g, '\n');
       const lines = normalized.split('\n');
@@ -3688,8 +3826,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       let startRow = 0;
       let numColIdx = -1;
       let nameColIdx = -1;
+      let headerColCount = 0;
 
       if (isRosterHeaderRow(rows[0])) {
+        headerColCount = rows[0].length;
         rows[0].forEach((h, idx) => {
           const w = h.replace(/\s+/g, '');
           if (numColIdx < 0 && /^(?:出席番号|番号|no\.?|number)$/i.test(w)) numColIdx = idx;
@@ -3698,39 +3838,73 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         startRow = 1;
       }
 
-      const dataRows = rows.slice(startRow).filter(r => r.some(c => c !== ''));
-      if (!dataRows.length) return [];
+      let dataRows = rows.slice(startRow);
+      if (!dataRows.some(r => r.some(c => c !== ''))) return [];
 
-      if (numColIdx < 0 || nameColIdx < 0) {
-        const first = dataRows[0];
-        if (parseStudentNo(first[0]) !== null) {
-          numColIdx = 0;
-          nameColIdx = first.length > 1 ? 1 : 0;
-        } else if (first.length > 1 && parseStudentNo(first[1]) !== null) {
-          nameColIdx = 0;
-          numColIdx = 1;
-        } else {
-          numColIdx = -1;
-          nameColIdx = 0;
+      // 列の判定は1行目だけでなく全行を見る。
+      // 1行目の番号が空（欠番）でも、残りの行が番号列なら番号列として扱う。
+      const maxCols = Math.max(...dataRows.map(r => r.length), headerColCount);
+      const colStats = [];
+      for (let c = 0; c < maxCols; c++) {
+        let numeric = 0, nonempty = 0, text = 0;
+        dataRows.forEach(r => {
+          const cell = (r[c] || '').trim();
+          if (!cell) return;
+          nonempty++;
+          if (parseStudentNo(cell) !== null) numeric++; else text++;
+        });
+        colStats.push({ numeric, nonempty, text });
+      }
+      let numCandidate = -1;
+      colStats.forEach((st, c) => {
+        if (st.numeric > 0 && st.numeric * 2 >= st.nonempty) {
+          if (numCandidate < 0 || st.numeric > colStats[numCandidate].numeric) numCandidate = c;
         }
+      });
+
+      // カンマ区切りは、見出し行か番号列があるときだけ表として扱う。
+      // そうでない "Smith, John" のような名前をカンマで切り捨てない（通常の1行1名として読む）。
+      if (delim === ',' && headerColCount === 0 && numCandidate < 0) return null;
+
+      if (numColIdx < 0 && numCandidate >= 0 && numCandidate !== nameColIdx) numColIdx = numCandidate;
+      if (nameColIdx < 0) {
+        nameColIdx = colStats.findIndex((st, c) => c !== numColIdx && st.text > 0);
+        if (nameColIdx < 0) nameColIdx = numColIdx === 0 ? 1 : 0;
+      }
+      if (numColIdx === nameColIdx) numColIdx = -1;
+
+      // 番号列があるときは番号が出席番号を決めるので、前後の空行は数えない
+      if (numColIdx >= 0) {
+        while (dataRows.length && dataRows[0].every(c => c === '')) dataRows.shift();
+        while (dataRows.length && dataRows[dataRows.length - 1].every(c => c === '')) dataRows.pop();
       }
 
+      const expectedCols = headerColCount || 2;
       const result = [];
       dataRows.forEach(r => {
-        const rawName = (r[nameColIdx] || '').trim().slice(0, 10);
+        let rawName = (r[nameColIdx] || '').trim();
+        // CSVで名前が最後の列のとき、余分なカンマ以降も名前の一部としてつなぐ
+        if (delim === ',' && r.length > expectedCols && nameColIdx === expectedCols - 1) {
+          rawName = r.slice(nameColIdx).map(c => c.trim()).filter(c => c !== '').join(', ');
+        }
         const no = numColIdx >= 0 ? parseStudentNo(r[numColIdx]) : null;
         if (no !== null) {
           while (result.length < no - 1) result.push('');
           result[no - 1] = rawName;
         } else if (rawName) {
           result.push(rawName);
+        } else {
+          // 空行（欠番）は位置を保つ。番号列がある場合は後続の番号で上書きされる。
+          result.push('');
         }
       });
 
-      return result.slice(0, 64);
+      // 10文字・64名の切断は applyStudentNamesList 側で警告つきで行う
+      return result.slice(0, 1000);
     }
 
     function applyStudentNamesList(names, sourceTextarea) {
+      showRosterWarning(rosterTruncationWarning(names));
       state.studentNames = names.map(x => String(x || '').slice(0, 10)).slice(0, 64);
       const joined = state.studentNames.join('\n');
       document.querySelectorAll('.studentNamesInput').forEach(o => {
@@ -3756,7 +3930,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           applyStudentNamesList(parsed, t);
           return;
         }
-        state.studentNames = t.value.split('\n').map(x => x.slice(0, 10)).slice(0, 64);
+        const rawLines = t.value.split('\n');
+        showRosterWarning(rosterTruncationWarning(rawLines));
+        state.studentNames = rawLines.map(x => x.slice(0, 10)).slice(0, 64);
         document.querySelectorAll('.studentNamesInput').forEach(o => {
           if (o !== t) o.value = state.studentNames.join('\n');
         });
@@ -3779,7 +3955,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       } else {
         sets.push(entry);
       }
-      saveSubjectSets(sets);
+      if (!saveSubjectSets(sets)) {
+        alert('時間割セットをこの端末に保存できませんでした。ブラウザの保存容量やプライベートモードを確認してください。');
+        renderSubjectSetsList();
+        return;
+      }
       nameInput.value = '';
       renderSubjectSetsList();
     });
@@ -3790,6 +3970,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       if (applyBtn) {
         const set = sets[Number(applyBtn.dataset.ssetApply)];
         if (set) {
+          const hasSubjects = Object.values(state.subjects || {}).some(v => typeof v === 'string' && v.trim());
+          if (hasSubjects && !window.confirm(`時間割セット「${set.name}」を適用します。今の教科は上書きされます。よろしいですか？`)) return;
           state.subjects = JSON.parse(JSON.stringify(set.subjects));
           state.subjectsEnabled = true;
           subjectsGridSig = '';
@@ -3799,7 +3981,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const set = sets[Number(delBtn.dataset.ssetDel)];
         if (set && window.confirm(`時間割セット「${set.name}」を削除しますか？`)) {
           sets.splice(Number(delBtn.dataset.ssetDel), 1);
-          saveSubjectSets(sets);
+          if (!saveSubjectSets(sets)) alert('時間割セットの削除をこの端末に保存できませんでした。');
           renderSubjectSetsList();
         }
       }
@@ -3837,6 +4019,8 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     bindSwitch('swHolidays', v => { state.holidaysEnabled = v; });
     bindSwitch('swPageNumbers', v => { state.pageNumbersEnabled = v; });
     bindSeg('termSystemSeg', 'tsys', v => {
+      if (v === state.termSystem) return;
+      if (!window.confirm(`学期制を${v === 'two' ? '2学期制' : '3学期制'}に切り替えます。学期の日付は初期値に戻ります。よろしいですか？`)) return;
       state.termSystem = v;
       state.terms = defaultTerms(v, state.schoolYear);
     });
@@ -3895,6 +4079,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     function renderTermsPanel() {
       const list = document.getElementById('termsList');
       if (!list) return;
+      if (!Array.isArray(state.terms) || state.terms.length === 0) {
+        state.terms = defaultTerms(state.termSystem, state.schoolYear);
+      }
       list.innerHTML = '';
       (state.terms || []).forEach((t, i) => {
         const pages = generateTermSections(t).reduce((a, s) => a + s.count, 0);
@@ -4025,8 +4212,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         }, 8400);
         return;
       }
+      if (!Array.isArray(state.terms) || state.terms.length === 0) {
+        state.terms = defaultTerms(state.termSystem, state.schoolYear);
+      }
       let all = [];
-      (state.terms || []).forEach(t => { all = all.concat(generateTermSections(t)); });
+      state.terms.forEach(t => { all = all.concat(generateTermSections(t)); });
       if (!all.length) { alert('学期の期間を確認してください。'); return; }
       state.sections = all;
       state.weekDatesEnabled = true;
@@ -4151,7 +4341,11 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       } else {
         presets.push({ name, state: snapshot });
       }
-      savePresets(presets);
+      if (!savePresets(presets)) {
+        alert('プリセットをこの端末に保存できませんでした。ブラウザの保存容量やプライベートモードを確認してください。');
+        renderPresetsList();
+        return;
+      }
       nameInput.value = '';
       renderPresetsList();
     });
@@ -4162,13 +4356,23 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       const presets = loadPresets();
       if (applyBtn) {
         const preset = presets[Number(applyBtn.dataset.presetApply)];
-        if (preset) { applyRawState(preset.state); subjectsGridSig = ''; updateAll(); }
+        if (preset) {
+          const hasNames = isPlainObject(preset.state) && Array.isArray(preset.state.studentNames) &&
+            preset.state.studentNames.some(n => typeof n === 'string' && n.trim());
+          if (!confirm(`プリセット「${preset.name}」を適用します。今の設定${hasNames ? 'と名簿' : ''}は上書きされます。よろしいですか？`)) return;
+          if (validateRawStateShape(preset.state) && applyRawState(preset.state)) {
+            subjectsGridSig = '';
+            updateAll();
+          } else {
+            alert('プリセットを読み込めませんでした。今の設定はそのままです。');
+          }
+        }
       } else if (delBtn) {
         const idx = Number(delBtn.dataset.presetDel);
         const preset = presets[idx];
         if (preset && confirm(`プリセット「${preset.name}」を削除します。よろしいですか？`)) {
           presets.splice(idx, 1);
-          savePresets(presets);
+          if (!savePresets(presets)) alert('プリセットの削除をこの端末に保存できませんでした。');
           renderPresetsList();
         }
       }
@@ -4196,15 +4400,35 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     const PRESETS_KEY = 'senseibox_goodnotes_presets_v1';
 
     function loadPresets() {
+      let raw = null;
       try {
-        const raw = localStorage.getItem(PRESETS_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr.filter(p => p && typeof p.name === 'string' && p.state) : [];
-      } catch (e) { return []; }
+        raw = localStorage.getItem(PRESETS_KEY);
+      } catch (e) {
+        showStorageWarning('保存されていたプリセットを読み取れませんでした。変更が保存されない場合があります。');
+        return [];
+      }
+      if (!raw) return [];
+      try {
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) throw new Error('invalid presets');
+        return arr
+          .filter(p => isPlainObject(p) && typeof p.name === 'string' && p.name.trim() && isPlainObject(p.state))
+          .map(p => ({ name: p.name.slice(0, 50), state: p.state }));
+      } catch (e) {
+        showStorageWarning('保存されていたプリセットを読み取れなかったため、プリセット一覧は空で表示しています。');
+        return [];
+      }
     }
 
     function savePresets(list) {
-      try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch (e) {}
+      try {
+        localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+        clearStorageWarning();
+        return true;
+      } catch (e) {
+        showStorageWarning('プリセットをこの端末に保存できませんでした。ブラウザの保存容量やプライベートモードを確認してください。');
+        return false;
+      }
     }
 
     function renderPresetsList() {
@@ -4269,15 +4493,43 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 
     // 時間割セット（教科だけの保存・切替）
     const SUBJECT_SETS_KEY = 'senseibox_goodnotes_subjectsets_v1';
+    function sanitizeSubjectsObject(raw) {
+      const out = {};
+      if (!isPlainObject(raw)) return out;
+      for (const [k, v] of Object.entries(raw)) {
+        if (/^[0-5]_[0-6]$/.test(k) && typeof v === 'string') out[k] = v.slice(0, 6);
+      }
+      return out;
+    }
     function loadSubjectSets() {
+      let raw = null;
       try {
-        const raw = localStorage.getItem(SUBJECT_SETS_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr.filter(p => p && typeof p.name === 'string' && p.subjects && typeof p.subjects === 'object') : [];
-      } catch (e) { return []; }
+        raw = localStorage.getItem(SUBJECT_SETS_KEY);
+      } catch (e) {
+        showStorageWarning('保存されていた時間割セットを読み取れませんでした。変更が保存されない場合があります。');
+        return [];
+      }
+      if (!raw) return [];
+      try {
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) throw new Error('invalid subject sets');
+        return arr
+          .filter(p => isPlainObject(p) && typeof p.name === 'string' && p.name.trim() && isPlainObject(p.subjects))
+          .map(p => ({ name: p.name.slice(0, 50), subjects: sanitizeSubjectsObject(p.subjects) }));
+      } catch (e) {
+        showStorageWarning('保存されていた時間割セットを読み取れなかったため、一覧は空で表示しています。');
+        return [];
+      }
     }
     function saveSubjectSets(list) {
-      try { localStorage.setItem(SUBJECT_SETS_KEY, JSON.stringify(list)); } catch (e) {}
+      try {
+        localStorage.setItem(SUBJECT_SETS_KEY, JSON.stringify(list));
+        clearStorageWarning();
+        return true;
+      } catch (e) {
+        showStorageWarning('時間割セットをこの端末に保存できませんでした。ブラウザの保存容量やプライベートモードを確認してください。');
+        return false;
+      }
     }
     function renderSubjectSetsList() {
       const list = document.getElementById('subjectSetsList');
@@ -4332,7 +4584,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
         const cPage = (no - 1) % cols;
         const c = d.podiumPos === 'bottom' ? (cols - 1 - cPage) : cPage;
         const seat = (Array.isArray(d.seats) ? d.seats : []).find(s => s && s.r === rowFromFront && s.c === c);
-        names.push(seat && !seat.isAisle ? String(seat.studentName || '') : '');
+        names.push(seat && !seat.isAisle ? String(seat.studentName || '').slice(0, 50) : '');
       }
       return names;
     }
@@ -4348,11 +4600,14 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       state.seatRows = rows;
       state.seatCols = cols;
       state.boardPos = d.podiumPos === 'bottom' ? 'bottom' : 'top';
-      state.studentNames = sekigaeNamesInSeatOrder(d).slice(0, 64);
+      const rawNames = sekigaeNamesInSeatOrder(d);
+      const warn = rosterTruncationWarning(rawNames);
+      state.studentNames = rawNames.slice(0, 64).map(x => String(x || '').slice(0, 10));
       saveState();
       updateAll();
+      showRosterWarning(warn);
       const n = state.studentNames.filter(x => x).length;
-      return `席替えの結果を取り込みました（${cols}列×${rows}行・${n}名）。`;
+      return `席替えの結果を取り込みました（${cols}列×${rows}行・${n}名）。${warn}`;
     }
     function askLinkConfirm(title, body) {
       return new Promise(resolve => {
@@ -4388,9 +4643,15 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
       bytes.forEach(b => { bin += String.fromCharCode(b); });
       return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
+    // 空行（欠番）の位置を保ったまま渡す。末尾の空行だけ落とす。
+    function rosterNamesForSharing() {
+      const names = (state.studentNames || []).map(n => typeof n === 'string' ? n : '');
+      while (names.length && !names[names.length - 1].trim()) names.pop();
+      return names.some(n => n.trim()) ? names : [];
+    }
     function openSekigaeWithRoster() {
       const msgEl = document.getElementById('sekigaeLinkMsg');
-      const names = state.studentNames.filter(x => x && x.trim());
+      const names = rosterNamesForSharing();
       if (names.length === 0) { if (msgEl) msgEl.textContent = '先に名簿へ名前を入れてください。'; return; }
       const url = new URL('../sekigae/', location.href);
       url.searchParams.set('roster', encodeLinkPayload({ v: 1, names: names.join('\n') }));
@@ -4398,7 +4659,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     }
     let rosterUrlCache = '';
     function buildRosterUrl() {
-      const names = state.studentNames.filter(x => x && x.trim());
+      const names = rosterNamesForSharing();
       if (names.length === 0) return '';
       const url = new URL('../sekigae/', location.href);
       url.searchParams.set('roster', encodeLinkPayload({ v: 1, names: names.join('\n') }));
@@ -4526,6 +4787,22 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           const key = btn.getAttribute('data-rosterpreset');
           const cfg = ROSTER_PRESETS[key];
           if (!cfg) return;
+
+          const sameAsCfg =
+            state.rosterTitle === cfg.title &&
+            state.rosterColCount === cfg.colCount &&
+            JSON.stringify(state.rosterColNames) === JSON.stringify(cfg.colNames) &&
+            JSON.stringify(state.rosterColTypes) === JSON.stringify(cfg.colTypes) &&
+            JSON.stringify(state.rosterColWidths || null) === JSON.stringify(cfg.colWidths || null) &&
+            state.rosterRowMode === cfg.rowMode &&
+            state.rosterBoxes === cfg.boxes &&
+            !!state.rosterFreeGrid === !!cfg.freeGrid;
+          if (!sameAsCfg) {
+            const msg = key === state.rosterPreset
+              ? '名簿プリセットを初期状態に戻します。今の見出し・列の設定は上書きされます。よろしいですか？'
+              : `名簿プリセットを「${btn.textContent.trim()}」に切り替えます。今の見出し・列の設定は上書きされます。よろしいですか？`;
+            if (!window.confirm(msg)) { syncRosterMatrixUI(); return; }
+          }
 
           state.rosterPreset = key;
           state.rosterTitle = cfg.title;
@@ -4669,6 +4946,64 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     // ==========================================
     const BACKUP_SCHEMA_VERSION = 1;
 
+    // バックアップ全体を、触る前に検証する。壊れていれば今の設定には一切触らない。
+    function validateRawStateShape(p) {
+      if (!isPlainObject(p)) return false;
+      const stringFields = ['paper', 'marginPreset', 'colorMode', 'lineShade', 'layout', 'startTime',
+        'renrakuNotation', 'weeklyTitle', 'columns', 'obsTitle', 'obsCheckName', 'obsRowSize',
+        'rosterTitle', 'rosterPreset', 'rosterRowMode', 'meetTitle', 'recordTitle', 'notebookTitle',
+        'coverDesign', 'termStartDate', 'seatingTitle', 'boardPos', 'monthlyTitle', 'monthlyStartDow',
+        'nameSize', 'termSystem', 'coverSubText'];
+      const boolFields = ['twoRows', 'showTime', 'goalRow', 'memoRow', 'renrakuRow', 'houkagoRow',
+        'showNumber', 'obsSplitTwoPages', 'obsCheckCol', 'rosterBoxes', 'rosterFreeGrid',
+        'colorPaletteEnabled', 'headerFields', 'decisionRow', 'todoRow', 'recordFreeArea',
+        'recordHeaderFields', 'subjectsEnabled', 'tocEnabled', 'weekDatesEnabled',
+        'holidaysEnabled', 'pageNumbersEnabled'];
+      const numberFields = ['days', 'periods', 'periodMinutes', 'students', 'obsColCount',
+        'rosterColCount', 'recordRuleMm', 'recordFreeRatio', 'ruleMm', 'todoCount',
+        'seatRows', 'seatCols', 'monthlyYear', 'monthlyMonth', 'schoolYear'];
+      const arrayFields = ['obsColNames', 'rosterColNames', 'rosterChecks', 'rosterColTypes',
+        'studentNames', 'sections'];
+      const objectFields = ['subjects', 'events'];
+      let recognized = 0;
+      for (const k of stringFields) if (k in p) { recognized++; if (typeof p[k] !== 'string') return false; }
+      for (const k of boolFields) if (k in p) { recognized++; if (typeof p[k] !== 'boolean') return false; }
+      for (const k of numberFields) if (k in p) { recognized++; if (typeof p[k] !== 'number' || !Number.isFinite(p[k])) return false; }
+      for (const k of arrayFields) if (k in p) { recognized++; if (!Array.isArray(p[k])) return false; }
+      for (const k of objectFields) if (k in p) { recognized++; if (!isPlainObject(p[k])) return false; }
+      if ('terms' in p) { recognized++; if (p.terms !== null && !Array.isArray(p.terms)) return false; }
+      if ('rosterColWidths' in p) { recognized++; if (p.rosterColWidths !== null && !Array.isArray(p.rosterColWidths)) return false; }
+      // 本物のバックアップは設定一式を含む。断片だけのものは壊れたデータとして弾く
+      return recognized >= 8;
+    }
+
+    function validateBackupPayload(parsed) {
+      if (!isPlainObject(parsed)) return { ok: false, error: 'バックアップデータの形式が正しくありません。今の設定はそのままです。' };
+      if (parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
+        return { ok: false, error: '非対応のバックアップ形式です（schemaVersion が一致しません）。今の設定はそのままです。' };
+      }
+      if (!validateRawStateShape(parsed.state)) {
+        return { ok: false, error: 'バックアップデータ内の設定情報が壊れています。今の設定はそのままです。' };
+      }
+      let presets = null;
+      if ('presets' in parsed) {
+        if (!Array.isArray(parsed.presets) ||
+            !parsed.presets.every(pr => isPlainObject(pr) && typeof pr.name === 'string' && pr.name.trim() && validateRawStateShape(pr.state))) {
+          return { ok: false, error: 'バックアップデータ内のプリセットが壊れています。今の設定はそのままです。' };
+        }
+        presets = parsed.presets.map(pr => ({ name: pr.name.slice(0, 50), state: pr.state }));
+      }
+      let subjectSets = null;
+      if ('subjectSets' in parsed) {
+        if (!Array.isArray(parsed.subjectSets) ||
+            !parsed.subjectSets.every(ss => isPlainObject(ss) && typeof ss.name === 'string' && ss.name.trim() && isPlainObject(ss.subjects))) {
+          return { ok: false, error: 'バックアップデータ内の時間割セットが壊れています。今の設定はそのままです。' };
+        }
+        subjectSets = parsed.subjectSets.map(ss => ({ name: ss.name.slice(0, 50), subjects: sanitizeSubjectsObject(ss.subjects) }));
+      }
+      return { ok: true, state: parsed.state, presets, subjectSets };
+    }
+
     function setBackupMsg(text, isError) {
       const el = document.getElementById('jsonBackupMsg');
       if (!el) return;
@@ -4696,10 +5031,20 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           if (!includeNames) {
             clonedState.studentNames = [];
           }
+          // プリセット・時間割セットも含める。名簿を含めない場合は
+          // プリセット内の名簿も取り除く。
+          const presetsForExport = loadPresets().map(pr => {
+            const st = JSON.parse(JSON.stringify(pr.state));
+            if (!includeNames) st.studentNames = [];
+            return { name: pr.name, state: st };
+          });
+          const subjectSetsForExport = loadSubjectSets();
           const payload = {
             schemaVersion: BACKUP_SCHEMA_VERSION,
             exportedAt: new Date().toISOString(),
-            state: clonedState
+            state: clonedState,
+            presets: presetsForExport,
+            subjectSets: subjectSetsForExport
           };
           const jsonStr = JSON.stringify(payload, null, 2);
           const blob = new Blob([jsonStr], { type: 'application/json' });
@@ -4713,7 +5058,9 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           a.click();
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          setBackupMsg(includeNames ? '名簿を含めてJSONを書き出しました。' : '名簿を除いてJSONを書き出しました。', false);
+          setBackupMsg(
+            `${includeNames ? '名簿を含めて' : '名簿を除いて'}JSONを書き出しました（プリセット${presetsForExport.length}件・時間割セット${subjectSetsForExport.length}件も含みます）。`,
+            false);
         });
       }
 
@@ -4730,25 +5077,41 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           try {
             const text = await file.text();
             const parsed = JSON.parse(text);
-            if (!parsed || typeof parsed !== 'object' || parsed.schemaVersion !== BACKUP_SCHEMA_VERSION) {
-              setBackupMsg('非対応のバックアップ形式です（schemaVersion が一致しません）。', true);
+            const checked = validateBackupPayload(parsed);
+            if (!checked.ok) {
+              setBackupMsg(checked.error, true);
               return;
             }
-            const rawState = parsed.state && typeof parsed.state === 'object' ? parsed.state : null;
-            if (!rawState) {
-              setBackupMsg('バックアップデータ内に設定情報が見つかりません。', true);
-              return;
-            }
-            if (!window.confirm('現在の設定と名簿を上書きして復元します。よろしいですか？')) {
+            const parts = ['現在の設定と名簿'];
+            if (checked.presets) parts.push(`プリセット（${checked.presets.length}件）`);
+            if (checked.subjectSets) parts.push(`時間割セット（${checked.subjectSets.length}件）`);
+            const keepNote = (!checked.presets || !checked.subjectSets)
+              ? 'このファイルに含まれていないプリセット・時間割セットは今のまま残ります。'
+              : '';
+            if (!window.confirm(`${parts.join('・')}を上書きして復元します。${keepNote}よろしいですか？`)) {
               setBackupMsg('読み込みをキャンセルしました。', false);
               return;
             }
-            applyRawState(rawState);
-            saveState();
-            updateAll();
-            setBackupMsg('バックアップから設定を復元しました。', false);
+            if (!applyRawState(checked.state)) {
+              setBackupMsg('バックアップデータを復元できませんでした。今の設定はそのままです。', true);
+              return;
+            }
+            subjectsGridSig = '';
+            let saveOk = updateAll();
+            if (checked.presets) saveOk = savePresets(checked.presets) && saveOk;
+            if (checked.subjectSets) saveOk = saveSubjectSets(checked.subjectSets) && saveOk;
+            renderPresetsList();
+            renderSubjectSetsList();
+            if (saveOk) {
+              const extras = [];
+              if (checked.presets) extras.push(`プリセット${checked.presets.length}件`);
+              if (checked.subjectSets) extras.push(`時間割セット${checked.subjectSets.length}件`);
+              setBackupMsg(`バックアップから設定を復元しました${extras.length ? `（${extras.join('・')}も復元）` : ''}。`, false);
+            } else {
+              setBackupMsg('設定は画面に復元しましたが、この端末への保存に失敗しました。画面を閉じる前にJSON書き出しで控えを取ってください。', true);
+            }
           } catch (err) {
-            setBackupMsg('JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。', true);
+            setBackupMsg('JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。今の設定はそのままです。', true);
           }
         });
       }
@@ -4778,56 +5141,90 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
     initRecordControls();
     initJsonBackupUI();
     initPaletteSwitch();
-    // 初期化（共有リンクがあればそちらを優先）
-    let sharedApplied = false;
-    try {
+    // 初期化。共有リンク（?s=）・席替えリンク（?seat=）は、
+    // 今の設定・名簿を上書きする前に必ず確認ダイアログを出す。
+    (async () => {
       const params = new URLSearchParams(location.search);
       const sParam = params.get('s');
+      const seatParam = params.get('seat');
+      if (sParam || seatParam) history.replaceState(null, '', location.pathname);
+
+      loadState();
+      syncUiFromState();
+      renderSvgPreview();
+
+      let sharedApplied = false;
+      let linkMsg = '';
       if (sParam) {
-        let savedNames = [];
-        try {
-          const rawSaved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-          if (rawSaved && Array.isArray(rawSaved.studentNames)) savedNames = rawSaved.studentNames;
-        } catch (e2) { /* 保存データが読めない場合は空のまま */ }
-        applyRawState(decodeStateParam(sParam));
-        if (!Array.isArray(state.studentNames) || !state.studentNames.length) state.studentNames = savedNames;
-        saveState();
-        sharedApplied = true;
-        history.replaceState(null, '', location.pathname);
-      }
-    } catch (e) { /* 壊れたリンクは無視して通常起動 */ }
-    if (!sharedApplied) loadState();
-    let seatMsg = '';
-    try {
-      const seatParam = new URLSearchParams(location.search).get('seat');
-      if (seatParam) {
-        const d = decodeStateParam(seatParam);
-        const cols = Number(d && d.cols), rows = Number(d && d.rows);
-        if (d && Number.isInteger(cols) && Number.isInteger(rows) && cols >= 1 && cols <= 8 && rows >= 1 && rows <= 8 && typeof d.names === 'string') {
-          sekigaeUndoSnapshot = { seatRows: state.seatRows, seatCols: state.seatCols, boardPos: state.boardPos, studentNames: [...state.studentNames] };
-          const undoBtn = document.getElementById('undoSekigaeImportBtn');
-          if (undoBtn) undoBtn.classList.remove('hidden');
-          state.layout = 'seating';
-          state.seatCols = cols;
-          state.seatRows = rows;
-          state.boardPos = d.board === 'bottom' ? 'bottom' : 'top';
-          state.studentNames = d.names.split('\n').map(x => x.slice(0, 10)).slice(0, 64);
-          saveState();
-          seatMsg = '席替えメーカーから座席表を取り込みました。';
+        let decoded = null;
+        try { decoded = decodeStateParam(sParam); } catch (e) { decoded = null; }
+        if (!isPlainObject(decoded) || !validateRawStateShape(decoded)) {
+          linkMsg = '共有リンクを読み取れませんでした。今の設定のまま開きます。';
+        } else {
+          const ok = await askLinkConfirm(
+            '共有リンクの設定を取り込みますか？',
+            '今の設定を、共有リンクの設定で上書きします。名簿（児童名）は今のものが残ります。');
+          if (!ok) {
+            linkMsg = '共有リンクの取り込みをやめました。今の設定のまま開きます。';
+          } else {
+            const savedNames = Array.isArray(state.studentNames) ? [...state.studentNames] : [];
+            if (applyRawState(decoded)) {
+              if (!state.studentNames.length) {
+                state.studentNames = savedNames.slice(0, 64)
+                  .map(n => typeof n === 'string' ? n.slice(0, 10) : '');
+              }
+              subjectsGridSig = '';
+              saveState();
+              sharedApplied = true;
+            } else {
+              linkMsg = '共有リンクの設定を取り込めませんでした。今の設定はそのままです。';
+            }
+          }
         }
-        history.replaceState(null, '', location.pathname);
       }
-    } catch (e) { /* 壊れたリンクは無視して通常起動 */ }
-    syncUiFromState();
-    renderSvgPreview();
-    if (sharedApplied) {
+
+      let seatMsg = '';
+      if (seatParam) {
+        let d = null;
+        try { d = decodeStateParam(seatParam); } catch (e) { d = null; }
+        const cols = Number(d && d.cols), rows = Number(d && d.rows);
+        if (!isPlainObject(d) || !Number.isInteger(cols) || !Number.isInteger(rows) ||
+            cols < 1 || cols > 8 || rows < 1 || rows > 8 || typeof d.names !== 'string') {
+          seatMsg = '席替えリンクを読み取れませんでした。今の座席表と名簿はそのままです。';
+        } else {
+          const rawNames = d.names.split('\n');
+          const n = rawNames.filter(x => x.trim()).length;
+          const ok = await askLinkConfirm(
+            '席替えの結果を取り込みますか？',
+            `座席表（${cols}列×${rows}行・${n}名）で、今の座席表と名簿を上書きします。取り込んだあと、ボタンで元に戻せます。`);
+          if (!ok) {
+            seatMsg = '席替えの取り込みをやめました。今の座席表と名簿はそのままです。';
+          } else {
+            sekigaeUndoSnapshot = { seatRows: state.seatRows, seatCols: state.seatCols, boardPos: state.boardPos, studentNames: [...state.studentNames] };
+            const undoBtn = document.getElementById('undoSekigaeImportBtn');
+            if (undoBtn) undoBtn.classList.remove('hidden');
+            state.layout = 'seating';
+            state.seatCols = cols;
+            state.seatRows = rows;
+            state.boardPos = d.board === 'bottom' ? 'bottom' : 'top';
+            const warn = rosterTruncationWarning(rawNames);
+            state.studentNames = rawNames.slice(0, 64).map(x => x.slice(0, 10));
+            saveState();
+            showRosterWarning(warn);
+            seatMsg = `席替えメーカーから座席表を取り込みました。${warn}`;
+          }
+        }
+      }
+
+      syncUiFromState();
+      renderSvgPreview();
       const status = document.getElementById('pdfStatusText');
-      if (status) status.textContent = '共有リンクから設定を読み込みました。';
-    }
-    if (seatMsg) {
-      const status = document.getElementById('pdfStatusText');
-      if (status) status.textContent = seatMsg;
-    }
+      if (status) {
+        if (seatMsg) status.textContent = seatMsg;
+        else if (linkMsg) status.textContent = linkMsg;
+        else if (sharedApplied) status.textContent = '共有リンクから設定を読み込みました。';
+      }
+    })();
   </script>
 <div id="rosterQrModal" class="hidden fixed inset-0 flex items-center justify-center p-4" style="background: rgba(35,42,53,.55); z-index: 80;">
   <div class="card p-5 text-center" style="max-width: 360px; width: 100%; background: #FDFBF7;">

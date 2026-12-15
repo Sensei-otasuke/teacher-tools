@@ -326,6 +326,42 @@
   </footer>
 
   <script>
+    // ===== 名簿まわりの純粋関数 =====
+    // 名簿テキストを解析する。空行は「欠番」として '' のまま保持し、出席番号（行位置）がずれないようにする。
+    // Excelの「番号＋名前」2列貼り付け（タブ/カンマ区切り）は番号を落として名前だけを1人分にする
+    // （従来は番号と名前が別々の児童として人数が倍増していた）。
+    function parseRosterText(text) {
+      const isNumCell = (v) => /^[0-9０-９]+(番)?$/.test(v);
+      const entries = [];
+      String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach((line) => {
+        const parts = line.split(/[\t,、]/).map((v) => v.trim());
+        if (parts.length > 1) {
+          // 見出し行（番号／名前）は取り込まない
+          if (/^(出席)?番号$/.test(parts[0]) && /^(名前|氏名|児童名)$/.test(parts[1] || '')) return;
+          if (isNumCell(parts[0])) { entries.push(parts.slice(1).join(' ').trim()); return; } // 名前が空なら欠番 ''
+          if (parts.length === 2 && isNumCell(parts[1])) { entries.push(parts[0]); return; }
+          parts.forEach((v) => { if (v) entries.push(v); });
+          return;
+        }
+        entries.push(parts[0] || '');
+      });
+      while (entries.length && entries[entries.length - 1] === '') entries.pop();
+      return entries;
+    }
+    // 固定席の名前と名簿の名前を照合するための正規化キー。
+    // 「1 佐藤」「01.佐藤」「１番 佐藤」と「佐藤」を同じ児童として扱う（「1番」だけの名前はそのまま）
+    function normalizeNameKey(name) {
+      const t = String(name || '').trim().replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      return t.replace(/^\d+番[\s　]+/, '').replace(/^\d+[\s　.．、:：)）\-]+/, '').trim();
+    }
+    // グッドノートメーカー連携の上限（64名・名前10文字）を超えている場合の警告文一覧
+    function rosterLimitWarnings(entries) {
+      const warnings = [];
+      if (entries.length > 64) warnings.push(`名簿が64名を超えています（グッドノートメーカー連携では64名までしか渡りません）`);
+      if (entries.some((n) => typeof n === 'string' && n.length > 10)) warnings.push('10文字を超える名前があります（グッドノートメーカー連携では10文字で切れます）');
+      return warnings;
+    }
+
     const state = {
       mode: 'teacher',
       rows: 5,
@@ -554,6 +590,7 @@
     }
     const sound = new SoundEngine();
 
+    let storageAlertShown = false;
     function saveToStorage() {
       try {
       localStorage.setItem('sekigae_app_state', JSON.stringify({
@@ -564,11 +601,17 @@
         seats: state.seats,
         animDuration: state.animDuration,
       }));
-      } catch (e) { /* 保存できない環境でも操作は続ける */ }
+      } catch (e) {
+        if (!storageAlertShown) {
+          storageAlertShown = true;
+          showToast('設定を保存できませんでした（この端末では保存が制限されています）', 'error');
+        }
+      }
     }
 
     function loadFromStorage() {
-      const raw = localStorage.getItem('sekigae_app_state');
+      let raw = null;
+      try { raw = localStorage.getItem('sekigae_app_state'); } catch (e) { raw = null; }
       if (raw) {
         try {
           const d = JSON.parse(raw);
@@ -601,6 +644,9 @@
 
     function resizeGrid(newRows, newCols) {
       const droppedNames = state.seats.filter(sv => sv.studentName && (sv.r >= newRows || sv.c >= newCols)).map(sv => sv.studentName);
+      if (droppedNames.length > 0 && !confirm(`座席を ${newCols}列×${newRows}行 に減らすと、次の${droppedNames.length}名の席が消えます。\n${droppedNames.join('、')}\n続けますか？`)) {
+        return; // キャンセル時はサイズも席も変えない
+      }
       const map = new Map();
       state.seats.forEach(s => map.set(`${s.r}-${s.c}`, s));
       const newSeats = [];
@@ -619,28 +665,37 @@
       document.getElementById('colsDisplay').textContent = newCols;
       renderGrid();
       saveToStorage();
-      if (droppedNames.length > 0) showToast(`サイズ変更で ${droppedNames.length} 名の席が削除されました`, 'error');
+      if (droppedNames.length > 0) showToast(`サイズ変更で ${droppedNames.length} 名の席を削除しました`, 'error');
     }
 
     function commitInputToRoster() {
       const val = document.getElementById('rosterInput').value;
-      const list = val.split('\n').flatMap(line => line.split(/[\t,、]/)).map(s => s.trim()).filter(s => s.length > 0);
-      if (list.length === 0) {
+      const list = parseRosterText(val);
+      const names = list.filter(s => s.length > 0);
+      if (names.length === 0) {
         showToast('入力欄に名前がありません', 'error');
         return;
       }
       state.roster = list;
       renderRosterTags();
       saveToStorage();
-      const dupCount = list.length - new Set(list).size;
-      showToast(dupCount > 0 ? `${list.length}名分の名簿を反映しました！（同じ名前が ${dupCount} 件あります）` : `${list.length}名分の名簿を反映しました！`);
+      const dupCount = names.length - new Set(names).size;
+      const blankCount = list.length - names.length;
+      let msg = `${names.length}名分の名簿を反映しました！`;
+      if (blankCount > 0) msg += `（欠番${blankCount}件は番号を保ったまま保持）`;
+      if (dupCount > 0) msg += `（同じ名前が ${dupCount} 件あります）`;
+      const warnings = rosterLimitWarnings(list);
+      if (warnings.length) msg += ` ※ ${warnings.join(' ※ ')}`;
+      showToast(msg, warnings.length ? 'error' : 'success');
     }
 
     function renderRosterTags() {
       const container = document.getElementById('rosterTagContainer');
       const badge = document.getElementById('rosterBadgeCount');
       container.innerHTML = '';
-      badge.textContent = `${state.roster.length}名`;
+      const realCount = state.roster.filter(n => n.trim() !== '').length;
+      const blankCount = state.roster.length - realCount;
+      badge.textContent = blankCount > 0 ? `${realCount}名（欠番${blankCount}）` : `${realCount}名`;
 
       if (state.roster.length === 0) {
         container.innerHTML = `<span class="text-xs text-slate-400 p-2 italic">まだ名簿が反映されていません。左側で入力して「隣の名簿リストに反映する」を押してください。</span>`;
@@ -649,8 +704,11 @@
 
       state.roster.forEach((name, idx) => {
         const tag = document.createElement('div');
-        tag.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-300 text-slate-800 rounded-lg text-xs font-bold shadow-2xs hover:border-slate-400 transition';
-        tag.innerHTML = `<span>${escapeHtml(name)}</span><button class="text-slate-400 hover:text-rose-500 ml-0.5 p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>`;
+        const isBlank = name.trim() === '';
+        tag.className = isBlank
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 border border-dashed border-slate-300 text-slate-400 rounded-lg text-xs font-bold shadow-2xs'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-300 text-slate-800 rounded-lg text-xs font-bold shadow-2xs hover:border-slate-400 transition';
+        tag.innerHTML = `<span>${isBlank ? `（欠番・${idx + 1}番）` : escapeHtml(name)}</span><button class="text-slate-400 hover:text-rose-500 ml-0.5 p-0.5"><i data-lucide="x" class="w-3 h-3"></i></button>`;
         tag.querySelector('button').onclick = (e) => {
           e.stopPropagation();
           state.roster.splice(idx, 1);
@@ -668,10 +726,13 @@
         return;
       }
       const available = state.seats.filter(s => !s.isAisle && !s.isLocked);
+      // 固定席の児童を名簿から除く照合は正規化キーで行う（固定席「佐藤」×名簿「1 佐藤」で2人にならない）
       const lockedNameCounts = {};
-      state.seats.filter(s => !s.isAisle && s.isLocked && s.studentName).forEach(s => { lockedNameCounts[s.studentName] = (lockedNameCounts[s.studentName] || 0) + 1; });
+      state.seats.filter(s => !s.isAisle && s.isLocked && s.studentName.trim()).forEach(s => { const k = normalizeNameKey(s.studentName); lockedNameCounts[k] = (lockedNameCounts[k] || 0) + 1; });
       let assignNames = state.roster.filter(n => {
-        if (lockedNameCounts[n] > 0) { lockedNameCounts[n]--; return false; }
+        if (!n.trim()) return true; // 欠番は空席として位置を保つ
+        const k = normalizeNameKey(n);
+        if (lockedNameCounts[k] > 0) { lockedNameCounts[k]--; return false; }
         return true;
       });
 
@@ -686,7 +747,7 @@
       available.forEach(seat => {
         seat.studentName = idx < assignNames.length ? assignNames[idx++] : '';
       });
-      const unplacedCount = assignNames.length - idx;
+      const unplacedCount = assignNames.slice(idx).filter(n => n.trim() !== '').length;
 
       state.selectedSeatId = null;
       renderGrid();
@@ -1008,7 +1069,7 @@
       if (state.isAnimating) return;
       state.isAnimating = true;
 
-      const allNames = state.roster.length > 0 ? state.roster : state.seats.map(s => s.studentName).filter(n => n.trim() !== '');
+      const allNames = state.roster.filter(n => n.trim() !== '').length > 0 ? state.roster.filter(n => n.trim() !== '') : state.seats.map(s => s.studentName).filter(n => n.trim() !== '');
       if (allNames.length === 0) {
         showToast('名簿が登録されていません', 'error');
         state.isAnimating = false;
@@ -1143,7 +1204,7 @@
 
       document.getElementById('resetAllBtn').onclick = () => {
         if (confirm('すべての座席データ・名簿を初期状態に戻しますか？')) {
-          localStorage.removeItem('sekigae_app_state');
+          try { localStorage.removeItem('sekigae_app_state'); } catch (e) { /* 消せなくても画面は初期化する */ }
           state.roster = [];
           state.selectedSeatId = null;
           state.podiumPos = 'top';
@@ -1214,6 +1275,15 @@
       });
     }
     async function openGoodnotesQr() {
+      // グッドノートメーカーの座席表は最大8×8。超えていると取り込みが無言で失敗するので先に知らせる
+      if (state.rows > 8 || state.cols > 8) {
+        alert(`グッドノートメーカーの座席表は最大8列×8行までです。今の座席は${state.cols}列×${state.rows}行のため、そのままでは取り込めません。列・行を8以内に減らしてからお試しください。`);
+        return;
+      }
+      const longNames = state.seats.filter(sv => sv.studentName && sv.studentName.length > 10).map(sv => sv.studentName);
+      if (longNames.length > 0 && !confirm(`10文字を超える名前が${longNames.length}件あります（${longNames.join('、')}）。グッドノートメーカーでは10文字で切れて表示されます。続けますか？`)) {
+        return;
+      }
       goodnotesUrlCache = buildGoodnotesUrl();
       document.getElementById('goodnotesQrModal').classList.remove('hidden');
       try {
@@ -1254,12 +1324,15 @@
         const raw = localStorage.getItem('senseibox_goodnotes_v1');
         if (!raw) { showToast('この端末にグッドノートメーカーの名簿が見つかりません', 'error'); return; }
         const d = JSON.parse(raw);
-        const names = Array.isArray(d.studentNames) ? d.studentNames.filter(n => typeof n === 'string' && n.trim()) : [];
+        // 欠番（空行）は出席番号を保つため '' のまま取り込む
+        const entries = Array.isArray(d.studentNames) ? d.studentNames.filter(n => typeof n === 'string').map(n => n.trim()) : [];
+        while (entries.length && entries[entries.length - 1] === '') entries.pop();
+        const names = entries.filter(n => n);
         if (names.length === 0) { showToast('グッドノートメーカーの名簿が空です', 'error'); return; }
-        const ok = await askSekigaeConfirm('名簿を取り込みますか？', `グッドノートメーカーの名簿（${names.length}名）で、今の名簿を上書きします。`);
+        const ok = await askSekigaeConfirm('名簿を取り込みますか？', `グッドノートメーカーの名簿（${names.length}名${entries.length > names.length ? `・欠番${entries.length - names.length}件` : ''}）で、今の名簿を上書きします。`);
         if (!ok) { showToast('取り込みをやめました'); return; }
         snapshotRosterForUndo();
-        document.getElementById('rosterInput').value = names.join('\n');
+        document.getElementById('rosterInput').value = entries.join('\n');
         commitInputToRoster();
       } catch (e) { showToast('名簿の取り込みに失敗しました', 'error'); }
     }
@@ -1292,23 +1365,32 @@
         saveToStorage();
         showToast('名簿を取り込み前に戻しました');
       };
-      try {
-        const rp = new URLSearchParams(location.search).get('roster');
-        if (rp) {
-          let b = rp.replace(/-/g, '+').replace(/_/g, '/');
-          while (b.length % 4) b += '=';
-          const bin = atob(b);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const d = JSON.parse(new TextDecoder().decode(bytes));
-          if (d && typeof d.names === 'string' && d.names.trim()) {
-            snapshotRosterForUndo();
-            document.getElementById('rosterInput').value = d.names;
-            commitInputToRoster();
+      (async () => {
+        try {
+          const rp = new URLSearchParams(location.search).get('roster');
+          if (rp) {
+            let b = rp.replace(/-/g, '+').replace(/_/g, '/');
+            while (b.length % 4) b += '=';
+            const bin = atob(b);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const d = JSON.parse(new TextDecoder().decode(bytes));
+            if (d && typeof d.names === 'string' && d.names.trim()) {
+              const count = parseRosterText(d.names).filter(n => n).length;
+              // リンクを開いただけで名簿が上書きされないよう、確認してから取り込む（取り込み後はundo可）
+              const ok = await askSekigaeConfirm('リンクの名簿を取り込みますか？', `リンクに含まれる名簿（${count}名）で、今の名簿を上書きします。`);
+              if (ok) {
+                snapshotRosterForUndo();
+                document.getElementById('rosterInput').value = d.names;
+                commitInputToRoster();
+              } else {
+                showToast('名簿の取り込みをやめました');
+              }
+            }
+            history.replaceState(null, '', location.pathname);
           }
-          history.replaceState(null, '', location.pathname);
-        }
-      } catch (e) { /* 壊れたリンクは無視 */ }
+        } catch (e) { /* 壊れたリンクは無視 */ }
+      })();
       if (window.lucide) lucide.createIcons();
     });
   </script>
@@ -1344,5 +1426,3 @@
 </div>
 </body>
 </html>
-
-```

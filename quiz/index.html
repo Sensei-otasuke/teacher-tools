@@ -194,8 +194,8 @@
       <div class="space-y-3">
         <input id="playerNameInput" type="text" maxlength="12" placeholder="例: たろう / 1はん" class="w-full text-center text-lg font-black p-3.5 bg-slate-950 border-2 border-indigo-500/50 rounded-2xl focus:border-indigo-400 focus:outline-none text-white tracking-wider">
         <p class="text-[11px] text-slate-400 font-bold">この名前が、黒板の画面に大きく表示されます</p>
-        <button id="joinGameBtn" class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white font-black text-lg rounded-2xl shadow-lg transition">
-          決定してスタート！
+        <button id="joinGameBtn" disabled class="w-full py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100 text-white font-black text-lg rounded-2xl shadow-lg transition">
+          接続中…つながったら参加できます
         </button>
       </div>
       <p id="clientConnStatus" class="text-xs text-amber-400 font-bold font-mono-tech"></p>
@@ -531,6 +531,7 @@
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Space') {
           e.preventDefault();
+          if (e.repeat) return; // 長押しリピートでスタート⇄リセットが暴走しないように
           if (currentState === 'STANDBY') {
             startQuestion();
           } else {
@@ -556,8 +557,17 @@
       const btnSubText = document.getElementById('buzzerBtnSubText');
       const feedbackText = document.getElementById('clientFeedbackText');
       const statusBadge = document.getElementById('clientStatusBadge');
+      const joinBtn = document.getElementById('joinGameBtn');
+      const connDot = document.getElementById('connDot');
+      let isConnected = false; // 先生の画面との接続が完了しているか
+      let hasJoined = false;
 
-      const savedName = localStorage.getItem('sb_buzzer_player_name');
+      let savedName = null;
+      try {
+        savedName = localStorage.getItem('sb_buzzer_player_name');
+      } catch (e) {
+        console.warn('保存した名前を読み込めませんでした:', e);
+      }
       if (savedName) nameInput.value = savedName;
 
       connStatus.textContent = '先生の黒板に接続中...';
@@ -566,14 +576,35 @@
       peer.on('error', (err) => {
         console.error('Peer error:', err);
         if (err && err.type === 'peer-unavailable') {
-          connStatus.textContent = '先生の画面に接続できませんでした。QRコードをもう一度読み込んでください。';
+          showDisconnected('先生の画面に接続できませんでした。QRコードをもう一度読み込んでください。');
         } else {
-          connStatus.textContent = '接続でエラーが起きました。学校のネットワークで制限されている可能性があります。';
+          showDisconnected('接続でエラーが起きました。学校のネットワークで制限されている可能性があります。');
         }
       });
       let conn = null;
       let myName = '';
       let hasPushed = false;
+
+      // 切断・接続失敗を、参加前・参加後のどちらの画面でもはっきり表示する。
+      // （参加後に切れてもボタンが押せる見た目のまま「判定されない」状態にしない）
+      function showDisconnected(message) {
+        isConnected = false;
+        joinBtn.disabled = true;
+        joinBtn.textContent = '接続できていません';
+        connStatus.innerHTML = message + ' <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
+        connStatus.classList.replace('text-emerald-400', 'text-amber-400');
+        if (hasJoined) {
+          mainBtn.disabled = true;
+          mainBtn.classList.remove('pressed');
+          btnMainText.textContent = '切断';
+          btnSubText.textContent = 'つながっていません';
+          connDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+          statusBadge.textContent = 'DISCONNECTED';
+          statusBadge.className = 'font-mono-tech text-[11px] font-bold text-rose-400 bg-rose-950 border border-rose-800 px-2.5 py-0.5 rounded-full';
+          feedbackText.innerHTML = '⚠ ' + message + ' <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
+          feedbackText.className = 'text-base font-black text-rose-400';
+        }
+      }
 
       function setClientStandby() {
         hasPushed = false;
@@ -607,15 +638,20 @@
         const showConnectFailed = (detail) => {
           if (connectFailedShown || conn.open) return;
           connectFailedShown = true;
-          connStatus.innerHTML = detail + ' <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
+          showDisconnected(detail);
         };
 
         // 直接通信（ICE）が失敗したら、タイマーを待たずに案内する
         try {
           if (conn.peerConnection) {
             conn.peerConnection.addEventListener('iceconnectionstatechange', () => {
-              if (conn.peerConnection.iceConnectionState === 'failed') {
-                showConnectFailed('先生の画面に接続できませんでした。ネットワークの違いで、端末同士の直接通信がブロックされている可能性があります。親機と子機は同じネットワークにつないでください（例：親機も子機も児童用端末にする）。');
+              const iceState = conn.peerConnection.iceConnectionState;
+              if (iceState === 'failed' || iceState === 'closed') {
+                if (conn.open || hasJoined) {
+                  showDisconnected('先生との接続が切れました。');
+                } else {
+                  showConnectFailed('先生の画面に接続できませんでした。ネットワークの違いで、端末同士の直接通信がブロックされている可能性があります。親機と子機は同じネットワークにつないでください（例：親機も子機も児童用端末にする）。');
+                }
               }
             });
           }
@@ -628,6 +664,9 @@
 
         conn.on('open', () => {
           clearTimeout(connectTimeout);
+          isConnected = true;
+          joinBtn.disabled = false;
+          joinBtn.textContent = '決定してスタート！';
           connStatus.textContent = '✅ 黒板に接続できました！';
           connStatus.classList.replace('text-amber-400', 'text-emerald-400');
         });
@@ -655,18 +694,33 @@
         });
 
         conn.on('close', () => {
-          connStatus.innerHTML = '先生との接続が切れました。 <button onclick="location.reload()" class="underline font-black text-amber-300">もう一度つなぐ</button>';
+          showDisconnected('先生との接続が切れました。');
+        });
+
+        conn.on('error', (err) => {
+          console.error('Connection error:', err);
+          showDisconnected('先生との接続でエラーが起きました。');
         });
       });
 
-      document.getElementById('joinGameBtn').onclick = () => {
+      joinBtn.onclick = () => {
+        if (!isConnected || !conn || !conn.open) {
+          alert('まだ先生の画面に接続できていません。接続できてから参加してください。');
+          return;
+        }
         const name = nameInput.value.trim();
         if (!name) {
           alert('なまえを入力してください！');
           return;
         }
         myName = name;
-        localStorage.setItem('sb_buzzer_player_name', name);
+        hasJoined = true;
+        try {
+          localStorage.setItem('sb_buzzer_player_name', name);
+        } catch (e) {
+          console.warn('名前を保存できませんでした:', e);
+          alert('名前をこの端末に保存できませんでした。次回はもう一度入力してください。（参加はそのまま続けられます）');
+        }
         document.getElementById('playerDisplayName').textContent = myName;
 
         joinBox.classList.add('hidden');
@@ -690,7 +744,12 @@
         feedbackText.textContent = '結果を判定しています...';
         statusBadge.textContent = 'PUSHED';
 
-        conn.send({ type: 'BUZZ', name: myName });
+        try {
+          conn.send({ type: 'BUZZ', name: myName });
+        } catch (e) {
+          console.error('早押しの送信に失敗しました:', e);
+          showDisconnected('押したことが先生の画面に届きませんでした。');
+        }
       };
 
       mainBtn.addEventListener('touchstart', handleBuzz, { passive: false });

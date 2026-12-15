@@ -105,7 +105,7 @@
         height: auto !important;
         overflow: visible !important;
       }
-      header, #dictStatusBanner, #leftColumn, #previewToolbar, #missedKanjiPanel, #overlayControlsBar, #previewActions, #toast, #editRubyModal, #myDictModal, #helpGuideModal, .seo-guide {
+      header, #dictStatusBanner, #leftColumn, #previewToolbar, #missedKanjiPanel, #overlayControlsBar, #previewActions, #staleResultNote, #toast, #editRubyModal, #myDictModal, #helpGuideModal, .seo-guide {
         display: none !important;
       }
       main, #rightColumn, #previewCard {
@@ -481,6 +481,8 @@
           </div>
         </div>
 
+        <div id="staleResultNote" class="hidden mt-3 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-900">文章または設定が変わりました。表示中の結果は古いため、出力ボタンは使えません。「一気にルビを振る！」で変換し直してください。</div>
+
         <!-- 下部アクションボタン群 -->
         <div id="previewActions" class="pt-3 border-t border-slate-100 flex flex-col gap-2">
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -736,15 +738,16 @@
     }
 
     // ==========================================
-    // 1. 学年別配当漢字データ（小学校1〜6年・1026字）
+    // 1. 学年別配当漢字データ（文部科学省 小学校学習指導要領（平成29年告示）別表「学年別漢字配当表」）
+    // 1年80字・2年160字・3年200字・4年202字・5年193字・6年191字＝計1,026字（重複なし）。kanjiアプリと同一データ。
     // ==========================================
     const GRADE_KANJI = {
-      1: "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文木本名目立力林六",
-      2: "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬買売麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
+      1: "一右雨円王音下火花貝学気九休玉金空月犬見五口校左三山子四糸字耳七車手十出女小上森人水正生青夕石赤千川先早草足村大男竹中虫町天田土二日入年白八百文本名木目立力林六",
+      2: "引羽雲園遠何科夏家歌画回会海絵外角楽活間丸岩顔汽記帰弓牛魚京強教近兄形計元言原戸古午後語工公広交光考行高黄合谷国黒今才細作算止市矢姉思紙寺自時室社弱首秋週春書少場色食心新親図数西声星晴切雪船線前組走多太体台地池知茶昼長鳥朝直通弟店点電刀冬当東答頭同道読内南肉馬売買麦半番父風分聞米歩母方北毎妹万明鳴毛門夜野友用曜来里理話",
       3: "悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号根祭皿仕死使始指歯詩次事持式実写者主守取酒受州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題炭短談着注柱丁帳調追定庭笛鉄転都度投豆島湯登等動童農波配倍箱畑発反坂板皮悲美鼻筆氷表秒病品負部服福物平返勉放味命面問役薬由油有遊予羊洋葉陽様落流旅両緑礼列練路和",
-      4: "愛案以衣位茨印英栄塩岡億加果貨課芽改械害街各覚潟完官管関観願岐希季旗器機議求救給挙漁共協鏡競極熊訓軍郡群型景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷殺察参散産残氏司史士試辞失借種周祝順初松笑唱焼照賞臣信成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特得毒熱念敗梅博飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例歴連老労録",
-      5: "圧易移因永営衛益液演応往桜恩可仮価河過快解格確額刊幹慣眼基寄規技義逆久旧居許境均禁句群経潔件券険検限現減故個護効厚耕鉱構興講混査再災妻採際在財罪雑酸賛支志枝師資飼示似識質舎謝授収修衆祝述術準序招承証条状常情織職制性政勢精製税責績接設舌絶銭善祖素総造像増則測属率損退貸態団断築張提程適敵統銅導徳独任燃能破犯判版比肥非備俵評貧布婦富武復複仏編弁保墓報豊防貿暴務夢迷綿輸余預容略留領",
-      6: "胃異遺域宇映延沿我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除将傷障城蒸針仁垂推寸盛聖誠宣専泉洗染善奏窓創装層操蔵臓存尊宅担探誕段暖値宙忠著庁頂潮賃痛展討党糖届難乳認納脳派拝背肺俳班晩否批秘腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優幼欲翌乱卵覧裏律臨朗論"
+      4: "愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録",
+      5: "圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴",
+      6: "胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探誕段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論"
     };
 
     function getLearnedKanjiSet(maxGrade) {
@@ -764,18 +767,34 @@
     function loadMyDictionary() {
       try {
         const saved = localStorage.getItem(MY_DICT_STORAGE_KEY);
-        if (saved) myDictionary = JSON.parse(saved);
+        const parsed = saved ? JSON.parse(saved) : null;
+        // 保存値が null・配列・文字列など想定外の形でも起動を止めない。
+        // 単語→読み（文字列）の組だけを残し、読みが null の行は「ふりがななし」として保持する。
+        myDictionary = {};
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          Object.entries(parsed).forEach(([word, reading]) => {
+            if (!word) return;
+            if (reading === null || reading === undefined) myDictionary[word] = '';
+            else if (typeof reading === 'string') myDictionary[word] = reading;
+            else if (typeof reading === 'number' || typeof reading === 'boolean') myDictionary[word] = String(reading);
+          });
+        }
       } catch (e) {
         myDictionary = {};
       }
       updateMyDictBadge();
     }
 
+    // 保存できたら true、できなかったら false（呼び出し側で無言にしない）
     function saveMyDictionary() {
+      let ok = true;
       try {
         localStorage.setItem(MY_DICT_STORAGE_KEY, JSON.stringify(myDictionary));
-      } catch (e) {}
+      } catch (e) {
+        ok = false;
+      }
       updateMyDictBadge();
+      return ok;
     }
 
     function updateMyDictBadge() {
@@ -809,10 +828,17 @@
       return s;
     }
 
+    let settingsSaveWarned = false;
     function saveSettings() {
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(collectSettings()));
-      } catch (e) { /* プライベートモード等で保存できない場合は黙って続行 */ }
+      } catch (e) {
+        // プライベートモード等で保存できない場合も無言にしない（警告は1回だけ）
+        if (!settingsSaveWarned) {
+          settingsSaveWarned = true;
+          showToast('設定をこの端末に保存できませんでした（次回開いたときは最初の設定に戻ります）');
+        }
+      }
     }
 
     function loadSettings() {
@@ -897,7 +923,7 @@
       document.getElementById('fontToggleBtn').addEventListener('click', saveSettings);
       document.getElementById('resetSettingsBtn').addEventListener('click', () => {
         if (!confirm('保存された設定（学年・ルビサイズ・位置の補正など）を最初の状態に戻しますか？')) return;
-        try { localStorage.removeItem(SETTINGS_STORAGE_KEY); } catch (e) {}
+        try { localStorage.removeItem(SETTINGS_STORAGE_KEY); } catch (e) { showToast('保存された設定を消せませんでした'); return; }
         location.reload();
       });
     }
@@ -978,15 +1004,19 @@
         const msg = e.data;
         if (msg.type === "tokenizeBatch") {
           if (!tokenizer) {
-            self.postMessage({ type: "error", message: "辞書がまだ準備中です" });
+            self.postMessage({ type: "error", message: "辞書がまだ準備中です", requestId: msg.requestId });
             return;
           }
-          const results = msg.texts.map(function(txt) {
-            return tokenizer.tokenize(txt).map(function(t) {
-              return { surface_form: t.surface_form, reading: t.reading || "" };
+          try {
+            const results = msg.texts.map(function(txt) {
+              return tokenizer.tokenize(txt).map(function(t) {
+                return { surface_form: t.surface_form, reading: t.reading || "" };
+              });
             });
-          });
-          self.postMessage({ type: "tokenizedBatch", results: results, requestId: msg.requestId });
+            self.postMessage({ type: "tokenizedBatch", results: results, requestId: msg.requestId });
+          } catch (err) {
+            self.postMessage({ type: "error", message: (err && err.message) || "変換に失敗しました", requestId: msg.requestId });
+          }
         }
       };
     `;
@@ -997,6 +1027,71 @@
     let isWorkerReady = false;
     let pendingConvertTrigger = false;
     let latestRequestId = 0;
+    // 変換の世代管理：新しい変換・入力変更・クリアのたびに進め、
+    // 古い世代の非同期結果（Worker応答・Word読み込み）で上書きしない。
+    let conversionGeneration = 0;
+    // 手で直した読み（設定変更の再変換でも消えないよう保持する）
+    // { scope: 'text'|'overlay', text, ruby, all, occurrence }
+    let manualRubyEdits = [];
+    // 表示中の結果が古い（本文編集後・変換失敗後など）間は出力させない
+    let resultStale = false;
+
+    function hasCurrentResult() {
+      if (inputMode === 'pdf' || inputMode === 'image') {
+        return overlayPages.some(pg => pg.lines.some(ln => ln.segments && ln.segments.length > 0));
+      }
+      return paragraphModels.some(pm => pm.segments && pm.segments.length > 0);
+    }
+
+    function setResultStale(stale) {
+      resultStale = stale;
+      const note = document.getElementById('staleResultNote');
+      if (note) note.classList.toggle('hidden', !stale);
+      ['downloadDocxBtn', 'downloadMultiGradeZipBtn', 'copyWordBtn', 'copyParenBtn', 'printBtn', 'downloadOverlayPdfBtn', 'downloadOverlayPngBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.disabled = stale;
+          btn.classList.toggle('opacity-40', stale);
+          btn.classList.toggle('cursor-not-allowed', stale);
+        }
+      });
+    }
+
+    function markResultStaleIfAny() {
+      if (hasCurrentResult()) setResultStale(true);
+    }
+
+    // 進行中の変換を無効化し、変換ボタンを復旧する
+    function invalidatePendingConversion() {
+      conversionGeneration++;
+      latestRequestId = conversionGeneration;
+      pendingConvertTrigger = false;
+      convertBtn.disabled = !isWorkerReady;
+      convertBtnText.textContent = '一気にルビを振る！';
+    }
+
+    function recordManualRubyEdit(scope, text, ruby, all, occurrence) {
+      manualRubyEdits = manualRubyEdits.filter(e =>
+        !(e.scope === scope && e.text === text && (e.all || all || e.occurrence === occurrence)));
+      manualRubyEdits.push({ scope, text, ruby: ruby || null, all: !!all, occurrence: occurrence || 0 });
+    }
+
+    // 再変換で作り直されたセグメント列へ、手修正した読みを再適用する
+    function reapplyManualRubyEdits(scope, segmentLists) {
+      const edits = manualRubyEdits.filter(e => e.scope === scope);
+      if (edits.length === 0) return;
+      const occurrenceCounter = new Map();
+      segmentLists.forEach(segs => {
+        (segs || []).forEach(seg => {
+          const occ = occurrenceCounter.get(seg.text) || 0;
+          occurrenceCounter.set(seg.text, occ + 1);
+          const edit = edits.find(e => e.text === seg.text && (e.all || e.occurrence === occ));
+          if (edit) {
+            seg.ruby = edit.ruby ? formatRubyScript(katakanaToHiragana(edit.ruby)) : null;
+          }
+        });
+      });
+    }
 
     const dictBanner = document.getElementById('dictStatusBanner');
     const dictText = document.getElementById('dictStatusText');
@@ -1417,7 +1512,20 @@
     }
 
     async function startConversion(stripOnly = false) {
+      const generation = ++conversionGeneration;
+      latestRequestId = generation;
+      if (stripOnly) {
+        // ふりがなを消す操作では手修正の保持もリセットし、進行中の変換結果は捨てる
+        manualRubyEdits = [];
+      } else {
+        // 変換が終わるまで（失敗したらそのまま）古い結果を出力させない
+        markResultStaleIfAny();
+      }
       if (!isWorkerReady && !stripOnly) {
+        if (loadSteps.dict === 'failed') {
+          showToast('ふりがな辞書を読み込めていません。ネットワークを確認して再読み込みしてください');
+          return;
+        }
         pendingConvertTrigger = true;
         showToast('辞書の準備が終わるまで数秒お待ちください...');
         return;
@@ -1427,6 +1535,7 @@
         if (stripOnly) {
           overlayPages.forEach(pg => pg.lines.forEach(ln => { ln.segments = []; }));
           renderOverlayPreview();
+          setResultStale(false);
           showToast('重ねていたルビレイヤーを消去しました');
           return;
         }
@@ -1446,7 +1555,6 @@
           return;
         }
 
-        latestRequestId++;
         convertBtn.disabled = true;
         convertBtnText.textContent = "ルビレイヤーを生成中...";
         rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
@@ -1458,7 +1566,9 @@
         const includeTextBoxes = document.getElementById('includeTextBoxesCheck').checked;
         try {
           const zip = await JSZip.loadAsync(uploadedDocxBuffer);
+          if (generation !== conversionGeneration) return;
           const docXmlStr = await zip.file('word/document.xml').async('string');
+          if (generation !== conversionGeneration) return;
           const parser = new DOMParser();
           const xmlDoc = parser.parseFromString(docXmlStr, 'application/xml');
           unwrapExistingRubiesInDoc(xmlDoc);
@@ -1475,11 +1585,45 @@
             const isTextBox = hasAncestorTag(pNode, 'txbxContent') || hasAncestorTag(pNode, 'textbox');
             const skipArea = (isTable && !includeTables) || (isTextBox && !includeTextBoxes);
 
-            const childRuns = Array.from(pNode.childNodes).filter(n => n.localName === 'r');
             const chunks = [];
             let maxFontSizePt = 10.5;
 
-            childRuns.forEach(rNode => {
+            // ハイパーリンク（w:hyperlink）や変更履歴（w:ins）等の内側にある
+            // runも、段落内の出現順どおりに取り込む。包んでいる要素は
+            // wrappers として保持し、書き出し時に同じ要素で包み直すことで
+            // リンク先と文字の順序を維持する。
+            const WRAPPER_TAGS = new Set(['hyperlink', 'ins', 'smartTag', 'fldSimple']);
+            const wrapperTagOf = (node) => {
+              const xml = serializer.serializeToString(node.cloneNode(false))
+                .replace(/\s+xmlns(?::[A-Za-z0-9_-]+)?="[^"]*"/g, '');
+              const m = xml.match(/^<([A-Za-z0-9_:-]+)((?:\s[^>]*)?)\/>$/);
+              return m ? { open: `<${m[1]}${m[2]}>`, close: `</${m[1]}>` } : null;
+            };
+            const runNodesInOrder = [];
+            const collectRuns = (node, wrappers) => {
+              Array.from(node.childNodes).forEach(child => {
+                if (child.nodeType !== 1) return;
+                if (child.localName === 'r') {
+                  runNodesInOrder.push({ rNode: child, wrappers: wrappers.length ? wrappers : null });
+                } else if (WRAPPER_TAGS.has(child.localName)) {
+                  const w = wrapperTagOf(child);
+                  collectRuns(child, w ? wrappers.concat([w]) : wrappers);
+                } else if (child.localName === 'sdt') {
+                  const content = Array.from(child.childNodes).find(n => n.localName === 'sdtContent');
+                  if (content) collectRuns(content, wrappers);
+                  else chunks.push({ type: 'raw', rawXml: serializer.serializeToString(child), text: '', rPrXml: '', wrappers: wrappers.length ? wrappers : null, _order: runNodesInOrder.length });
+                } else if (child.localName === 'pPr') {
+                  // 段落書式は元の位置に残す（書き出し時も消さない）
+                } else {
+                  // しおり等の要素は順序を保ったまま素通しする
+                  chunks.push({ type: 'raw', rawXml: serializer.serializeToString(child), text: '', rPrXml: '', wrappers: wrappers.length ? wrappers : null, _order: runNodesInOrder.length });
+                }
+              });
+            };
+            collectRuns(pNode, []);
+            const rawChunks = chunks.splice(0, chunks.length);
+
+            runNodesInOrder.forEach(({ rNode, wrappers }) => {
               const rPr = rNode.getElementsByTagNameNS(W_NS, 'rPr')[0];
               const rPrXml = rPr ? serializer.serializeToString(rPr) : '';
               if (rPr) {
@@ -1498,29 +1642,38 @@
               );
 
               if (hasDrawing || !textContent) {
-                chunks.push({ type: 'raw', rawXml: serializer.serializeToString(rNode), text: textContent, rPrXml });
+                chunks.push({ type: 'raw', rawXml: serializer.serializeToString(rNode), text: textContent, rPrXml, wrappers });
               } else {
                 const prev = chunks[chunks.length - 1];
-                if (prev && prev.type === 'text' && prev.rPrXml === rPrXml) {
+                if (prev && prev.type === 'text' && prev.rPrXml === rPrXml && (prev.wrappers || null) === (wrappers || null)) {
                   prev.text += textContent;
                 } else {
-                  chunks.push({ type: 'text', text: textContent, rPrXml });
+                  chunks.push({ type: 'text', text: textContent, rPrXml, wrappers });
                 }
               }
+            });
+
+            // 素通し要素（しおり等）を元の出現位置へ戻す。
+            // _order は「その要素より前にあったrunの数」。run由来チャンクは
+            // 結合で数が減るため、位置は近似になるが文字の順序は変わらない。
+            rawChunks.forEach(rc => {
+              const pos = Math.min(rc._order, chunks.length);
+              delete rc._order;
+              chunks.splice(pos, 0, rc);
             });
 
             const pModel = { pIndex: pIdx, isTable, isTextBox, maxFontSizePt, chunks, segments: [] };
             paragraphModels.push(pModel);
 
             if (stripOnly || skipArea) {
-              chunks.forEach(ch => pModel.segments.push({ text: ch.text || '', ruby: null, rPrXml: ch.rPrXml || '', rawXml: ch.type === 'raw' ? ch.rawXml : null }));
+              chunks.forEach(ch => pModel.segments.push({ text: ch.text || '', ruby: null, rPrXml: ch.rPrXml || '', rawXml: ch.type === 'raw' ? ch.rawXml : null, wrappers: ch.wrappers || null }));
             } else {
               chunks.forEach((ch, cIdx) => {
                 if (ch.type === 'text' && ch.text.trim().length > 0) {
-                  pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: null });
+                  pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: null, wrappers: ch.wrappers || null });
                   textsToTokenize.push(ch.text);
                 } else {
-                  pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: ch.rawXml || null, staticText: ch.text || '' });
+                  pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: ch.rawXml || null, staticText: ch.text || '', wrappers: ch.wrappers || null });
                   textsToTokenize.push('');
                 }
               });
@@ -1529,16 +1682,19 @@
 
           if (stripOnly) {
             renderPreviewFromModels();
+            setResultStale(false);
             showToast('ふりがなをすべて消しました！');
             return;
           }
 
-          latestRequestId++;
-          convertBtn.disabled = true;
+            convertBtn.disabled = true;
           convertBtnText.textContent = "ふりがなをつけています...";
           rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
         } catch (err) {
           console.error(err);
+          if (generation !== conversionGeneration) return;
+          convertBtn.disabled = !isWorkerReady;
+          convertBtnText.textContent = '一気にルビを振る！';
           alert('Wordファイルを読み込めませんでした。ファイルが壊れているか、対応していない形式（.docなど）の可能性があります。.docxで保存し直して、もう一度お試しください。');
         }
         return;
@@ -1567,11 +1723,11 @@
 
       if (stripOnly) {
         renderPreviewFromModels();
+        setResultStale(false);
         showToast('ふりがなを消しました');
         return;
       }
 
-      latestRequestId++;
       convertBtn.disabled = true;
       convertBtnText.textContent = "ふりがなをつけています...";
       rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
@@ -1605,18 +1761,48 @@
           startConversion(false);
         }
       } else if (data.type === "tokenizedBatch") {
-        if (data.requestId !== latestRequestId) return;
-        if (inputMode === 'pdf' || inputMode === 'image') {
-          applyRubyRulesToOverlay(data.results);
-        } else {
-          applyRubyRulesToTokens(data.results);
+        if (data.requestId !== latestRequestId) return; // 古い世代の結果では上書きしない
+        try {
+          if (inputMode === 'pdf' || inputMode === 'image') {
+            applyRubyRulesToOverlay(data.results);
+          } else {
+            applyRubyRulesToTokens(data.results);
+          }
+          setResultStale(false);
+          showToast('ふりがなをつけました！右側の画面で確認してください');
+        } catch (err) {
+          console.error(err);
+          showToast('変換結果の表示に失敗しました。もう一度「一気にルビを振る！」を押してください');
+        } finally {
+          convertBtn.disabled = false;
+          convertBtnText.textContent = "一気にルビを振る！";
         }
-        convertBtn.disabled = false;
-        convertBtnText.textContent = "一気にルビを振る！";
-        showToast('ふりがなをつけました！右側の画面で確認してください');
       } else if (data.type === "error") {
-        showLoadFailure(data.message);
+        if (data.requestId !== undefined && data.requestId !== null) {
+          // 変換中のエラー：辞書自体は生きているので、ボタンだけ復旧して再試行できるようにする
+          if (data.requestId !== latestRequestId) return;
+          convertBtn.disabled = false;
+          convertBtnText.textContent = "一気にルビを振る！";
+          showToast('変換に失敗しました。もう一度「一気にルビを振る！」を押してください');
+        } else {
+          // 辞書の読み込みエラー
+          isWorkerReady = false;
+          pendingConvertTrigger = false;
+          showLoadFailure(data.message);
+        }
       }
+    };
+
+    // Worker自体が落ちた場合（CDNブロック等）もボタンが固まらないようにする
+    rubyWorker.onerror = function() {
+      isWorkerReady = false;
+      pendingConvertTrigger = false;
+      showLoadFailure('ふりがな辞書の読み込みに失敗しました');
+    };
+    rubyWorker.onmessageerror = function() {
+      convertBtn.disabled = !isWorkerReady;
+      convertBtnText.textContent = '一気にルビを振る！';
+      showToast('変換に失敗しました。もう一度「一気にルビを振る！」を押してください');
     };
 
     /**
@@ -1712,12 +1898,13 @@
         if (!meta) return;
         const pModel = paragraphModels[meta.pIdx];
         if (meta.rawXml !== null) {
-          pModel.segments.push({ text: meta.staticText || '', ruby: null, rPrXml: meta.rPrXml, rawXml: meta.rawXml });
+          pModel.segments.push({ text: meta.staticText || '', ruby: null, rPrXml: meta.rPrXml, rawXml: meta.rawXml, wrappers: meta.wrappers || null });
           return;
         }
         const segs = computeSegmentsForLineTokens(tokens, pModel.maxFontSizePt, seenWordsSet);
-        segs.forEach(s => pModel.segments.push({ ...s, rPrXml: meta.rPrXml, rawXml: null }));
+        segs.forEach(s => pModel.segments.push({ ...s, rPrXml: meta.rPrXml, rawXml: null, wrappers: meta.wrappers || null }));
       });
+      reapplyManualRubyEdits('text', paragraphModels.map(pm => pm.segments));
       renderPreviewFromModels();
     }
 
@@ -1894,6 +2081,9 @@
     });
     });
 
+    const overlaySegLists = [];
+    overlayPages.forEach(pg => pg.lines.forEach(ln => overlaySegLists.push(ln.segments || [])));
+    reapplyManualRubyEdits('overlay', overlaySegLists);
     renderOverlayPreview();
     }
 
@@ -2368,13 +2558,27 @@
       const newVal = editRubyInput.value.trim() || null;
       seg.ruby = newVal;
 
+      // 設定変更で再変換されても消えないよう、この箇所の手修正として保持する
+      const segLists = mode === 'overlay'
+        ? overlayPages.flatMap(pg => pg.lines.map(ln => ln.segments || []))
+        : paragraphModels.map(pm => pm.segments);
+      let occurrence = 0;
+      outer: for (const segs of segLists) {
+        for (const sg of segs) {
+          if (sg === seg) break outer;
+          if (sg.text === seg.text) occurrence++;
+        }
+      }
+      recordManualRubyEdit(mode === 'overlay' ? 'overlay' : 'text', seg.text, newVal, false, occurrence);
+
+      let saved = true;
       if (saveToMyDictCheck.checked) {
         myDictionary[seg.text] = newVal || '';
-        saveMyDictionary();
+        saved = saveMyDictionary();
       }
       mode === 'overlay' ? renderOverlayPreview() : renderPreviewFromModels();
       closeEditModal();
-      showToast('1箇所のふりがなを更新しました');
+      showToast(saved ? '1箇所のふりがなを更新しました' : 'ふりがなは更新しましたが、マイ辞書をこの端末に保存できませんでした');
     };
 
     document.getElementById('applyAllSameBtn').onclick = () => {
@@ -2396,13 +2600,15 @@
         }));
       }
 
+      recordManualRubyEdit(mode === 'overlay' ? 'overlay' : 'text', targetText, newVal, true, 0);
+      let savedAll = true;
       if (saveToMyDictCheck.checked) {
         myDictionary[targetText] = newVal || '';
-        saveMyDictionary();
+        savedAll = saveMyDictionary();
       }
       mode === 'overlay' ? renderOverlayPreview() : renderPreviewFromModels();
       closeEditModal();
-      showToast(`「${targetText}」（${count}箇所）を一括更新しました！`);
+      showToast(savedAll ? `「${targetText}」（${count}箇所）を一括更新しました！` : `「${targetText}」（${count}箇所）を更新しましたが、マイ辞書をこの端末に保存できませんでした`);
     };
 
     editRubyInput.addEventListener('keydown', (e) => {
@@ -2432,6 +2638,7 @@
           uploadedDocxBuffer = await file.arrayBuffer();
           fileNameLabel.textContent = `✅ Word読込完了（書式そのまま）: ${file.name}`;
           document.getElementById('sourceText').value = `【Wordファイル読込中：${file.name}】\n※元のフォント・文字サイズ・表・余白を保持したまま変換します。`;
+          manualRubyEdits = [];
           startConversion(false);
         } else if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
           inputMode = 'pdf';
@@ -2440,6 +2647,7 @@
           overlayPages = await extractPdfOverlayStructure(uploadedPdfBuffer);
           fileNameLabel.textContent = `✅ PDF読込完了（レイヤー重ね対応・全${overlayPages.length}ページ）: ${file.name}`;
           document.getElementById('sourceText').value = `【PDFファイル読込中：${file.name}（全${overlayPages.length}ページ）】\n※元のPDFレイアウトを1ミリも変えず、上にルビのレイヤーだけを重ねて出力します。`;
+          manualRubyEdits = [];
           startConversion(false);
         } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/.test(lower)) {
           inputMode = 'image';
@@ -2448,6 +2656,7 @@
           overlayPages = await extractImageOverlayStructure(file);
           fileNameLabel.textContent = `✅ 画像読込完了（ルビ重ね書き出し対応）: ${file.name}`;
           document.getElementById('sourceText').value = `【画像・スクショ読込中：${file.name}】\n※元の画像の上にルビのレイヤーを重ねてPDFやPNGで保存できます。`;
+          manualRubyEdits = [];
           startConversion(false);
         } else {
           showToast('Word(.docx) / PDF(.pdf) / 画像(.png/.jpg) に対応しています');
@@ -2645,6 +2854,13 @@
     }
 
     function buildRunXmlFromSegment(seg) {
+      const inner = buildRunXmlInner(seg);
+      if (!seg.wrappers || seg.wrappers.length === 0) return inner;
+      return seg.wrappers.map(w => w.open).join('') + inner +
+        seg.wrappers.slice().reverse().map(w => w.close).join('');
+    }
+
+    function buildRunXmlInner(seg) {
       if (seg.rawXml && !seg.text) return seg.rawXml;
       const udFontOn = document.getElementById('udFontCheck').checked;
       const grayRubyOn = document.getElementById('grayRubyCheck').checked;
@@ -2720,15 +2936,17 @@
             text: meta.staticText || '',
             ruby: null,
             rPrXml: meta.rPrXml,
-            rawXml: meta.rawXml
+            rawXml: meta.rawXml,
+            wrappers: meta.wrappers || null
           });
           return;
         }
 
         const segs = computeSegmentsForLineTokens(tokens, pModel.maxFontSizePt, seenWordsSet, targetGrade);
-        segs.forEach(s => pModel.segments.push({ ...s, rPrXml: meta.rPrXml, rawXml: null }));
+        segs.forEach(s => pModel.segments.push({ ...s, rPrXml: meta.rPrXml, rawXml: null, wrappers: meta.wrappers || null }));
       });
 
+      reapplyManualRubyEdits('text', clonedModels.map(pm => pm.segments));
       return clonedModels;
     }
 
@@ -2750,11 +2968,11 @@
         pNodes.forEach((pNode, pIdx) => {
           const pModel = models[pIdx];
           if (!pModel) return;
-          Array.from(pNode.childNodes).filter(n => n.localName === 'r').forEach(r => pNode.removeChild(r));
+          Array.from(pNode.childNodes).filter(n => n.localName !== 'pPr').forEach(n => pNode.removeChild(n));
           const runsXmlStr = pModel.segments.map(seg => buildRunXmlFromSegment(seg)).join('');
           if (runsXmlStr.trim()) {
             const tempDoc = parser.parseFromString(
-              `<w:root xmlns:w="${W_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml">${runsXmlStr}</w:root>`,
+              `<w:root xmlns:w="${W_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">${runsXmlStr}</w:root>`,
               'application/xml'
             );
             Array.from(tempDoc.documentElement.childNodes).forEach(nr => pNode.appendChild(xmlDoc.importNode(nr, true)));
@@ -2786,6 +3004,7 @@
 
     // 単体ダウンロードボタン（切り出した buildDocxBlob を使用）
     document.getElementById('downloadDocxBtn').onclick = async () => {
+      if (resultStale) { showToast('文章または設定が変わっています。変換し直してから出力してください'); return; }
       if (paragraphModels.length === 0) {
         showToast('先に「一気にルビを振る！」を押してください');
         return;
@@ -2823,6 +3042,7 @@
     };
 
     document.getElementById('downloadMultiGradeZipBtn').onclick = async () => {
+      if (resultStale) { showToast('文章または設定が変わっています。変換し直してから出力してください'); return; }
       if (paragraphModels.length === 0 || !lastTokenizedResults) {
         showToast('先に「一気にルビを振る！」を押してください');
         return;
@@ -2881,6 +3101,7 @@
     }
 
     document.getElementById('copyWordBtn').onclick = async () => {
+      if (resultStale) { showToast('文章または設定が変わっています。変換し直してからコピーしてください'); return; }
       const lines = getNormalizedLinesForCopy();
       if (lines.length === 0) { showToast('先に「一気にルビを振る！」を押してください'); return; }
       const rtPtMap = { small: '4.5pt', normal: '5.5pt', large: '6.5pt' };
@@ -2893,14 +3114,14 @@
         segs.forEach(seg => {
           if (seg.ruby) {
             if (scriptMode === 'anaume') {
-              htmlParts.push(`（  ）（${seg.ruby}）`);
+              htmlParts.push(escapeHtml(`（  ）（${seg.ruby}）`));
               plainParts.push(`（  ）（${seg.ruby}）`);
             } else {
-              htmlParts.push(`<ruby style="ruby-align:center;">${seg.text}<rt style="font-size:${rtPt};">${seg.ruby}</rt></ruby>`);
+              htmlParts.push(`<ruby style="ruby-align:center;">${escapeHtml(seg.text)}<rt style="font-size:${rtPt};">${escapeHtml(seg.ruby)}</rt></ruby>`);
               plainParts.push(`${seg.text}(${seg.ruby})`);
             }
           } else {
-            htmlParts.push(seg.text);
+            htmlParts.push(escapeHtml(seg.text));
             plainParts.push(seg.text);
           }
         });
@@ -2915,18 +3136,27 @@
         })]);
         showToast('コピーしました！Wordにそのまま貼り付けできます');
       } catch (err) {
-        navigator.clipboard.writeText(plainParts.join(''));
-        showToast('テキストをコピーしました');
+        try {
+          await navigator.clipboard.writeText(plainParts.join(''));
+          showToast('テキストをコピーしました');
+        } catch (e2) {
+          showToast('コピーできませんでした。ブラウザの権限を確認してください');
+        }
       }
     };
 
-    document.getElementById('copyParenBtn').onclick = () => {
+    document.getElementById('copyParenBtn').onclick = async () => {
+      if (resultStale) { showToast('文章または設定が変わっています。変換し直してからコピーしてください'); return; }
       const lines = getNormalizedLinesForCopy();
       if (lines.length === 0) { showToast('先に「一気にルビを振る！」を押してください'); return; }
       const scriptMode = document.getElementById('rubyScriptMode').value;
       const out = lines.map(segs => segs.map(seg => !seg.ruby ? seg.text : (scriptMode === 'anaume' ? `（  ）（${seg.ruby}）` : `${seg.text}（${seg.ruby}）`)).join(''));
-      navigator.clipboard.writeText(out.join('\n'));
-      showToast('カッコ書き形式でコピーしました！');
+      try {
+        await navigator.clipboard.writeText(out.join('\n'));
+        showToast('カッコ書き形式でコピーしました！');
+      } catch (err) {
+        showToast('コピーできませんでした。ブラウザの権限を確認してください');
+      }
     };
 
     // ==========================================
@@ -2940,6 +3170,9 @@
     const dynamicPrintStyle = document.getElementById('dynamicPrintStyle');
 
     function resetEverything() {
+      invalidatePendingConversion();
+      manualRubyEdits = [];
+      setResultStale(false);
       inputMode = 'text';
       uploadedDocxBuffer = null;
       uploadedPdfBuffer = null;
@@ -2987,6 +3220,12 @@
       if (ta.value.trim() && !confirm('入力した文章を消します。よろしいですか？')) return;
       ta.value = '';
       if (inputMode === 'text') {
+        invalidatePendingConversion();
+        manualRubyEdits = [];
+        paragraphModels = [];
+        lastTokenizedResults = null;
+        lastChunksMeta = null;
+        setResultStale(false);
         document.getElementById('rubyOutput').innerHTML = '';
         document.getElementById('rubyOutput').classList.add('hidden');
         document.getElementById('emptyPlaceholder').classList.remove('hidden');
@@ -3161,6 +3400,7 @@
     });
 
     document.getElementById('printBtn').onclick = () => {
+      if (resultStale) { showToast('文章または設定が変わっています。変換し直してから出力してください'); return; }
       if (inputMode === 'pdf' || inputMode === 'image') {
         document.getElementById('downloadOverlayPdfBtn').click();
         return;
@@ -3184,6 +3424,7 @@
       fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
       document.getElementById('sourceText').value =
         "明日の遠足では、地域の歴史博物館を見学します。\n集合時刻は午前八時三十分ですので、遅れないように登校してください。\n雨天の場合は体育館でオリエンテーションを実施します。";
+      manualRubyEdits = [];
       startConversion(false);
     };
 
@@ -3196,6 +3437,11 @@
         overlayPages = [];
         fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
       }
+      // 本文が変わったら、表示中の古い結果は出力できないようにする。
+      // 進行中の変換結果も捨て、手修正の保持も新しい本文には引き継がない。
+      invalidatePendingConversion();
+      manualRubyEdits = [];
+      markResultStaleIfAny();
     });
 
     const myDictModal = document.getElementById('myDictModal');
@@ -3226,14 +3472,14 @@
       const r = document.getElementById('dictNewReading').value.trim();
       if (!w) return;
       myDictionary[w] = r;
-      saveMyDictionary();
+      const saved = saveMyDictionary();
       document.getElementById('dictNewWord').value = '';
       document.getElementById('dictNewReading').value = '';
       renderMyDictList();
-      showToast(`「${w}」をマイ辞書に覚えました`);
+      showToast(saved ? `「${w}」をマイ辞書に覚えました` : `「${w}」を追加しましたが、この端末に保存できませんでした（閉じると消えます）`);
     };
     document.getElementById('clearMyDictBtn').onclick = () => {
-      if (confirm('マイ辞書の登録内容をすべて削除しますか？')) { myDictionary = {}; saveMyDictionary(); renderMyDictList(); }
+      if (confirm('マイ辞書の登録内容をすべて削除しますか？')) { myDictionary = {}; const saved = saveMyDictionary(); renderMyDictList(); if (!saved) showToast('マイ辞書を消しましたが、この端末への保存に失敗しました'); }
     };
 
     const helpGuideModal = document.getElementById('helpGuideModal');
@@ -3370,8 +3616,9 @@
           const word = (cols[0] || '').trim();
           const reading = (cols[1] || '').trim();
 
-          // 空行、または単語・よみのいずれかが空の行はスキップ
-          if (!word || !reading) return;
+          // 単語が空の行だけスキップする。よみが空の行は「ふりがななし」
+          // として取り込み、CSVの書き出し→読み込みで消えないようにする。
+          if (!word) return;
 
           // 1行目がヘッダー行（「単語,よみ」「氏名,ふりがな」等）であれば読み飛ばす
           if (rowIdx === 0 && /^(単語|漢字|表記|氏名|名前)$/i.test(word) && /^(よみ|読み|ふりがな|フリガナ|ルビ)$/i.test(reading)) {
@@ -3389,10 +3636,12 @@
           return;
         }
 
-        saveMyDictionary();
+        const saved = saveMyDictionary();
         renderMyDictList();
         updateMyDictBadge();
-        showToast(`${importedCount}件を取り込みました（うち新規${newCount}件）`);
+        showToast(saved
+          ? `${importedCount}件を取り込みました（うち新規${newCount}件）`
+          : `${importedCount}件を取り込みましたが、この端末に保存できませんでした（閉じると消えます）`);
       } catch (err) {
         console.error(err);
         showToast('CSVファイルの読み込みに失敗しました');

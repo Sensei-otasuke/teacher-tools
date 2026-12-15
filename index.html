@@ -145,7 +145,7 @@
           <div class="space-y-1 min-w-0">
             <span class="inline-block text-[10px] font-mono-tech font-black bg-emerald-500 text-white px-2 py-0.5 rounded-md">NEW RELEASE</span>
             <p class="text-sm font-black text-slate-900 group-hover:text-indigo-700 transition">グッドノートメーカー</p>
-            <p class="text-[11px] font-bold text-slate-500">週案・観察記録・座席表など6つのレイアウト</p>
+            <p class="text-[11px] font-bold text-slate-500">週案・観察記録・座席表・対応聞き取り表など7つのレイアウト</p>
             <span class="inline-flex items-center gap-1 text-xs font-black text-indigo-600 pt-0.5">
               <span>今すぐ使ってみる</span>
               <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
@@ -239,7 +239,7 @@
       <div id="toolsBentoGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
 
         <!-- 1. グッドノートメーカー（大型ヒーローBentoカード） -->
-        <article data-id="goodnotes" data-cat="print" data-featured="true" data-keywords="グッドノート GoodNotes ノート 週案 観察記録 会議メモ 座席表 月間予定表 児童名簿 iPad デジタル手帳 PDF" class="tool-card bento-card lg:col-span-6 bg-white rounded-3xl border-2 border-indigo-500/80 p-6 shadow-xs flex flex-col justify-between relative overflow-hidden group cursor-pointer">
+        <article data-id="goodnotes" data-cat="print" data-featured="true" data-keywords="グッドノート GoodNotes ノート 週案 観察記録 会議メモ 座席表 月間予定表 児童名簿 対応聞き取り表 iPad デジタル手帳 PDF" class="tool-card bento-card lg:col-span-6 bg-white rounded-3xl border-2 border-indigo-500/80 p-6 shadow-xs flex flex-col justify-between relative overflow-hidden group cursor-pointer">
           <div class="absolute top-0 right-0 bg-indigo-600 text-white font-mono-tech font-black text-[10px] px-3.5 py-1 rounded-bl-2xl tracking-wider pointer-events-none">
             NEW!
           </div>
@@ -263,13 +263,13 @@
             </div>
 
             <p class="text-xs font-bold text-slate-500 leading-relaxed">
-              週案・児童観察記録・会議メモ・座席表・月間予定表など、先生のノート用紙を自由にカスタマイズしてPDFで書き出し。GoodNotesに取り込めば、自分だけのデジタル手帳になります。
+              週案・児童観察記録・会議メモ・座席表・月間予定表・児童名簿・対応聞き取り表の7レイアウトで、先生のノート用紙を自由にカスタマイズしてPDFで書き出し。GoodNotesに取り込めば、自分だけのデジタル手帳になります。
             </p>
           </div>
 
           <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-600">
-              <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">6つのレイアウト</span>
+              <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">7つのレイアウト</span>
               <span class="px-2 py-1 rounded-lg bg-slate-100">PDF書き出し</span>
               <span class="px-2 py-1 rounded-lg bg-slate-100">GoodNotes対応</span>
             </div>
@@ -780,18 +780,45 @@
     const STAR_FILLED_SVG = '<svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
     function loadPins() {
+      // 保存データが壊れていても（配列でない・文字列以外が混ざる等）初期化で止まらないよう型検証する
       try {
         const saved = localStorage.getItem(PIN_STORAGE_KEY);
-        pinnedIds = saved ? JSON.parse(saved) : [];
+        const parsed = saved ? JSON.parse(saved) : [];
+        if (!Array.isArray(parsed)) {
+          pinnedIds = [];
+          return;
+        }
+        const knownIds = new Set(Array.from(document.querySelectorAll('#toolsBentoGrid .tool-card')).map(c => c.dataset.id));
+        pinnedIds = [...new Set(parsed.filter(id => typeof id === 'string' && knownIds.has(id)))];
       } catch (e) {
+        console.warn('ピン留めデータを読み込めなかったため、ピン留めなしで開始します:', e);
         pinnedIds = [];
       }
     }
 
+    let pinSaveErrorShown = false;
     function savePins() {
       try {
         localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(pinnedIds));
-      } catch (e) {}
+      } catch (e) {
+        console.warn('ピン留めを保存できませんでした:', e);
+        if (!pinSaveErrorShown) {
+          pinSaveErrorShown = true;
+          alert('ピン留めをこの端末に保存できませんでした。ページを閉じるとピン留めは消えてしまいます。');
+        }
+      }
+    }
+
+    // 検索の表記ゆれ吸収: 全角/半角・大文字小文字・カタカナ/ひらがな・小さいかな・
+    // 長音・空白や記号の有無をそろえてから比較する
+    function normalizeSearchText(str) {
+      return String(str)
+        .normalize('NFKC')
+        .toLowerCase()
+        .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60)) // カタカナ→ひらがな
+        .replace(/[ぁぃぅぇぉっゃゅょゎ]/g, ch => 'あいうえおつやゆよわ'['ぁぃぅぇぉっゃゅょゎ'.indexOf(ch)])
+        .replace(/づ/g, 'ず').replace(/ぢ/g, 'じ').replace(/を/g, 'お')
+        .replace(/[ー\s・\-_&/]/g, '');
     }
 
     function togglePin(toolId) {
@@ -869,12 +896,12 @@
       }
 
       // 3. カテゴリー＆検索フィルタリング＋グリッド幅の自動最適化（歯抜け防止）
-      const q = searchQuery.trim().toLowerCase();
+      const q = normalizeSearchText(searchQuery.trim());
       const visibleCards = [];
 
       allCards.forEach(card => {
         const cat = card.dataset.cat;
-        const text = (card.textContent + ' ' + (card.dataset.keywords || '')).toLowerCase();
+        const text = normalizeSearchText(card.textContent + ' ' + (card.dataset.keywords || ''));
         const matchCat = currentCategory === 'all' || cat === currentCategory;
         const matchQuery = !q || text.includes(q);
 

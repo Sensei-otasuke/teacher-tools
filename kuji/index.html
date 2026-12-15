@@ -491,7 +491,15 @@
     const CUSTOM_STORAGE_KEY = 'senseibox_lottery_custom_v1';
     // ストレージが使えない環境（プライベートモード等）でも落ちないようにする
     function storageGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-    function storageSet(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* 保存できなくても動作は続ける */ } }
+    let storageAlertShown = false;
+    function storageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {
+        if (!storageAlertShown) {
+          storageAlertShown = true;
+          alert('名簿をこの端末に保存できませんでした（保存が制限されている環境です）。画面を閉じると入力内容が消えます。');
+        }
+      }
+    }
 
     let appMode = 'lottery'; // 'lottery' | 'group'
     let sourceType = 'number'; // 'number' | 'roster' | 'custom'
@@ -502,7 +510,8 @@
     let spinTimeoutId = null;
 
     let absentNumbers = new Set(); // 出席番号の欠席者 Set<number>
-    let absentRosterIndices = new Set(); // 名簿の欠席者 Set<number>
+    let absentRosterNames = new Set(); // 名簿の欠席者 Set<string>（名前基準。行を挿入・削除してもずれない）
+    let lastGroups = []; // 直近のグループ分け結果（プライバシー切替・PDFで再描画するため保持）
     let drawnIds = new Set(); // 当選済みID Set<string>
 
     const CUSTOM_PRESETS = {
@@ -510,6 +519,30 @@
       seat: "1番目に席を選べる権\n2番目に席を選べる権\n3番目に席を選べる権\n窓側の列から選べる権\n廊下側の列から選べる権\n一番後ろの列から選べる権",
       role: "黒板消しマスター\n配りもの隊長\n号令リーダー\n電気・カーテン係\nパソコン準備係\n整列チェック係"
     };
+
+    // 名簿テキストを行ごとの配列にする。空行は「欠番」として '' のまま保持し、
+    // 出席番号（行位置）がずれないようにする（末尾の空行だけ落とす）
+    function parseRosterEntries(text) {
+      const entries = String(text || '').replace(/\r\n?/g, '\n').split('\n').map((v) => v.trim());
+      while (entries.length && entries[entries.length - 1] === '') entries.pop();
+      return entries;
+    }
+    // 名簿の行配列＋欠席者（名前の集合）から候補を作る。番号は行位置＝出席番号
+    function buildRosterCandidates(entries, absentNames) {
+      const list = [];
+      entries.forEach((name, idx) => {
+        if (!name || absentNames.has(name)) return;
+        list.push({ id: `ros_${idx}_${name}`, display: name, privateDisplay: `${idx + 1}番` });
+      });
+      return list;
+    }
+    // グッドノートメーカー連携の上限（64名・名前10文字）を超えている場合の警告文一覧
+    function rosterLimitWarnings(entries) {
+      const warnings = [];
+      if (entries.length > 64) warnings.push('名簿が64名を超えています（グッドノートメーカー連携では64名までしか渡りません）');
+      if (entries.some((n) => n && n.length > 10)) warnings.push('10文字を超える名前があります（グッドノートメーカー連携では10文字で切れます）');
+      return warnings;
+    }
 
     // ==========================================
     // 3. 候補プール生成ロジック
@@ -531,21 +564,8 @@
       }
 
       if (sourceType === 'roster') {
-        const lines = document.getElementById('rosterTextarea').value
-          .split('\n')
-          .map(s => s.trim())
-          .filter(Boolean);
-        const list = [];
-        lines.forEach((name, idx) => {
-          if (!absentRosterIndices.has(idx)) {
-            list.push({
-              id: `ros_${idx}_${name}`,
-              display: name,
-              privateDisplay: `${idx + 1}番`
-            });
-          }
-        });
-        return list;
+        const entries = parseRosterEntries(document.getElementById('rosterTextarea').value);
+        return buildRosterCandidates(entries, absentRosterNames);
       }
 
       // custom
@@ -605,16 +625,22 @@
     }
 
     function renderRosterCheckList() {
-      const lines = document.getElementById('rosterTextarea').value
-        .split('\n')
-        .map(s => s.trim())
-        .filter(Boolean);
-      document.getElementById('rosterCountLabel').textContent = `登録人数：${lines.length}人（欠席 ${absentRosterIndices.size}人）`;
+      const entries = parseRosterEntries(document.getElementById('rosterTextarea').value);
+      const names = entries.filter(Boolean);
+      const absentCount = names.filter((n) => absentRosterNames.has(n)).length;
+      document.getElementById('rosterCountLabel').textContent = `登録人数：${names.length}人（欠席 ${absentCount}人）`;
 
       const container = document.getElementById('rosterAbsentCheckList');
       container.innerHTML = '';
-      lines.forEach((name, idx) => {
-        const isAbsent = absentRosterIndices.has(idx);
+      entries.forEach((name, idx) => {
+        if (!name) {
+          const span = document.createElement('span');
+          span.textContent = `${idx + 1}.（欠番）`;
+          span.className = 'px-2 py-1 rounded-lg bg-slate-100 text-slate-400 text-[11px] font-bold';
+          container.appendChild(span);
+          return;
+        }
+        const isAbsent = absentRosterNames.has(name);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = `${idx + 1}.${name}`;
@@ -622,8 +648,8 @@
           ? 'px-2 py-1 rounded-lg bg-slate-200 text-slate-400 line-through text-[11px] font-bold'
           : 'px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:border-amber-400';
         btn.onclick = () => {
-          if (absentRosterIndices.has(idx)) absentRosterIndices.delete(idx);
-          else absentRosterIndices.add(idx);
+          if (absentRosterNames.has(name)) absentRosterNames.delete(name);
+          else absentRosterNames.add(name);
           renderRosterCheckList();
           updateRemainingCounts();
         };
@@ -733,7 +759,15 @@
       container.innerHTML = '';
       drawnIds.forEach(id => {
         const item = allMap.get(id);
-        const label = item ? formatCandidateText(item) : id.replace(/^num_|^ros_\d+_|^cus_\d+_/, '');
+        let label;
+        if (item) {
+          label = formatCandidateText(item);
+        } else if (isPrivacyMode && /^ros_\d+_/.test(id)) {
+          // 候補から外れた（欠席にした等）名簿の当選者は、プライバシー時は番号だけ出す
+          label = `${parseInt(id.match(/^ros_(\d+)_/)[1], 10) + 1}番`;
+        } else {
+          label = id.replace(/^num_|^ros_\d+_|^cus_\d+_/, '');
+        }
         const badge = document.createElement('span');
         badge.className = 'px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[11px]';
         badge.textContent = label;
@@ -761,9 +795,23 @@
       shuffled.forEach((member, idx) => {
         groups[idx % groupCount].push(member);
       });
+      lastGroups = groups;
 
       sound.playFanfare();
+      renderGroupCards();
+    }
 
+    function clearGroupResult() {
+      lastGroups = [];
+      document.getElementById('groupCardsGrid').classList.add('hidden');
+      document.getElementById('groupPdfBtn').classList.add('hidden');
+      document.getElementById('groupPlaceholder').classList.remove('hidden');
+    }
+
+    // グループ分け結果の描画。プライバシー切替時にも呼び直して、画面・印刷の表示を揃える
+    function renderGroupCards() {
+      const groups = lastGroups;
+      if (!groups.length) return;
       document.getElementById('groupPlaceholder').classList.add('hidden');
       const grid = document.getElementById('groupCardsGrid');
       grid.classList.remove('hidden');
@@ -896,6 +944,7 @@
       if (window.lucide) lucide.createIcons();
       renderDrawnHistory();
       renderStageWinners();
+      renderGroupCards(); // グループ分け結果（印刷にも出る）へプライバシーを反映
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -964,10 +1013,8 @@
       }
       document.getElementById('rosterTextarea').addEventListener('input', (e) => {
         storageSet(ROSTER_STORAGE_KEY, e.target.value);
-        // 欠席マークは保持する（編集のたびに消えると欠席者が当選してしまうため）。
-        // 行数が減って範囲外になった分だけ取り除く。
-        const lineCount = e.target.value.split('\n').map(t => t.trim()).filter(Boolean).length;
-        [...absentRosterIndices].forEach(idx => { if (idx >= lineCount) absentRosterIndices.delete(idx); });
+        // 欠席マークは名前基準で保持する（行を挿入・削除しても別の児童にずれない。
+        // 名前を消した児童のマークは残るが、候補・人数には数えられない）
         // 名簿が変わると当選ID（行位置つき）がずれて二度当選しうるため、当選履歴はリセットする
         if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); showHistoryResetNotice(); }
         renderRosterCheckList();
@@ -977,7 +1024,13 @@
         const sample = "あおき はると\nいとう めい\nうえだ れん\nえぐち ひなた\nおおた そうた\nかとう あおい\nきむら ゆうと\nくぼた さくら";
         document.getElementById('rosterTextarea').value = sample;
         storageSet(ROSTER_STORAGE_KEY, sample);
-        absentRosterIndices.clear();
+        absentRosterNames.clear();
+        // 名簿が丸ごと変わるので当選履歴もリセットする（見本の子が「当選済み」で除外されないように）
+        drawnIds.clear();
+        lastWinners = [];
+        clearGroupResult();
+        renderDrawnHistory();
+        updateRemainingCounts();
         renderRosterCheckList();
       };
       // ===== 名簿ネットワーク連携 =====
@@ -993,36 +1046,46 @@
         storageSet(ROSTER_STORAGE_KEY, kujiRosterUndo);
         kujiRosterUndo = null;
         document.getElementById('undoKujiRosterBtn').classList.add('hidden');
-        absentRosterIndices.clear();
+        absentRosterNames.clear();
+        clearGroupResult();
         if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
         renderRosterCheckList();
         document.getElementById('kujiLinkMsg').textContent = '連携前の名簿に戻しました。';
       };
-      function applyImportedRoster(names, sourceLabel) {
-        const text = names.join('\n');
+      function applyImportedRoster(entries, sourceLabel) {
+        const text = entries.join('\n');
+        const count = entries.filter(Boolean).length;
         const ta = document.getElementById('rosterTextarea');
-        if (ta.value.trim() && !confirm(`今の名簿を、${sourceLabel}の名簿（${names.length}名）で上書きしますか？`)) return;
+        if (ta.value.trim() && !confirm(`今の名簿を、${sourceLabel}の名簿（${count}名）で上書きしますか？`)) return;
         snapshotKujiRoster();
         ta.value = text;
         storageSet(ROSTER_STORAGE_KEY, text);
-        absentRosterIndices.clear();
+        absentRosterNames.clear();
+        clearGroupResult();
         if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
         renderRosterCheckList();
-        document.getElementById('kujiLinkMsg').textContent = `${sourceLabel}から名簿（${names.length}名）を取り込みました。`;
+        const warnings = rosterLimitWarnings(entries);
+        document.getElementById('kujiLinkMsg').textContent = `${sourceLabel}から名簿（${count}名）を取り込みました。` + (warnings.length ? ` ※ ${warnings.join(' ※ ')}` : '');
+      }
+      // 取込元の名簿配列を、欠番（空行）を保ったまま整える
+      function normalizeImportedEntries(arr) {
+        const entries = (Array.isArray(arr) ? arr : []).filter(n => typeof n === 'string').map(n => n.trim());
+        while (entries.length && entries[entries.length - 1] === '') entries.pop();
+        return entries;
       }
       document.getElementById('importRosterFromAppsBtn').onclick = () => {
         try {
-          const sk = JSON.parse(localStorage.getItem('sekigae_app_state') || 'null');
+          const sk = JSON.parse(storageGet('sekigae_app_state') || 'null');
           if (sk && Array.isArray(sk.roster)) {
-            const names = sk.roster.filter(n => typeof n === 'string' && n.trim());
-            if (names.length > 0) { applyImportedRoster(names, '席替えメーカー'); return; }
+            const entries = normalizeImportedEntries(sk.roster);
+            if (entries.filter(Boolean).length > 0) { applyImportedRoster(entries, '席替えメーカー'); return; }
           }
         } catch (e) {}
         try {
-          const gn = JSON.parse(localStorage.getItem('senseibox_goodnotes_v1') || 'null');
+          const gn = JSON.parse(storageGet('senseibox_goodnotes_v1') || 'null');
           if (gn && Array.isArray(gn.studentNames)) {
-            const names = gn.studentNames.filter(n => typeof n === 'string' && n.trim());
-            if (names.length > 0) { applyImportedRoster(names, 'グッドノートメーカー'); return; }
+            const entries = normalizeImportedEntries(gn.studentNames);
+            if (entries.filter(Boolean).length > 0) { applyImportedRoster(entries, 'グッドノートメーカー'); return; }
           }
         } catch (e) {}
         document.getElementById('kujiLinkMsg').textContent = 'この端末に、席替えメーカー／グッドノートメーカーの名簿が見つかりませんでした。';
@@ -1035,10 +1098,10 @@
       }
       let kujiRosterUrlCache = '';
       function buildSekigaeRosterUrl() {
-        const names = document.getElementById('rosterTextarea').value.split('\n').map(s => s.trim()).filter(Boolean);
-        if (names.length === 0) return '';
+        const entries = parseRosterEntries(document.getElementById('rosterTextarea').value);
+        if (entries.filter(Boolean).length === 0) return '';
         const url = new URL('../sekigae/', location.href);
-        url.searchParams.set('roster', encodeRosterPayload(names));
+        url.searchParams.set('roster', encodeRosterPayload(entries));
         return url.toString();
       }
       function loadQrLibKuji() {
@@ -1052,6 +1115,9 @@
         });
       }
       document.getElementById('rosterQrBtn').onclick = async () => {
+        const entries = parseRosterEntries(document.getElementById('rosterTextarea').value);
+        const warnings = rosterLimitWarnings(entries);
+        if (warnings.length && !confirm(`※ ${warnings.join('\n※ ')}\n席替えメーカーではそのまま使えますが、グッドノートメーカーへ渡すときに切れます。このまま続けますか？`)) return;
         kujiRosterUrlCache = buildSekigaeRosterUrl();
         if (!kujiRosterUrlCache) { document.getElementById('kujiLinkMsg').textContent = '先に名簿へ名前を入れてください。'; return; }
         document.getElementById('kujiQrModal').classList.remove('hidden');
@@ -1087,17 +1153,26 @@
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           const d = JSON.parse(new TextDecoder().decode(bytes));
           if (d && typeof d.names === 'string' && d.names.trim()) {
-            const names = d.names.split('\n').map(s => s.trim()).filter(Boolean);
-            if (names.length > 0) {
-              const text = names.join('\n');
-              snapshotKujiRoster();
-              document.getElementById('rosterTextarea').value = text;
-              storageSet(ROSTER_STORAGE_KEY, text);
-              absentRosterIndices.clear();
-              renderRosterCheckList();
-              const tab = document.querySelector('.source-tab[data-source="roster"]');
-              if (tab) tab.click();
-              document.getElementById('kujiLinkMsg').textContent = `リンクから名簿（${names.length}名）を取り込みました。`;
+            const entries = parseRosterEntries(d.names);
+            const count = entries.filter(Boolean).length;
+            if (count > 0) {
+              // リンクを開いただけで名簿が上書きされないよう確認する（取り込み後はundo可）
+              if (confirm(`リンクに含まれる名簿（${count}名）で、今の名簿を上書きしますか？`)) {
+                const text = entries.join('\n');
+                snapshotKujiRoster();
+                document.getElementById('rosterTextarea').value = text;
+                storageSet(ROSTER_STORAGE_KEY, text);
+                absentRosterNames.clear();
+                clearGroupResult();
+                if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); }
+                renderRosterCheckList();
+                const tab = document.querySelector('.source-tab[data-source="roster"]');
+                if (tab) tab.click();
+                const warnings = rosterLimitWarnings(entries);
+                document.getElementById('kujiLinkMsg').textContent = `リンクから名簿（${count}名）を取り込みました。` + (warnings.length ? ` ※ ${warnings.join(' ※ ')}` : '');
+              } else {
+                document.getElementById('kujiLinkMsg').textContent = 'リンクの名簿の取り込みをやめました。';
+              }
             }
           }
           history.replaceState(null, '', location.pathname);
@@ -1179,9 +1254,7 @@
         document.getElementById('singleWinnerBox').classList.add('hidden');
         document.getElementById('multiWinnerGrid').classList.add('hidden');
         document.getElementById('lotteryPlaceholder').classList.remove('hidden');
-        document.getElementById('groupCardsGrid').classList.add('hidden');
-        document.getElementById('groupPdfBtn').classList.add('hidden');
-        document.getElementById('groupPlaceholder').classList.remove('hidden');
+        clearGroupResult();
       };
 
       // キーボードショートカット
@@ -1299,13 +1372,14 @@
         return;
       }
       const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      // 画面の文字を写すのではなく結果データから組み立てる。
+      // プライバシーモード中はPDFでも番号だけになり、名前が漏れない
       let groupsHtml = '';
-      grid.querySelectorAll(':scope > div').forEach(card => {
-        const badge = card.children[0] ? card.children[0].querySelector('span').textContent : '';
-        const members = card.children[1] ? [...card.children[1].querySelectorAll('span')].map(s => s.textContent) : [];
+      lastGroups.forEach((members, gIdx) => {
+        const badge = `${gIdx + 1}班（グループ）`;
         groupsHtml += `<div class="pdf-group-card" style="border:1.5px solid #cbd5e1; border-radius:12px; padding:14px 16px;">
           <div style="font-weight:900; font-size:17px; margin-bottom:8px;">${esc(badge)}<span style="font-size:13px; color:#64748b; margin-left:8px;">${members.length}人</span></div>
-          <ol style="margin:0; padding-left:22px; font-size:15px; line-height:1.9; font-weight:700;">${members.map(m => `<li>${esc(m)}</li>`).join('')}</ol>
+          <ol style="margin:0; padding-left:22px; font-size:15px; line-height:1.9; font-weight:700;">${members.map(m => `<li>${esc(formatCandidateText(m))}</li>`).join('')}</ol>
         </div>`;
       });
       const today = new Date();
