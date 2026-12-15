@@ -894,15 +894,16 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
 <button id="shareLinkBtn" type="button" class="btn-secondary w-full">設定の共有リンクをコピー</button>
 <p id="shareLinkMsg" class="hidden text-xs font-black" style="color: var(--indigo);">リンクをコピーしました。同僚の先生に送ると、同じ設定で開けます。</p>
 <div id="jsonBackupBox" class="mt-4 pt-3 space-y-2.5" style="border-top: 1px dashed var(--line-gray, #CBD5E1);">
-<span class="lbl">設定のバックアップ（JSONファイル）</span>
+<span class="lbl">設定のバックアップ</span>
+<p class="text-xs" style="color: var(--warm-gray); line-height:1.7;">今の設定をファイルに保存しておくと、別の端末で同じ設定に戻せます。</p>
 <label class="flex items-center gap-2 text-xs font-bold cursor-pointer select-none">
 <input type="checkbox" id="backupIncludeNamesChk">
 <span>名簿（児童名）を含めて書き出す</span>
 </label>
 <p id="backupNamesWarn" class="hidden text-xs font-bold" style="color: #B45309;">※ 児童名がファイルに残ります。取り扱い・保管場所にご注意ください。</p>
 <div class="grid grid-cols-2 gap-2">
-<button type="button" id="exportJsonBackupBtn" class="btn-secondary w-full">JSON書き出し</button>
-<button type="button" id="importJsonBackupBtn" class="btn-secondary w-full">JSON読み込み</button>
+<button type="button" id="exportJsonBackupBtn" class="btn-secondary w-full">ファイルに保存する</button>
+<button type="button" id="importJsonBackupBtn" class="btn-secondary w-full">ファイルから戻す</button>
 </div>
 <input type="file" id="importJsonBackupInput" accept=".json,application/json" class="hidden">
 <p id="jsonBackupMsg" class="text-xs font-bold" style="color: var(--warm-gray);"></p>
@@ -5059,7 +5060,7 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
           setBackupMsg(
-            `${includeNames ? '名簿を含めて' : '名簿を除いて'}JSONを書き出しました（プリセット${presetsForExport.length}件・時間割セット${subjectSetsForExport.length}件も含みます）。`,
+            `${includeNames ? '名簿を含めて' : '名簿を除いて'}設定をファイルに保存しました（プリセット${presetsForExport.length}件・時間割セット${subjectSetsForExport.length}件も含みます）。`,
             false);
         });
       }
@@ -5108,10 +5109,10 @@ font-family: 'Shippori Mincho B1', serif; font-weight: 700; font-size: 17px; col
               if (checked.subjectSets) extras.push(`時間割セット${checked.subjectSets.length}件`);
               setBackupMsg(`バックアップから設定を復元しました${extras.length ? `（${extras.join('・')}も復元）` : ''}。`, false);
             } else {
-              setBackupMsg('設定は画面に復元しましたが、この端末への保存に失敗しました。画面を閉じる前にJSON書き出しで控えを取ってください。', true);
+              setBackupMsg('設定は画面に復元しましたが、この端末への保存に失敗しました。画面を閉じる前に「ファイルに保存する」で控えを取ってください。', true);
             }
           } catch (err) {
-            setBackupMsg('JSONファイルの読み込みに失敗しました。ファイル形式を確認してください。今の設定はそのままです。', true);
+            setBackupMsg('ファイルの読み込みに失敗しました。「ファイルに保存する」で作ったファイルを選んでください。今の設定はそのままです。', true);
           }
         });
       }
