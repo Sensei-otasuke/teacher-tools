@@ -878,6 +878,10 @@
     }
 
     function exportToExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel保存の準備ができませんでした。通信環境を確認して、ページを開き直してください。', 'error');
+        return;
+      }
       const aoa = [];
       const today = new Date().toLocaleDateString('ja-JP');
       aoa.push([`【座席表】 出力日: ${today}`]);
@@ -917,7 +921,9 @@
       ws['!pageSetup'] = { paperSize: 9, orientation, fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '座席表');
-      const fileName = `座席表_${new Date().toISOString().slice(0,10)}.xlsx`;
+      // ファイル名の日付はこの端末の今日にする（UTCだと朝9時前に前日になる）
+      const now = new Date();
+      const fileName = `座席表_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.xlsx`;
       try {
         // SheetJS CEは!pageSetupを書き出さないため、生成ファイルへ直接注入して保存する
         const blob = patchXlsxFitToPage(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), orientation);
@@ -930,7 +936,12 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch (e) {
-        XLSX.writeFile(wb, fileName);
+        try {
+          XLSX.writeFile(wb, fileName);
+        } catch (e2) {
+          showToast('Excelファイルを保存できませんでした。もう一度お試しください。', 'error');
+          return;
+        }
       }
       showToast(`Excelファイル (${fileName}) を保存しました！`);
     }

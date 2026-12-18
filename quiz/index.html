@@ -570,6 +570,13 @@
       }
       if (savedName) nameInput.value = savedName;
 
+      // 通信用の部品（PeerJS）が読み込めていないと new Peer() で止まってしまうため、
+      // 親機側と同じ案内を出して、もう一度つなぐボタンも表示する
+      if (!window.Peer) {
+        showDisconnected('通信用の部品を読み込めませんでした。学校のネットワークで制限されている可能性があります。先生に伝えてください。');
+        return;
+      }
+
       connStatus.textContent = '先生の黒板に接続中...';
 
       const peer = new Peer();

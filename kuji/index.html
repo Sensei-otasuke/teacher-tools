@@ -616,6 +616,7 @@
         btn.onclick = () => {
           if (absentNumbers.has(i)) absentNumbers.delete(i);
           else absentNumbers.add(i);
+          clearGroupResult(); // 欠席が変わったら古いグループ分け結果を消す
           renderNumberGrid();
           updateRemainingCounts();
         };
@@ -650,6 +651,7 @@
         btn.onclick = () => {
           if (absentRosterNames.has(name)) absentRosterNames.delete(name);
           else absentRosterNames.add(name);
+          clearGroupResult(); // 欠席が変わったら古いグループ分け結果を消す
           renderRosterCheckList();
           updateRemainingCounts();
         };
@@ -968,6 +970,8 @@
         tab.onclick = () => {
           cancelActiveSpin();
           if (drawnIds.size > 0) { drawnIds.clear(); lastWinners = []; renderDrawnHistory(); }
+          // 対象が変わったら古いグループ分け結果を消す（同じタブの再押しでは消さない）
+          if (tab.dataset.source !== sourceType) clearGroupResult();
           sourceType = tab.dataset.source;
           document.querySelectorAll('.source-tab').forEach(t => {
             t.className = 'source-tab py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition';
@@ -989,9 +993,11 @@
           if (String(clamped) !== e.target.value) e.target.value = clamped;
           [...absentNumbers].forEach(n => { if (n > clamped) absentNumbers.delete(n); });
         }
+        clearGroupResult(); // 人数が変わったら古いグループ分け結果を消す
         renderNumberGrid();
       };
       document.getElementById('clearAbsentBtn').onclick = () => {
+        if (absentNumbers.size > 0) clearGroupResult(); // 欠席が変わったら古い結果を消す
         absentNumbers.clear();
         renderNumberGrid();
       };
@@ -1017,6 +1023,7 @@
         // 名前を消した児童のマークは残るが、候補・人数には数えられない）
         // 名簿が変わると当選ID（行位置つき）がずれて二度当選しうるため、当選履歴はリセットする
         if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); showHistoryResetNotice(); }
+        clearGroupResult(); // 名簿が変わったら古いグループ分け結果を消す
         renderRosterCheckList();
       });
       document.getElementById('sampleRosterBtn').onclick = () => {
@@ -1193,12 +1200,14 @@
           if (isUserText && current !== val && !confirm('入力中の内容をプリセットで上書きしますか？')) return;
           ta.value = val;
           storageSet(CUSTOM_STORAGE_KEY, val);
+          if (current !== val) clearGroupResult(); // 中身が変わったら古いグループ分け結果を消す
           if (drawnIds.size > 0) { drawnIds.clear(); lastWinners = []; renderDrawnHistory(); }
           updateRemainingCounts();
         };
       });
       document.getElementById('customTextarea').addEventListener('input', (e) => {
         storageSet(CUSTOM_STORAGE_KEY, e.target.value);
+        clearGroupResult(); // 中身が変わったら古いグループ分け結果を消す
         updateRemainingCounts();
         if (drawnIds.size > 0) { drawnIds.clear(); renderDrawnHistory(); updateRemainingCounts(); showHistoryResetNotice(); }
       });
@@ -1363,7 +1372,7 @@
 
     document.getElementById('groupPdfBtn').addEventListener('click', async () => {
       const grid = document.getElementById('groupCardsGrid');
-      if (grid.classList.contains('hidden')) {
+      if (grid.classList.contains('hidden') || lastGroups.length === 0) {
         alert('先に「グループ分けを実行！」を押してください。');
         return;
       }

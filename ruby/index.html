@@ -105,9 +105,24 @@
         height: auto !important;
         overflow: visible !important;
       }
-      header, #dictStatusBanner, #leftColumn, #previewToolbar, #missedKanjiPanel, #overlayControlsBar, #previewActions, #staleResultNote, #toast, #editRubyModal, #myDictModal, #helpGuideModal, .seo-guide {
+      header, #dictStatusBanner, #leftColumn, #previewToolbar, #missedKanjiPanel, #overlayControlsBar, #previewActions, #staleResultNote, #toast, #editRubyModal, #myDictModal, #helpGuideModal, .seo-guide, #emptyPlaceholder, #overlayChipBox, .overlay-page-header {
         display: none !important;
       }
+      /* PDF・画像プレビューをCtrl+Pで刷るときも、枠や倍率指定で切れないようにする */
+      #overlayPreviewContainer, #overlayPagesList { margin: 0 !important; padding: 0 !important; }
+      .overlay-page-wrap {
+        border: none !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        page-break-inside: avoid;
+      }
+      .overlay-preview-canvas {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+      }
+      /* 表の中の文章を示す画面用の左線・余白は印刷しない */
+      #rubyOutput > div { border-left: none !important; padding-left: 0 !important; }
       main, #rightColumn, #previewCard {
         display: block !important;
         width: 100% !important;
@@ -468,8 +483,8 @@
 
           <!-- PDF / 画像レイヤー重ね用プレビュー -->
           <div id="overlayPreviewContainer" class="hidden space-y-5">
-            <!-- クリック修正用の単語チップ一覧 -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+            <!-- クリック修正用の単語チップ一覧（操作用なので印刷しない） -->
+            <div id="overlayChipBox" class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
               <div class="flex items-center justify-between text-[11px] font-black text-slate-600">
                 <span>📝 検出された漢字（下のプリント画面の漢字を直接クリックしても修正できます）</span>
                 <span id="overlayWordCount" class="font-mono-tech text-indigo-600">0語</span>
@@ -1030,6 +1045,9 @@
     // 変換の世代管理：新しい変換・入力変更・クリアのたびに進め、
     // 古い世代の非同期結果（Worker応答・Word読み込み）で上書きしない。
     let conversionGeneration = 0;
+    // ファイル読み込みの世代管理：新しいファイル・クリア・文章入力のたびに進め、
+    // 古い読み込み（遅れて終わったPDF解析やOCRなど）で上書きしない。
+    let fileLoadGeneration = 0;
     // 手で直した読み（設定変更の再変換でも消えないよう保持する）
     // { scope: 'text'|'overlay', text, ruby, all, occurrence }
     let manualRubyEdits = [];
@@ -1064,6 +1082,7 @@
     // 進行中の変換を無効化し、変換ボタンを復旧する
     function invalidatePendingConversion() {
       conversionGeneration++;
+      fileLoadGeneration++;
       latestRequestId = conversionGeneration;
       pendingConvertTrigger = false;
       convertBtn.disabled = !isWorkerReady;
@@ -1182,15 +1201,17 @@
     // ==========================================
     // 5. 高精度PDF / 画像 座標抽出（空間ソート＋OCR誤認識フィルター）
     // ==========================================
-    async function extractPdfOverlayStructure(arrayBuffer) {
-      setOcrProgress(true, 'PDFのレイアウトと文字座標を高精度解析中...', 10);
+    async function extractPdfOverlayStructure(arrayBuffer, isCurrentLoad = null) {
+      // 古い読み込みの進捗表示で、新しい読み込みの表示を上書きしない
+      const progress = (...args) => { if (!isCurrentLoad || isCurrentLoad()) setOcrProgress(...args); };
+      progress(true, 'PDFのレイアウトと文字座標を高精度解析中...', 10);
       const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
       const numPages = pdfDoc.numPages;
       const pagesData = [];
       let totalExtractedChars = 0;
 
       for (let p = 1; p <= numPages; p++) {
-        setOcrProgress(true, `PDF解析中 (${p}/${numPages}ページ)...`, 10 + (p / numPages) * 45);
+        progress(true, `PDF解析中 (${p}/${numPages}ページ)...`, 10 + (p / numPages) * 45);
         const page = await pdfDoc.getPage(p);
         const viewport = page.getViewport({ scale: 1.0 });
         const renderScale = 1.75;
@@ -1254,7 +1275,7 @@
       }
 
       if (totalExtractedChars < 5) {
-        showToast('スキャンPDFを検出しました。画像として文字を読み取ります...');
+        if (!isCurrentLoad || isCurrentLoad()) showToast('スキャンPDFを検出しました。画像として文字を読み取ります...');
         const ocrPages = [];
         for (let p = 1; p <= numPages; p++) {
           const page = await pdfDoc.getPage(p);
@@ -1266,7 +1287,7 @@
           canvas.height = ocrVp.height;
           await page.render({ canvasContext: canvas.getContext('2d'), viewport: ocrVp }).promise;
 
-          const lines = await extractOcrLinesFromCanvas(canvas, ocrScale, viewport.height, `スキャンPDF文字認識 (${p}/${numPages}ページ)`);
+          const lines = await extractOcrLinesFromCanvas(canvas, ocrScale, viewport.height, `スキャンPDF文字認識 (${p}/${numPages}ページ)`, isCurrentLoad);
           ocrPages.push({
             pageIndex: p - 1,
             widthPt: viewport.width,
@@ -1275,11 +1296,11 @@
             lines
           });
         }
-        setOcrProgress(false);
+        progress(false);
         return ocrPages;
       }
 
-      setOcrProgress(false);
+      progress(false);
       return pagesData;
     }
 
@@ -1393,12 +1414,13 @@
       return lines;
     }
 
-    async function extractOcrLinesFromCanvas(canvas, scaleToPt, pageHeightPt, label = '画像を文字認識中') {
-      setOcrProgress(true, `${label}（初回は辞書読込のため数秒かかります）...`, 15);
+    async function extractOcrLinesFromCanvas(canvas, scaleToPt, pageHeightPt, label = '画像を文字認識中', isCurrentLoad = null) {
+      const progress = (...args) => { if (!isCurrentLoad || isCurrentLoad()) setOcrProgress(...args); };
+      progress(true, `${label}（初回は辞書読込のため数秒かかります）...`, 15);
       const worker = await Tesseract.createWorker('jpn', 1, {
         logger: (m) => {
           if (m.status === 'recognizing text') {
-            setOcrProgress(true, `${label}...`, 20 + m.progress * 75);
+            progress(true, `${label}...`, 20 + m.progress * 75);
           }
         }
       });
@@ -1450,11 +1472,11 @@
           }
         }
       }
-      setOcrProgress(false);
+      progress(false);
       return lines;
     }
 
-    async function extractImageOverlayStructure(imageFile) {
+    async function extractImageOverlayStructure(imageFile, isCurrentLoad = null) {
       const imgUrl = URL.createObjectURL(imageFile);
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
@@ -1472,7 +1494,7 @@
       const scaleToPt = canvas.width / widthPt;
       const heightPt = canvas.height / scaleToPt;
 
-      const lines = await extractOcrLinesFromCanvas(canvas, scaleToPt, heightPt, 'スクリーンショット・画像を文字認識中');
+      const lines = await extractOcrLinesFromCanvas(canvas, scaleToPt, heightPt, 'スクリーンショット・画像を文字認識中', isCurrentLoad);
       return [{
         pageIndex: 0,
         widthPt,
@@ -1509,6 +1531,46 @@
         cur = cur.parentNode;
       }
       return false;
+    }
+
+    // 1つのrunの中に文字（w:t）と改行・タブ・図などが混ざっている場合、
+    // 出現順どおりに「文字の部分」と「そのまま残す部分」へ分ける。
+    // 文字の部分は通常どおりルビ付けの対象になり、改行・タブ・図などは
+    // 元の要素をrunで包んだまま素通しするので、書き出しで消えない。
+    // 混ざっていないrunでは null を返し、従来の扱いに任せる。
+    function splitMixedRunIntoChunks(rNode, rPrXml, wrappers, serializer) {
+      const childElements = Array.from(rNode.childNodes)
+        .filter(n => n.nodeType === 1 && n.localName !== 'rPr');
+      const hasText = childElements.some(n => n.localName === 't' && n.textContent);
+      const hasOther = childElements.some(n => n.localName !== 't');
+      if (!hasText || !hasOther) return null;
+
+      const chunks = [];
+      childElements.forEach(child => {
+        if (child.localName === 't') {
+          const text = normalizeJapaneseText(child.textContent);
+          if (!text) return;
+          const prev = chunks[chunks.length - 1];
+          if (prev && prev.type === 'text') {
+            prev.text += text;
+          } else {
+            chunks.push({ type: 'text', text, rPrXml, wrappers });
+          }
+        } else {
+          const previewText = (child.localName === 'br' || child.localName === 'cr')
+            ? '\n'
+            : (child.localName === 'tab' ? '\t' : '');
+          chunks.push({
+            type: 'raw',
+            rawXml: `<w:r>${rPrXml}${serializer.serializeToString(child)}</w:r>`,
+            text: '',
+            previewText,
+            rPrXml,
+            wrappers
+          });
+        }
+      });
+      return chunks;
     }
 
     async function startConversion(stripOnly = false) {
@@ -1567,10 +1629,15 @@
         try {
           const zip = await JSZip.loadAsync(uploadedDocxBuffer);
           if (generation !== conversionGeneration) return;
-          const docXmlStr = await zip.file('word/document.xml').async('string');
+          const docXmlFile = zip.file('word/document.xml');
+          if (!docXmlFile) throw new Error('Wordの本文が見つかりません');
+          const docXmlStr = await docXmlFile.async('string');
           if (generation !== conversionGeneration) return;
           const parser = new DOMParser();
           const xmlDoc = parser.parseFromString(docXmlStr, 'application/xml');
+          if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+            throw new Error('Wordの本文を読み取れませんでした');
+          }
           unwrapExistingRubiesInDoc(xmlDoc);
 
           const pNodes = Array.from(xmlDoc.getElementsByTagNameNS(W_NS, 'p'));
@@ -1641,7 +1708,17 @@
                 Array.from(rNode.getElementsByTagNameNS(W_NS, 't')).map(t => t.textContent).join('')
               );
 
-              if (hasDrawing || !textContent) {
+              const mixedChunks = splitMixedRunIntoChunks(rNode, rPrXml, wrappers, serializer);
+              if (mixedChunks) {
+                // 先頭が文字なら、書式が同じ直前の文字とつなげて解析する（従来どおり）
+                const prev = chunks[chunks.length - 1];
+                if (mixedChunks[0] && mixedChunks[0].type === 'text' &&
+                    prev && prev.type === 'text' && prev.rPrXml === rPrXml &&
+                    (prev.wrappers || null) === (wrappers || null)) {
+                  prev.text += mixedChunks.shift().text;
+                }
+                mixedChunks.forEach(ch => chunks.push(ch));
+              } else if (hasDrawing || !textContent) {
                 chunks.push({ type: 'raw', rawXml: serializer.serializeToString(rNode), text: textContent, rPrXml, wrappers });
               } else {
                 const prev = chunks[chunks.length - 1];
@@ -1666,14 +1743,16 @@
             paragraphModels.push(pModel);
 
             if (stripOnly || skipArea) {
-              chunks.forEach(ch => pModel.segments.push({ text: ch.text || '', ruby: null, rPrXml: ch.rPrXml || '', rawXml: ch.type === 'raw' ? ch.rawXml : null, wrappers: ch.wrappers || null }));
+              chunks.forEach(ch => pModel.segments.push({ text: ch.text || '', ruby: null, rPrXml: ch.rPrXml || '', rawXml: ch.type === 'raw' ? ch.rawXml : null, previewText: ch.previewText || '', wrappers: ch.wrappers || null }));
             } else {
               chunks.forEach((ch, cIdx) => {
                 if (ch.type === 'text' && ch.text.trim().length > 0) {
                   pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: null, wrappers: ch.wrappers || null });
                   textsToTokenize.push(ch.text);
                 } else {
-                  pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: ch.rawXml || null, staticText: ch.text || '', wrappers: ch.wrappers || null });
+                  // 空白だけの文字は解析に回すと消えてしまうため、そのまま残す。
+                  // rawXml を空文字にしておくと、書き出しでは通常の文字として出る。
+                  pendingChunksMeta.push({ pIdx, cIdx, rPrXml: ch.rPrXml, rawXml: ch.type === 'raw' ? ch.rawXml : '', staticText: ch.text || '', previewText: ch.previewText || '', wrappers: ch.wrappers || null });
                   textsToTokenize.push('');
                 }
               });
@@ -1898,7 +1977,7 @@
         if (!meta) return;
         const pModel = paragraphModels[meta.pIdx];
         if (meta.rawXml !== null) {
-          pModel.segments.push({ text: meta.staticText || '', ruby: null, rPrXml: meta.rPrXml, rawXml: meta.rawXml, wrappers: meta.wrappers || null });
+          pModel.segments.push({ text: meta.staticText || '', ruby: null, rPrXml: meta.rPrXml, rawXml: meta.rawXml, previewText: meta.previewText || '', wrappers: meta.wrappers || null });
           return;
         }
         const segs = computeSegmentsForLineTokens(tokens, pModel.maxFontSizePt, seenWordsSet);
@@ -2158,7 +2237,11 @@
         if (pModel.isTable) pDiv.className += ' pl-2 border-l-2 border-blue-200 text-slate-700';
 
         pModel.segments.forEach((seg, sIdx) => {
-          if (seg.rawXml && !seg.text) return;
+          if (seg.rawXml && !seg.text) {
+            // 改行・タブはプレビューでもその位置で改行・字下げして見せる
+            if (seg.previewText) pDiv.appendChild(document.createTextNode(seg.previewText));
+            return;
+          }
           if (seg.ruby) {
             if (scriptMode === 'anaume') {
               const span = document.createElement('span');
@@ -2307,13 +2390,13 @@
         });
 
         const wrapper = document.createElement('div');
-        wrapper.className = 'w-full bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden';
+        wrapper.className = 'overlay-page-wrap w-full bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden';
         wrapper.style.width = '100%';
         wrapper.style.maxWidth = '100%';
         wrapper.style.boxSizing = 'border-box';
         wrapper.style.overflowX = 'auto';
         const header = document.createElement('div');
-        header.className = 'px-3 py-1 bg-slate-100 border-b border-slate-200 text-[10px] font-mono-tech font-bold text-slate-500 flex justify-between items-center gap-2';
+        header.className = 'overlay-page-header px-3 py-1 bg-slate-100 border-b border-slate-200 text-[10px] font-mono-tech font-bold text-slate-500 flex justify-between items-center gap-2';
         header.style.display = 'flex';
         header.style.justifyContent = 'space-between';
         header.style.alignItems = 'center';
@@ -2625,46 +2708,115 @@
     async function handleImportedFile(file) {
       if (!file) return;
       const lower = file.name.toLowerCase();
+      const isDocx = lower.endsWith('.docx');
+      const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
+      const isImage = !isDocx && !isPdf &&
+        (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/.test(lower));
 
-      uploadedDocxBuffer = null;
-      uploadedPdfBuffer = null;
-      uploadedImageFile = null;
-      uploadedBaseName = file.name.replace(/\.[^.]+$/, '');
+      // 世代を進めて、読み込み中の古いファイルの結果は捨てる。
+      // 対応していないファイルでも世代は進める（直前の読み込みを止める）が、
+      // 表示中の前の結果や状態には一切触らない。
+      const generation = ++fileLoadGeneration;
+      const isCurrentLoad = () => generation === fileLoadGeneration;
+
+      if (!isDocx && !isPdf && !isImage) {
+        showToast('対応していないファイルです。Word(.docx)・PDF・画像(.png/.jpg)を入れてください');
+        return;
+      }
+
+      // 読み込みが終わるまでは前の状態をそのまま保ち、成功したときだけ
+      // まとめて切り替える。失敗したら前の結果がそのまま使える。
+      const prevFileNameLabel = fileNameLabel.textContent;
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      const hadPrevResult = hasCurrentResult();
+      // 変換が終わるまで出力ボタンを止める。前の結果がないときは
+      // 「表示中の結果は古い」という注意書きだけ出さない。
+      const markNewFilePending = () => {
+        setResultStale(true);
+        if (!hadPrevResult) document.getElementById('staleResultNote').classList.add('hidden');
+      };
 
       try {
-        if (lower.endsWith('.docx')) {
-          inputMode = 'docx';
+        if (isDocx) {
           fileNameLabel.textContent = `📄 Word読み込み中: ${file.name}`;
-          uploadedDocxBuffer = await file.arrayBuffer();
+          const buffer = await file.arrayBuffer();
+          if (!isCurrentLoad()) return;
+          // 変換に進む前に、Wordとして開けるか確かめる
+          if (typeof JSZip === 'undefined') throw new Error('Wordを読み取る部品が読み込めていません');
+          const zip = await JSZip.loadAsync(buffer);
+          if (!isCurrentLoad()) return;
+          const docXmlFile = zip.file('word/document.xml');
+          if (!docXmlFile) throw new Error('Wordの本文が見つかりません');
+          const docXmlStr = await docXmlFile.async('string');
+          if (!isCurrentLoad()) return;
+          const xmlDoc = new DOMParser().parseFromString(docXmlStr, 'application/xml');
+          if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+            throw new Error('Wordの本文を読み取れませんでした');
+          }
+
+          inputMode = 'docx';
+          uploadedDocxBuffer = buffer;
+          uploadedPdfBuffer = null;
+          uploadedImageFile = null;
+          uploadedBaseName = baseName;
+          overlayPages = [];
+          manualRubyEdits = [];
+          lastTokenizedResults = null;
+          lastChunksMeta = null;
           fileNameLabel.textContent = `✅ Word読込完了（書式そのまま）: ${file.name}`;
           document.getElementById('sourceText').value = `【Wordファイル読込中：${file.name}】\n※元のフォント・文字サイズ・表・余白を保持したまま変換します。`;
-          manualRubyEdits = [];
+          switchPreviewSurface(inputMode);
+          markNewFilePending();
           startConversion(false);
-        } else if (lower.endsWith('.pdf') || file.type === 'application/pdf') {
-          inputMode = 'pdf';
+        } else if (isPdf) {
           fileNameLabel.textContent = `📑 PDFレイアウト解析中: ${file.name}`;
-          uploadedPdfBuffer = await file.arrayBuffer();
-          overlayPages = await extractPdfOverlayStructure(uploadedPdfBuffer);
+          const buffer = await file.arrayBuffer();
+          if (!isCurrentLoad()) return;
+          const pages = await extractPdfOverlayStructure(buffer, isCurrentLoad);
+          if (!isCurrentLoad()) return;
+
+          inputMode = 'pdf';
+          uploadedDocxBuffer = null;
+          uploadedPdfBuffer = buffer;
+          uploadedImageFile = null;
+          uploadedBaseName = baseName;
+          overlayPages = pages;
+          paragraphModels = [];
+          manualRubyEdits = [];
+          lastTokenizedResults = null;
+          lastChunksMeta = null;
           fileNameLabel.textContent = `✅ PDF読込完了（レイヤー重ね対応・全${overlayPages.length}ページ）: ${file.name}`;
           document.getElementById('sourceText').value = `【PDFファイル読込中：${file.name}（全${overlayPages.length}ページ）】\n※元のPDFレイアウトを1ミリも変えず、上にルビのレイヤーだけを重ねて出力します。`;
-          manualRubyEdits = [];
-          startConversion(false);
-        } else if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/.test(lower)) {
-          inputMode = 'image';
-          fileNameLabel.textContent = `🖼️ 画像を読み取り中: ${file.name}`;
-          uploadedImageFile = file;
-          overlayPages = await extractImageOverlayStructure(file);
-          fileNameLabel.textContent = `✅ 画像読込完了（ルビ重ね書き出し対応）: ${file.name}`;
-          document.getElementById('sourceText').value = `【画像・スクショ読込中：${file.name}】\n※元の画像の上にルビのレイヤーを重ねてPDFやPNGで保存できます。`;
-          manualRubyEdits = [];
+          renderOverlayPreview();
+          markNewFilePending();
           startConversion(false);
         } else {
-          showToast('Word(.docx) / PDF(.pdf) / 画像(.png/.jpg) に対応しています');
+          fileNameLabel.textContent = `🖼️ 画像を読み取り中: ${file.name}`;
+          const pages = await extractImageOverlayStructure(file, isCurrentLoad);
+          if (!isCurrentLoad()) return;
+
+          inputMode = 'image';
+          uploadedDocxBuffer = null;
+          uploadedPdfBuffer = null;
+          uploadedImageFile = file;
+          uploadedBaseName = baseName;
+          overlayPages = pages;
+          paragraphModels = [];
+          manualRubyEdits = [];
+          lastTokenizedResults = null;
+          lastChunksMeta = null;
+          fileNameLabel.textContent = `✅ 画像読込完了（ルビ重ね書き出し対応）: ${file.name}`;
+          document.getElementById('sourceText').value = `【画像・スクショ読込中：${file.name}】\n※元の画像の上にルビのレイヤーを重ねてPDFやPNGで保存できます。`;
+          renderOverlayPreview();
+          markNewFilePending();
+          startConversion(false);
         }
       } catch (err) {
+        if (!isCurrentLoad()) return;
         console.error(err);
         setOcrProgress(false);
-        showToast('ファイルの読み込み中にエラーが発生しました');
+        fileNameLabel.textContent = prevFileNameLabel;
+        showToast('ファイルを読み込めませんでした。前の結果はそのまま残っています');
       }
     }
 
@@ -2937,6 +3089,7 @@
             ruby: null,
             rPrXml: meta.rPrXml,
             rawXml: meta.rawXml,
+            previewText: meta.previewText || '',
             wrappers: meta.wrappers || null
           });
           return;
@@ -3121,8 +3274,9 @@
               plainParts.push(`${seg.text}(${seg.ruby})`);
             }
           } else {
-            htmlParts.push(escapeHtml(seg.text));
-            plainParts.push(seg.text);
+            const copyText = seg.text || seg.previewText || '';
+            htmlParts.push(escapeHtml(copyText).replace(/\n/g, '<br>'));
+            plainParts.push(copyText);
           }
         });
         if (idx < lines.length - 1) { htmlParts.push('<br>'); plainParts.push('\n'); }
@@ -3150,7 +3304,7 @@
       const lines = getNormalizedLinesForCopy();
       if (lines.length === 0) { showToast('先に「一気にルビを振る！」を押してください'); return; }
       const scriptMode = document.getElementById('rubyScriptMode').value;
-      const out = lines.map(segs => segs.map(seg => !seg.ruby ? seg.text : (scriptMode === 'anaume' ? `（  ）（${seg.ruby}）` : `${seg.text}（${seg.ruby}）`)).join(''));
+      const out = lines.map(segs => segs.map(seg => !seg.ruby ? (seg.text || seg.previewText || '') : (scriptMode === 'anaume' ? `（  ）（${seg.ruby}）` : `${seg.text}（${seg.ruby}）`)).join(''));
       try {
         await navigator.clipboard.writeText(out.join('\n'));
         showToast('カッコ書き形式でコピーしました！');
@@ -3349,7 +3503,14 @@
       return paragraphModels.map(pModel => {
         const lines = [0];
         (pModel.segments || []).forEach(seg => {
-          if (seg.rawXml && !seg.text) return;
+          if (seg.rawXml && !seg.text) {
+            // 改行は列を分ける。タブは1字分として数える
+            String(seg.previewText || '').split('\n').forEach((part, idx) => {
+              if (idx > 0) lines.push(0);
+              lines[lines.length - 1] += Array.from(part).length;
+            });
+            return;
+          }
           if (seg.ruby && scriptMode === 'anaume') {
             lines[lines.length - 1] += 6 + Array.from(seg.ruby).length; // 「（  ）（よみ）」の分
             return;
@@ -3417,6 +3578,7 @@
     document.getElementById('stripRubyBtn').onclick = () => startConversion(true);
 
     document.getElementById('sampleTextBtn').onclick = () => {
+      fileLoadGeneration++; // 読み込み中のファイルがあっても、おためし文章を優先する
       inputMode = 'text';
       uploadedDocxBuffer = null;
       uploadedPdfBuffer = null;
@@ -3435,8 +3597,9 @@
         uploadedPdfBuffer = null;
         uploadedImageFile = null;
         overlayPages = [];
-        fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
       }
+      // 読み込み中のファイル表示が残らないよう、ファイル名表示も戻す
+      fileNameLabel.textContent = '元のレイアウトを崩さずルビを重ねます（Ctrl+V 貼付もOK）';
       // 本文が変わったら、表示中の古い結果は出力できないようにする。
       // 進行中の変換結果も捨て、手修正の保持も新しい本文には引き継がない。
       invalidatePendingConversion();

@@ -684,7 +684,16 @@
       const newRemaining = Math.max(floorMs, remainingMs + deltaSec * 1000);
       if (deltaSec < 0 && newRemaining >= remainingMs) {
         statusBadge.textContent = 'これ以上短くできません';
-        setTimeout(() => { if (isRunning || remainingMs > 0) updateStartPauseButtonUI(); }, 1500);
+        setTimeout(() => {
+          // 表示が他の状態に変わっていたら上書きしない。終了直後（残り0）は「時間です！」に戻す
+          if (statusBadge.textContent !== 'これ以上短くできません') return;
+          if (!isRunning && remainingMs <= 0) {
+            statusBadge.textContent = '時間です！';
+            statusBadge.className = 'px-3.5 py-1 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider';
+          } else {
+            updateStartPauseButtonUI();
+          }
+        }, 1500);
       }
       remainingMs = newRemaining;
       if (isRunning) {
@@ -733,11 +742,22 @@
         soundEngine.play(type === 'mute' ? 'chime' : type);
       };
 
-      document.getElementById('fullscreenBtn').onclick = () => {
-        if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        } else {
-          document.exitFullscreen().catch(() => {});
+      document.getElementById('fullscreenBtn').onclick = async () => {
+        // iPhoneのSafariなど、全画面にできない端末では例外で止まらず案内を出す
+        const showFullscreenNotice = () => alert('この端末では全画面表示が使えません。画面を横向きにすると大きく映せます。');
+        try {
+          if (!document.fullscreenElement) {
+            const el = document.documentElement;
+            const request = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (!request) { showFullscreenNotice(); return; }
+            await request.call(el);
+          } else {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (!exit) { showFullscreenNotice(); return; }
+            await exit.call(document);
+          }
+        } catch (e) {
+          showFullscreenNotice();
         }
       };
 

@@ -277,7 +277,7 @@
           <div class="flex items-center justify-between pt-1">
             <label class="text-xs font-bold text-slate-600">1マスの大きさ（自由入力）</label>
             <div class="flex items-center gap-1.5">
-              <input id="cellSizeMmInput" type="number" min="3" max="50" step="0.5" value="15" class="w-20 p-1.5 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none">
+              <input id="cellSizeMmInput" type="number" min="5" max="40" step="0.5" value="15" class="w-20 p-1.5 text-center font-mono-tech font-black text-sm bg-slate-50 border border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-none">
               <span class="text-xs font-bold text-slate-500">mm</span>
             </div>
           </div>
@@ -466,7 +466,7 @@
         for (const k of Object.keys(enums)) {
           if (enums[k].includes(saved[k])) state[k] = saved[k];
         }
-        const nums = { charsPerLine: [4, 40], linesCount: [2, 30], cellMm: [1, 60] };
+        const nums = { charsPerLine: [4, 40], linesCount: [2, 30], cellMm: [5, 40] };
         for (const k of Object.keys(nums)) {
           const v = Number(saved[k]);
           if (Number.isFinite(v) && v >= nums[k][0] && v <= nums[k][1]) state[k] = v;
@@ -1222,9 +1222,13 @@
       if (window.lucide) lucide.createIcons();
 
       document.getElementById('sourceTextInput').value = state.rawText;
-      document.getElementById('charsPerLineInput').value = state.charsPerLine;
-      document.getElementById('linesCountInput').value = state.linesCount;
-      document.getElementById('cellSizeMmInput').value = state.cellMm;
+      // 入力中の欄は書き戻さない（小数点などを打っている途中で値が消えるのを防ぐ。gridと同じ方式）
+      const charsPerLineInputEl = document.getElementById('charsPerLineInput');
+      if (document.activeElement !== charsPerLineInputEl) charsPerLineInputEl.value = state.charsPerLine;
+      const linesCountInputEl = document.getElementById('linesCountInput');
+      if (document.activeElement !== linesCountInputEl) linesCountInputEl.value = state.linesCount;
+      const cellSizeInputEl = document.getElementById('cellSizeMmInput');
+      if (document.activeElement !== cellSizeInputEl) cellSizeInputEl.value = state.cellMm;
       document.getElementById('furiganaColCheck').checked = state.hasFurigana;
       document.getElementById('crossLeaderCheck').checked = state.crossLeader;
       document.getElementById('traceShadeSelect').value = state.traceShade;

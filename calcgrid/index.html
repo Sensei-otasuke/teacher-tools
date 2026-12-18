@@ -567,6 +567,9 @@ font-weight: 800;
     const OP_SYMBOLS = { add: '＋', sub: '−', mul: '×', div: '÷' };
     const OP_NAMES = { add: 'たし算', sub: 'ひき算', mul: 'かけ算', div: 'わり算' };
     const RANGE_MAX = { easy: 9, normal: 20, hard: 50 };
+    // 手入力できる数字の上限（4けたまで）。保存データの復元側とそろえ、
+    // 印刷のマスからはみ出す大きさの数字が入らないようにする
+    const MANUAL_MAX = 9999;
 
     const defaultState = {
       preset: 'g1_add',
@@ -610,7 +613,7 @@ font-weight: 800;
         if (typeof parsed.manualTopRaw === 'string') next.manualTopRaw = parsed.manualTopRaw.slice(0, 200);
         if (typeof parsed.manualLeftRaw === 'string') next.manualLeftRaw = parsed.manualLeftRaw.slice(0, 200);
         const validNums = (arr) => Array.isArray(arr) && arr.length <= 15 &&
-          arr.every(v => Number.isInteger(v) && v >= 1 && v <= 9999);
+          arr.every(v => Number.isInteger(v) && v >= 1 && v <= MANUAL_MAX);
         if (validNums(parsed.topNums)) next.topNums = [...parsed.topNums];
         if (validNums(parsed.leftNums)) next.leftNums = [...parsed.leftNums];
         // マス数と合わない数字列は捨てて、おまかせ生成し直す
@@ -842,6 +845,9 @@ font-weight: 800;
         if (val <= 0) {
           return { valid: false, nums: [], message: `1以上の数字を入れてください` };
         }
+        if (val > MANUAL_MAX) {
+          return { valid: false, nums: [], message: `${MANUAL_MAX}までの数字を入れてください（大きすぎる数字が入っています）` };
+        }
         nums.push(val);
       }
 
@@ -900,6 +906,13 @@ font-weight: 800;
       }
 
       const L = arrayLcm(topRes.nums);
+      // 上の数字の組み合わせによっては、わり切れる左の数字が極端に大きくなり
+      // 印刷のマスからはみ出してしまう。上限を超える場合は直さずに案内する
+      const tooBigMessage = '左の数字が大きくなりすぎてマスに入りません。上の数字や左の数字を小さい数に変えてください';
+      if (L > MANUAL_MAX) {
+        showToast(tooBigMessage);
+        return;
+      }
       const sourceLeft = leftRes.nums.length > 0 ? leftRes.nums : Array.from({ length: n }, (_, i) => L * (i + 1));
 
       const fixedLeft = [];
@@ -908,6 +921,11 @@ font-weight: 800;
         // L の倍数のうち orig に最も近い正の整数を求める
         const k = Math.max(1, Math.round(orig / L));
         fixedLeft.push(L * k);
+      }
+
+      if (fixedLeft.some(v => v > MANUAL_MAX)) {
+        showToast(tooBigMessage);
+        return;
       }
 
       state.leftNums = fixedLeft;
