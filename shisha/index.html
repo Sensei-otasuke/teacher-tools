@@ -58,6 +58,24 @@
       font-family: "UD デジタル 教科書体 NK-R", "UD デジタル 教科書体 N-R", "UD Digi Kyokasho NK-R", "UD Digi Kyokasho N-R", "游教科書体", "YuKyokasho", "Hiragino Maru Gothic ProN", "Klee One", serif;
     }
 
+    /* 大画面では右プレビューを画面内に固定し、用紙全体が常に見えるようにする。
+       Tailwindの h-[calc(100vh-200px)] はcalcの空白不足で無効になるため素のCSSで書く */
+    #paperSheet { flex: 0 0 auto; }
+    @media (min-width: 1024px) {
+      #rightColumn {
+        position: sticky;
+        top: 76px;
+        align-self: start;
+        height: calc(100vh - 92px);
+      }
+      #previewToolbar, #printTipBanner { flex: 0 0 auto; }
+      #previewViewport {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
+      }
+    }
+
     /* プレビュー用紙の影と質感 */
     .paper-sheet {
       background-color: #ffffff;
@@ -375,7 +393,7 @@
       </div>
 
       <!-- 用紙プレビュー表示領域 -->
-      <div id="previewViewport" class="flex-1 bg-slate-200/70 rounded-3xl border border-slate-300/70 p-4 sm:p-6 overflow-auto flex justify-center items-start min-h-[560px] lg:min-h-0 lg:h-[calc(100vh-200px)]">
+      <div id="previewViewport" class="flex-1 bg-slate-200/70 rounded-3xl border border-slate-300/70 p-4 sm:p-6 overflow-auto flex justify-center items-start min-h-[560px] lg:min-h-0">
         <!-- 実際の印刷対象シート（mm単位で精密描画） -->
         <div id="paperSheet" class="paper-sheet relative box-border flex flex-col justify-between">
           <!-- JSでSVGマス目・お手本文字・ノートマーカーを描画 -->
@@ -691,10 +709,19 @@
       const pxPerMm = 3.7795275591;
       const sheetPxW = paperW * pxPerMm;
       const sheetPxH = paperH * pxPerMm;
-      const availW = Math.max(260, viewport.clientWidth - 48);
-      // 大画面ではプレビュー枠の高さも決まっているので、縦も収まる倍率にする
+      // 枠の実寸とpaddingを実測して、横・縦の両方に用紙全体が収まる倍率にする
       // （学校PCの100%表示で用紙の下が見切れないように。印刷・PDFの実寸には影響しない）
-      const availH = window.innerWidth >= 1024 ? Math.max(260, viewport.clientHeight - 48) : Infinity;
+      const rect = viewport.getBoundingClientRect();
+      const cs = getComputedStyle(viewport);
+      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const availW = Math.max(200, rect.width - padX);
+      let availH = Infinity;
+      if (window.innerWidth >= 1024) {
+        // 枠の高さと「画面下端までの残り」の小さい方に収める（枠が画面外へ伸びても見切れない）
+        const toScreenBottom = window.innerHeight - rect.top - parseFloat(cs.paddingBottom) - 12;
+        availH = Math.max(200, Math.min(rect.height - padY, toScreenBottom));
+      }
 
       const scale = Math.min(1, availW / sheetPxW, availH / sheetPxH);
       sheet.style.transform = `scale(${scale})`;
@@ -1525,6 +1552,20 @@
       document.getElementById('headerPdfBtn').onclick = downloadSheetPdf;
 
       window.addEventListener('resize', applyPreviewScale);
+      window.addEventListener('load', applyPreviewScale);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyPreviewScale);
+      if (window.ResizeObserver) {
+        let lastW = 0, lastH = 0;
+        new ResizeObserver(entries => {
+          const r = entries[0].contentRect;
+          if (Math.abs(r.width - lastW) > 1 || Math.abs(r.height - lastH) > 1) {
+            lastW = r.width; lastH = r.height;
+            applyPreviewScale();
+          }
+        }).observe(document.getElementById('previewViewport'));
+      }
+      setTimeout(applyPreviewScale, 350);
+      setTimeout(applyPreviewScale, 1200);
 
       loadShishaState();
       syncUiButtons();
