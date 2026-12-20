@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>時間割ポスターメーカー｜教室掲示用を無料で作成・印刷（小・中学校対応）｜センセイボックス</title>
+<meta name="description" content="教室掲示用の時間割ポスターを無料で作成。教科を選ぶだけで色分けされ、登校・給食・そうじ・モジュール学習の行や持ち物チェック欄も入れられます。A4印刷・PNG・Word・Excel出力対応、登録不要、データは端末の中だけ。">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/timetable-poster/">
+<meta property="og:title" content="時間割ポスターメーカー｜センセイボックス">
+<meta property="og:description" content="教室掲示用の時間割を無料で作成・印刷。登録不要、データは端末の中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/timetable-poster/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"時間割ポスターメーカー","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="lib/html2canvas.min.js" defer></script>
+<script src="lib/xlsx.full.min.js" defer></script>
+<script src="lib/docx.umd.js" defer></script>
+<style>
+  :root {
+    --paper: #faf7f0;
+    --paper-card: #fffdf8;
+    --indigo: #2b4570;
+    --indigo-dark: #1d3152;
+    --indigo-soft: #e8eef6;
+    --indigo-border: #b8c7dc;
+    --ink: #232a35;
+    --muted: #5f6b7a;
+    --accent: #c96f4b;
+    --shadow: 0 6px 24px rgba(43, 69, 112, 0.10);
+    --radius: 14px;
+    --font-round: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-round);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== アプリヘッダー（固定なし） ===== */
+  .app-header {
+    background: var(--indigo);
+    color: #fff;
+    padding: 16px 20px;
+    border-bottom: 4px solid #1d3152;
+  }
+  .app-header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: #dbe6f5;
+  }
+  .export-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ===== ボタン ===== */
+  button, .btn {
+    font-family: var(--font-round);
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 11px 16px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+    touch-action: manipulation;
+  }
+  button:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: #fff;
+    color: var(--indigo);
+    border-color: #fff;
+  }
+  .btn-primary:hover { background: var(--indigo-soft); }
+
+  .btn-indigo {
+    background: var(--indigo);
+    color: #fff;
+  }
+  .btn-indigo:hover { background: var(--indigo-dark); }
+
+  .btn-outline {
+    background: var(--paper-card);
+    color: var(--indigo);
+    border-color: var(--indigo-border);
+  }
+  .btn-outline:hover { background: var(--indigo-soft); }
+
+  .btn-header {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border-color: rgba(255,255,255,0.45);
+  }
+  .btn-header:hover { background: rgba(255,255,255,0.24); }
+
+  .btn-danger {
+    background: #fff5f5;
+    color: #b42318;
+    border-color: #f3c1bd;
+  }
+  .btn-danger:hover { background: #fee4e2; }
+
+  .btn-sm {
+    padding: 7px 12px;
+    min-height: 36px;
+    font-size: 0.84rem;
+  }
+
+  /* ===== メインレイアウト ===== */
+  .app-main {
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 1040px) {
+    .app-main {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ===== 設定パネル ===== */
+  .panel {
+    background: var(--paper-card);
+    border: 2px solid var(--indigo-border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .panel-section {
+    border-bottom: 1.5px dashed var(--indigo-border);
+    padding-bottom: 14px;
+  }
+  .panel-section:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .panel-title {
+    margin: 0 0 10px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--indigo);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .field input[type="text"],
+  .field textarea,
+  .field select {
+    font-family: var(--font-round);
+    font-size: 0.95rem;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 2px solid var(--indigo-border);
+    background: #fff;
+    color: var(--ink);
+    min-height: 44px;
+    width: 100%;
+  }
+  .field input[type="text"]:focus,
+  .field textarea:focus,
+  .field select:focus {
+    outline: none;
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 3px rgba(43, 69, 112, 0.14);
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f5f1e8;
+    margin-bottom: 6px;
+    min-height: 44px;
+  }
+  .toggle-row label {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    flex: 1;
+  }
+  .toggle-row input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--indigo);
+    cursor: pointer;
+  }
+
+  .seg-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .seg-btn {
+    background: #fff;
+    color: var(--indigo);
+    border: 2px solid var(--indigo-border);
+    padding: 9px 10px;
+    min-height: 42px;
+    font-size: 0.86rem;
+  }
+  .seg-btn.active {
+    background: var(--indigo);
+    color: #fff;
+    border-color: var(--indigo);
+  }
+
+  .row-config-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .row-config-item {
+    display: grid;
+    grid-template-columns: 26px 1fr 94px;
+    gap: 6px;
+    align-items: center;
+    background: #f6f2e9;
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+  .row-config-item input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--indigo);
+    cursor: pointer;
+  }
+  .row-config-item input[type="text"] {
+    font-family: var(--font-round);
+    font-size: 0.82rem;
+    padding: 6px 8px;
+    border: 1.5px solid var(--indigo-border);
+    border-radius: 8px;
+    background: #fff;
+    min-height: 36px;
+    width: 100%;
+  }
+
+  .status-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: #f5f1e8;
+    padding: 8px 10px;
+    border-radius: 8px;
+    line-height: 1.45;
+  }
+
+  /* ===== プレビュー＆ポスター本体 ===== */
+  .preview-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+  }
+
+  .preview-hint {
+    width: 100%;
+    max-width: 960px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+
+  .poster-paper {
+    background: #fffdf9;
+    border: 3px solid var(--indigo);
+    border-radius: 18px;
+    padding: 18px 20px 16px;
+    box-shadow: var(--shadow);
+    width: 100%;
+    max-width: 980px;
+    color: var(--ink);
+  }
+  .poster-paper.orientation-landscape {
+    max-width: 1060px;
+  }
+  .poster-paper.orientation-portrait {
+    max-width: 780px;
+  }
+
+  .poster-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    border-bottom: 3.5px solid var(--indigo);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .poster-title {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.5vw, 2.05rem);
+    font-weight: 800;
+    color: var(--indigo);
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+  }
+  .poster-class {
+    font-size: clamp(1.1rem, 2vw, 1.55rem);
+    font-weight: 800;
+    color: #fff;
+    background: var(--indigo);
+    padding: 6px 18px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* ===== 時間割テーブル ===== */
+  .tt-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: #fff;
+  }
+  .tt-table th,
+  .tt-table td {
+    border: 2px solid var(--indigo-border);
+    padding: 3px 4px;
+    text-align: center;
+    vertical-align: middle;
+    word-break: break-word;
+    overflow: hidden;
+  }
+
+  .tt-table thead th {
+    background: var(--indigo);
+    color: #fff;
+    border-color: var(--indigo-dark);
+    font-weight: 800;
+    font-size: 1rem;
+    padding: 8px 4px;
+    letter-spacing: 0.04em;
+  }
+  .tt-table thead th.time-col {
+    width: 78px;
+    font-size: 0.82rem;
+    background: var(--indigo-dark);
+  }
+  @media (max-width: 720px) {
+    .tt-table thead th.time-col { width: 60px; font-size: 0.68rem; }
+  }
+
+  .tt-time-cell {
+    background: #f3f6fb;
+    color: var(--indigo-dark);
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 4px 3px !important;
+  }
+  .tt-time-label {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--indigo);
+    display: block;
+  }
+  .tt-time-range {
+    font-size: 0.7rem;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .tt-band-cell {
+    background: #f4f1ea;
+    color: var(--indigo);
+    font-weight: 800;
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    height: 30px;
+  }
+
+  .tt-period-row {
+    height: 62px;
+  }
+  .poster-paper.orientation-portrait .tt-period-row {
+    height: 76px;
+  }
+
+  .tt-cell-btn {
+    width: 100%;
+    height: 100%;
+    min-height: 54px;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 4px;
+    background: transparent;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.18;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .tt-cell-btn:hover {
+    outline: 2.5px dashed var(--indigo);
+    outline-offset: -2px;
+  }
+  .tt-subject-name {
+    font-weight: 800;
+    display: block;
+    width: 100%;
+    line-height: 1.15;
+  }
+  .tt-subject-memo {
+    font-weight: 500;
+    display: block;
+    width: 100%;
+    margin-top: 2px;
+    color: #3f4a5a;
+    line-height: 1.1;
+  }
+
+  /* ===== たしかめよう（持ち物チェック欄） ===== */
+  .check-box {
+    margin-top: 12px;
+    border: 2.5px solid var(--indigo);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .check-box-head {
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    font-weight: 800;
+    font-size: 0.98rem;
+    padding: 6px 14px;
+    border-bottom: 2px solid var(--indigo-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .check-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 10px 14px;
+    margin: 0;
+    list-style: none;
+  }
+  .check-list li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.92rem;
+    font-weight: 700;
+  }
+  .check-square {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid var(--indigo);
+    border-radius: 4px;
+    flex-shrink: 0;
+    background: #fff;
+  }
+
+  /* ===== モーダル ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(25, 38, 60, 0.48);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-card {
+    background: var(--paper-card);
+    border: 3px solid var(--indigo);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 20px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: var(--indigo);
+    font-weight: 800;
+  }
+  .subject-palette {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 480px) {
+    .subject-palette { grid-template-columns: repeat(3, 1fr); }
+  }
+  .subj-chip {
+    min-height: 46px;
+    padding: 8px 6px;
+    border-radius: 10px;
+    border: 2px solid rgba(43, 69, 112, 0.25);
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: var(--ink);
+  }
+  .subj-chip.selected {
+    border-color: var(--indigo);
+    box-shadow: 0 0 0 3px rgba(43, 69, 112, 0.22);
+  }
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 14px;
+  }
+
+  /* ===== トースト ===== */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--indigo-dark);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 1200;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ===== 印刷設定 ===== */
+  @media print {
+    @page {
+      margin: 8mm;
+    }
+    body {
+      background: #fff !important;
+      margin: 0 !important;
+    }
+    .app-header,
+    .panel,
+    .preview-hint,
+    .modal-backdrop,
+    .toast {
+      display: none !important;
+    }
+    .app-main {
+      display: block !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      max-width: none !important;
+    }
+    .preview-wrap {
+      padding: 0 !important;
+      overflow: visible !important;
+    }
+    .poster-paper {
+      border: 2.5px solid var(--indigo) !important;
+      border-radius: 10px !important;
+      box-shadow: none !important;
+      max-width: none !important;
+      width: 100% !important;
+      padding: 10px 12px !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .tt-table th,
+    .tt-table td,
+    .poster-class,
+    .check-box-head {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .tt-cell-btn:hover { outline: none !important; }
+  }
+</style>
+<style id="dynamicPrintPageStyle">@page { size: A4 landscape; margin: 8mm; }</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand">
+      <h1>教室掲示用 時間割ポスターメーカー</h1>
+      <p>小・中学校対応／入力内容は端末内に自動保存（外部送信なし）</p>
+    </div>
+    <div class="export-bar">
+      <button type="button" class="btn-primary" id="btnPrint">🖨 印刷 / PDF</button>
+      <button type="button" class="btn-header" id="btnPng">🖼 画像PNG</button>
+      <button type="button" class="btn-header" id="btnDocx">📄 Word (.docx)</button>
+      <button type="button" class="btn-header" id="btnXlsx">📊 Excel (.xlsx)</button>
+    </div>
+  </div>
+</header>
+
+<main class="app-main">
+  <!-- ===== 設定パネル ===== -->
+  <aside class="panel" aria-label="設定パネル">
+    <section class="panel-section">
+      <h2 class="panel-title">1. タイトル・学年組</h2>
+      <div class="field">
+        <label for="inputTitle">タイトル</label>
+        <input type="text" id="inputTitle" placeholder="例：令和8年度 3学期 時間わり">
+      </div>
+      <div class="field">
+        <label for="inputClass">学年・組</label>
+        <input type="text" id="inputClass" placeholder="例：4年2組">
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2 class="panel-title">2. 用紙向き・曜日表示</h2>
+      <div class="field">
+        <label>印刷・ポスターの向き</label>
+        <div class="seg-group">
+          <button type="button" class="seg-btn active" data-orient="landscape">A4 横</button>
+          <button type="button" class="seg-btn" data-orient="portrait">A4 縦</button>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="chkSaturday"> 土曜日を表示する</label>
+      </div>
+      <div class="toggle-row">
+        <label><input type="checkbox" id="chkChecklist" checked> 下部に「たしかめよう」欄を表示</label>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2 class="panel-title">3. 行の表示・名前・時刻</h2>
+      <p style="margin:0 0 8px;font-size:0.78rem;color:var(--muted);">チェックで表示ON/OFF。名前や時刻は学校に合わせて自由に変更できます。</p>
+      <div class="row-config-list" id="rowConfigList"></div>
+    </section>
+
+    <section class="panel-section">
+      <h2 class="panel-title">4. 「たしかめよう」持ち物欄</h2>
+      <div class="field">
+        <label for="inputCheckTitle">見出し</label>
+        <input type="text" id="inputCheckTitle" placeholder="たしかめよう（まいにちのもちもの）">
+      </div>
+      <div class="field">
+        <label for="inputCheckItems">チェック項目（1行に1つ）</label>
+        <textarea id="inputCheckItems" rows="4" placeholder="れんらくちょう&#10;ふでばこ（えんぴつ5本）&#10;ハンカチ・ティッシュ&#10;水とう"></textarea>
+      </div>
+    </section>
+
+    <section class="panel-section">
+      <h2 class="panel-title">5. リセット・保存</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-outline btn-sm" id="btnResetPreset">初期値にもどす</button>
+        <button type="button" class="btn-danger btn-sm" id="btnClearCells">マスを全部空にする</button>
+      </div>
+      <p class="status-note" style="margin:10px 0 0;">
+        すべての入力はこの端末の中に自動保存されます。入力データは外部へ一切送信しません。
+      </p>
+    </section>
+  </aside>
+
+  <!-- ===== プレビューエリア ===== -->
+  <section class="preview-wrap" aria-label="時間割ポスタープレビュー">
+    <div class="preview-hint">
+      <span>💡 <strong>マスをタップ／クリック</strong>すると、教科・自由入力・補足メモを編集できます。</span>
+      <span id="saveIndicator">自動保存済み</span>
+    </div>
+
+    <div class="poster-paper orientation-landscape" id="posterPaper">
+      <div class="poster-header">
+        <h2 class="poster-title" id="posterTitle">令和8年度 3学期 時間わり</h2>
+        <div class="poster-class" id="posterClass">4年2組</div>
+      </div>
+
+      <table class="tt-table" id="timetableTable">
+        <thead id="ttHead"></thead>
+        <tbody id="ttBody"></tbody>
+      </table>
+
+      <div class="check-box" id="posterCheckBox">
+        <div class="check-box-head" id="posterCheckHead">たしかめよう（まいにちのもちもの）</div>
+        <ul class="check-list" id="posterCheckList"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ===== 教科選択モーダル ===== -->
+<div class="modal-backdrop" id="cellModal" role="dialog" aria-modal="true" aria-labelledby="cellModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="cellModalTitle">月曜 1時間目</h2>
+      <button type="button" class="btn-outline btn-sm" id="btnCloseModal">とじる</button>
+    </div>
+
+    <div style="font-size:0.84rem;font-weight:700;color:var(--muted);margin-bottom:8px;">教科をえらぶ（自動で色分け）</div>
+    <div class="subject-palette" id="subjectPalette"></div>
+
+    <div class="field">
+      <label for="modalCustomName">教科名（学校独自の名前も自由に入力できます）</label>
+      <input type="text" id="modalCustomName" placeholder="例：国語、クラブ、委員会 など">
+    </div>
+    <div class="field">
+      <label for="modalMemo">補足メモ（任意：場所・持ち物・担当など）</label>
+      <input type="text" id="modalMemo" placeholder="例：体育館／専科／図書室">
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-danger" id="btnClearOneCell">このマスを空にする</button>
+      <button type="button" class="btn-outline" id="btnCancelModal">キャンセル</button>
+      <button type="button" class="btn-indigo" id="btnSaveCell">決定する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'timetable_poster_v1';
+
+  const SUBJECTS = [
+    { name: '国語', bg: '#fde8e4', border: '#e6b8b0', text: '#6e2318' },
+    { name: '算数', bg: '#e3efff', border: '#b2ccf0', text: '#1d3c6a' },
+    { name: '理科', bg: '#e2f5ea', border: '#b0dbc1', text: '#1a4d30' },
+    { name: '社会', bg: '#fff3d6', border: '#e8d094', text: '#5c4108' },
+    { name: '生活', bg: '#eaf7dc', border: '#c2dfa3', text: '#2f5213' },
+    { name: '音楽', bg: '#f9e6f4', border: '#dfb2d4', text: '#611e50' },
+    { name: '図工', bg: '#ffeed9', border: '#ecc699', text: '#6b3b09' },
+    { name: '体育', bg: '#e0f6f8', border: '#a8dce1', text: '#124e54' },
+    { name: '家庭', bg: '#fdefe3', border: '#e9c5a8', text: '#66350e' },
+    { name: '道徳', bg: '#f0e9fc', border: '#cbbae8', text: '#3d2466' },
+    { name: '外国語', bg: '#e6ebff', border: '#b7c4f2', text: '#233470' },
+    { name: '総合', bg: '#e8f4f0', border: '#b5d6cb', text: '#1e4a3d' },
+    { name: '学活', bg: '#f5f0e4', border: '#d8ccb0', text: '#4e4124' },
+    { name: '書写', bg: '#eceff3', border: '#c2cbd6', text: '#283240' },
+    { name: '図書', bg: '#fdf4e6', border: '#e5cfad', text: '#593d18' },
+    { name: 'その他', bg: '#f2f2f2', border: '#cccccc', text: '#333333' }
+  ];
+
+  const DAYS = [
+    { key: 'mon', label: '月' },
+    { key: 'tue', label: '火' },
+    { key: 'wed', label: '水' },
+    { key: 'thu', label: '木' },
+    { key: 'fri', label: '金' },
+    { key: 'sat', label: '土' }
+  ];
+
+  function createDefaultRows() {
+    return [
+      { id: 'arrive',  kind: 'band',   label: '登校',           time: '8:15〜8:25',   visible: true },
+      { id: 'morning', kind: 'band',   label: '朝会・朝学習',   time: '8:25〜8:45',   visible: true },
+      { id: 'module',  kind: 'band',   label: 'モジュール学習', time: '8:30〜8:45',   visible: false },
+      { id: 'p1',      kind: 'period', label: '1時間目',        time: '8:45〜9:30',   visible: true },
+      { id: 'p2',      kind: 'period', label: '2時間目',        time: '9:35〜10:20',  visible: true },
+      { id: 'recess',  kind: 'band',   label: '20分休み',       time: '10:20〜10:40', visible: true },
+      { id: 'p3',      kind: 'period', label: '3時間目',        time: '10:40〜11:25', visible: true },
+      { id: 'p4',      kind: 'period', label: '4時間目',        time: '11:30〜12:15', visible: true },
+      { id: 'lunch',   kind: 'band',   label: '給食',           time: '12:15〜13:00', visible: true },
+      { id: 'noon',    kind: 'band',   label: '昼休み',         time: '13:00〜13:20', visible: true },
+      { id: 'clean',   kind: 'band',   label: 'そうじ',         time: '13:20〜13:35', visible: true },
+      { id: 'p5',      kind: 'period', label: '5時間目',        time: '13:40〜14:25', visible: true },
+      { id: 'p6',      kind: 'period', label: '6時間目',        time: '14:30〜15:15', visible: true },
+      { id: 'p7',      kind: 'period', label: '7時間目',        time: '15:20〜16:05', visible: false }
+    ];
+  }
+
+  function createDefaultCells() {
+    const sample = {
+      mon: [
+        { name: '国語', memo: '' },
+        { name: '算数', memo: '' },
+        { name: '体育', memo: '体育館' },
+        { name: '社会', memo: '' },
+        { name: '道徳', memo: '' },
+        { name: '学活', memo: '' },
+        { name: '', memo: '' }
+      ],
+      tue: [
+        { name: '算数', memo: '' },
+        { name: '国語', memo: '図書室' },
+        { name: '理科', memo: '理科室' },
+        { name: '音楽', memo: '音楽室' },
+        { name: '外国語', memo: 'ALT' },
+        { name: '総合', memo: '' },
+        { name: '', memo: '' }
+      ],
+      wed: [
+        { name: '国語', memo: '' },
+        { name: '算数', memo: '' },
+        { name: '図工', memo: '図工室' },
+        { name: '図工', memo: 'つづき' },
+        { name: '体育', memo: '運動場' },
+        { name: '', memo: '' },
+        { name: '', memo: '' }
+      ],
+      thu: [
+        { name: '社会', memo: '' },
+        { name: '算数', memo: '' },
+        { name: '国語', memo: '' },
+        { name: '理科', memo: '理科室' },
+        { name: '書写', memo: '習字' },
+        { name: '総合', memo: '' },
+        { name: '', memo: '' }
+      ],
+      fri: [
+        { name: '算数', memo: '' },
+        { name: '国語', memo: '' },
+        { name: '体育', memo: '運動場' },
+        { name: '外国語', memo: '' },
+        { name: '図書', memo: '返却あり' },
+        { name: '学活', memo: '係活動' },
+        { name: '', memo: '' }
+      ],
+      sat: [
+        { name: '国語', memo: '' },
+        { name: '算数', memo: '' },
+        { name: '道徳', memo: '' },
+        { name: '', memo: '' },
+        { name: '', memo: '' },
+        { name: '', memo: '' },
+        { name: '', memo: '' }
+      ]
+    };
+    const cells = {};
+    DAYS.forEach(d => {
+      for (let i = 1; i <= 7; i++) {
+        cells[`${d.key}_p${i}`] = sample[d.key][i - 1] || { name: '', memo: '' };
+      }
+    });
+    return cells;
+  }
+
+  function createDefaultState() {
+    return {
+      title: '令和8年度 3学期 時間わり',
+      className: '4年2組',
+      orientation: 'landscape',
+      showSaturday: false,
+      showChecklist: true,
+      checkTitle: 'たしかめよう（まいにちのもちもの）',
+      checkItems: [
+        'れんらくちょう・れんらくぶくろ',
+        'ふでばこ（えんぴつ5本・けしごむ）',
+        'ハンカチ・ティッシュ',
+        '水とう（必要な人）'
+      ].join('\n'),
+      rows: createDefaultRows(),
+      cells: createDefaultCells()
+    };
+  }
+
+  let state = loadState();
+  let editingKey = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const def = createDefaultState();
+      return {
+        ...def,
+        ...parsed,
+        rows: Array.isArray(parsed.rows) && parsed.rows.length ? parsed.rows : def.rows,
+        cells: parsed.cells && typeof parsed.cells === 'object' ? { ...def.cells, ...parsed.cells } : def.cells
+      };
+    } catch {
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const ind = document.getElementById('saveIndicator');
+      if (ind) {
+        const now = new Date();
+        ind.textContent = `自動保存済み（${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}）`;
+      }
+    } catch {
+      // ignore quota error
+    }
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function getSubjectStyle(name) {
+    const clean = (name || '').trim();
+    if (!clean) return { bg: '#ffffff', border: 'transparent', text: '#232a35' };
+    const exact = SUBJECTS.find(s => s.name === clean);
+    if (exact) return exact;
+    const partial = SUBJECTS.find(s => s.name !== 'その他' && clean.includes(s.name));
+    if (partial) return partial;
+    // 自由入力は文字列ハッシュでやさしい色を自動割り当て
+    let h = 0;
+    for (let i = 0; i < clean.length; i++) h = (h * 31 + clean.charCodeAt(i)) % 360;
+    return {
+      bg: `hsl(${h}, 60%, 93%)`,
+      border: `hsl(${h}, 35%, 78%)`,
+      text: `hsl(${h}, 45%, 24%)`
+    };
+  }
+
+  function hexFromHsl(hslStr) {
+    if (!hslStr || !hslStr.startsWith('hsl(')) return hslStr;
+    const m = hslStr.match(/hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/);
+    if (!m) return '#f2f2f2';
+    let h = Number(m[1]) / 360;
+    let s = Number(m[2]) / 100;
+    let l = Number(m[3]) / 100;
+    let r, g, b;
+    if (s === 0) { r = g = b = l; }
+    else {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  function calcFontSizes(name, memo, dayCount) {
+    const nLen = (name || '').trim().length;
+    const mLen = (memo || '').trim().length;
+    let nameSize = dayCount === 6 ? 1.05 : 1.18;
+    if (nLen >= 9) nameSize = 0.72;
+    else if (nLen >= 7) nameSize = 0.80;
+    else if (nLen >= 5) nameSize = 0.90;
+    else if (nLen >= 4) nameSize = 0.98;
+    if (mLen > 0) nameSize = Math.min(nameSize, dayCount === 6 ? 0.95 : 1.04);
+
+    let memoSize = 0.72;
+    if (mLen >= 10) memoSize = 0.60;
+    else if (mLen >= 7) memoSize = 0.66;
+    return { nameSize, memoSize };
+  }
+
+  function getActiveDays() {
+    return state.showSaturday ? DAYS : DAYS.slice(0, 5);
+  }
+
+  /* ===== 描画 ===== */
+  function renderRowConfigs() {
+    const list = document.getElementById('rowConfigList');
+    list.innerHTML = '';
+    state.rows.forEach((row, idx) => {
+      const item = document.createElement('div');
+      item.className = 'row-config-item';
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = !!row.visible;
+      chk.setAttribute('aria-label', `${row.label}の表示`);
+      chk.addEventListener('change', () => {
+        state.rows[idx].visible = chk.checked;
+        saveState();
+        renderPoster();
+      });
+
+      const nameInp = document.createElement('input');
+      nameInp.type = 'text';
+      nameInp.value = row.label;
+      nameInp.setAttribute('aria-label', '行の名前');
+      nameInp.addEventListener('input', () => {
+        state.rows[idx].label = nameInp.value;
+        saveState();
+        renderPoster();
+      });
+
+      const mkTimeSel = (val, label) => {
+        const sel = document.createElement('select');
+        sel.setAttribute('aria-label', label);
+        for (let h = 7; h <= 17; h++) for (const m of [0,5,10,15,20,25,30,35,40,45,50,55]) {
+          const t = h + ':' + String(m).padStart(2,'0');
+          const o = document.createElement('option'); o.value = t; o.textContent = t;
+          if (t === val) o.selected = true;
+          sel.appendChild(o);
+        }
+        return sel;
+      };
+      const parts = (row.time || '').split('〜');
+      const startSel = mkTimeSel((parts[0]||'').trim(), '開始時刻');
+      const endSel = mkTimeSel((parts[1]||'').trim(), '終了時刻');
+      const updTime = () => {
+        state.rows[idx].time = startSel.value + '〜' + endSel.value;
+        saveState(); renderPoster();
+      };
+      startSel.addEventListener('change', updTime);
+      endSel.addEventListener('change', updTime);
+      const tilde = document.createElement('span'); tilde.textContent = '〜';
+
+      item.append(chk, nameInp, startSel, tilde, endSel);
+      list.appendChild(item);
+    });
+  }
+
+  function renderControls() {
+    document.getElementById('inputTitle').value = state.title;
+    document.getElementById('inputClass').value = state.className;
+    document.getElementById('chkSaturday').checked = !!state.showSaturday;
+    document.getElementById('chkChecklist').checked = !!state.showChecklist;
+    document.getElementById('inputCheckTitle').value = state.checkTitle;
+    document.getElementById('inputCheckItems').value = state.checkItems;
+
+    document.querySelectorAll('.seg-btn[data-orient]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.orient === state.orientation);
+    });
+    renderRowConfigs();
+  }
+
+  function updatePrintPageStyle() {
+    const el = document.getElementById('dynamicPrintPageStyle');
+    if (el) {
+      el.textContent = `@page { size: A4 ${state.orientation === 'portrait' ? 'portrait' : 'landscape'}; margin: 8mm; }`;
+    }
+  }
+
+  function renderPoster() {
+    updatePrintPageStyle();
+    const paper = document.getElementById('posterPaper');
+    paper.classList.toggle('orientation-landscape', state.orientation === 'landscape');
+    paper.classList.toggle('orientation-portrait', state.orientation === 'portrait');
+
+    document.getElementById('posterTitle').textContent = state.title || '時間わり';
+    document.getElementById('posterClass').textContent = state.className || '　組';
+
+    const activeDays = getActiveDays();
+    const thead = document.getElementById('ttHead');
+    const tbody = document.getElementById('ttBody');
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+
+    // ヘッダー行（左時刻・曜日・右時刻）
+    const htr = document.createElement('tr');
+    const thLeft = document.createElement('th');
+    thLeft.className = 'time-col';
+    thLeft.textContent = 'じかん';
+    htr.appendChild(thLeft);
+
+    activeDays.forEach(d => {
+      const th = document.createElement('th');
+      th.textContent = d.label;
+      htr.appendChild(th);
+    });
+
+    const thRight = document.createElement('th');
+    thRight.className = 'time-col';
+    thRight.textContent = 'じかん';
+    htr.appendChild(thRight);
+    thead.appendChild(htr);
+
+    // ボディ行
+    state.rows.filter(r => r.visible).forEach(row => {
+      const tr = document.createElement('tr');
+      if (row.kind === 'period') tr.className = 'tt-period-row';
+
+      const makeTimeTd = () => {
+        const td = document.createElement('td');
+        td.className = 'tt-time-cell';
+        const lbl = document.createElement('span');
+        lbl.className = 'tt-time-label';
+        lbl.textContent = row.label;
+        const tm = document.createElement('span');
+        tm.className = 'tt-time-range';
+        tm.textContent = row.time;
+        td.append(lbl, tm);
+        return td;
+      };
+
+      tr.appendChild(makeTimeTd());
+
+      if (row.kind === 'band') {
+        const td = document.createElement('td');
+        td.colSpan = activeDays.length;
+        td.className = 'tt-band-cell';
+        td.textContent = row.label;
+        tr.appendChild(td);
+      } else {
+        activeDays.forEach(d => {
+          const td = document.createElement('td');
+          const key = `${d.key}_${row.id}`;
+          const cell = state.cells[key] || { name: '', memo: '' };
+          const st = getSubjectStyle(cell.name);
+          td.style.background = cell.name ? st.bg : '#ffffff';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tt-cell-btn';
+          btn.style.color = st.text;
+          btn.setAttribute('aria-label', `${d.label}曜 ${row.label} ${cell.name || '未入力'}`);
+
+          const { nameSize, memoSize } = calcFontSizes(cell.name, cell.memo, activeDays.length);
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'tt-subject-name';
+          nameSpan.style.fontSize = `${nameSize}rem`;
+          nameSpan.textContent = cell.name || '';
+          btn.appendChild(nameSpan);
+
+          if (cell.memo) {
+            const memoSpan = document.createElement('span');
+            memoSpan.className = 'tt-subject-memo';
+            memoSpan.style.fontSize = `${memoSize}rem`;
+            memoSpan.textContent = cell.memo;
+            btn.appendChild(memoSpan);
+          }
+
+          btn.addEventListener('click', () => openCellModal(d, row, key));
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+      }
+
+      tr.appendChild(makeTimeTd());
+      tbody.appendChild(tr);
+    });
+
+    // たしかめよう欄
+    const checkBox = document.getElementById('posterCheckBox');
+    checkBox.style.display = state.showChecklist ? '' : 'none';
+    document.getElementById('posterCheckHead').textContent = state.checkTitle || 'たしかめよう';
+    const ul = document.getElementById('posterCheckList');
+    ul.innerHTML = '';
+    const items = (state.checkItems || '').split('\n').map(s => s.trim()).filter(Boolean);
+    items.forEach(text => {
+      const li = document.createElement('li');
+      const sq = document.createElement('span');
+      sq.className = 'check-square';
+      const span = document.createElement('span');
+      span.textContent = text;
+      li.append(sq, span);
+      ul.appendChild(li);
+    });
+  }
+
+  /* ===== モーダル ===== */
+  function buildSubjectPalette() {
+    const pal = document.getElementById('subjectPalette');
+    pal.innerHTML = '';
+    SUBJECTS.forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'subj-chip';
+      btn.textContent = s.name;
+      btn.style.background = s.bg;
+      btn.style.borderColor = s.border;
+      btn.style.color = s.text;
+      btn.dataset.subject = s.name;
+      btn.addEventListener('click', () => {
+        document.getElementById('modalCustomName').value = s.name === 'その他' ? '' : s.name;
+        pal.querySelectorAll('.subj-chip').forEach(c => c.classList.remove('selected'));
+        btn.classList.add('selected');
+        if (s.name === 'その他') document.getElementById('modalCustomName').focus();
+      });
+      pal.appendChild(btn);
+    });
+  }
+
+  function openCellModal(day, row, key) {
+    editingKey = key;
+    const cell = state.cells[key] || { name: '', memo: '' };
+    document.getElementById('cellModalTitle').textContent = `${day.label}曜 ${row.label}`;
+    document.getElementById('modalCustomName').value = cell.name || '';
+    document.getElementById('modalMemo').value = cell.memo || '';
+    document.querySelectorAll('#subjectPalette .subj-chip').forEach(c => {
+      c.classList.toggle('selected', c.dataset.subject === cell.name);
+    });
+    document.getElementById('cellModal').classList.add('open');
+  }
+
+  function closeCellModal() {
+    editingKey = null;
+    document.getElementById('cellModal').classList.remove('open');
+  }
+
+  function saveCellFromModal() {
+    if (!editingKey) return;
+    const name = document.getElementById('modalCustomName').value.trim();
+    const memo = document.getElementById('modalMemo').value.trim();
+    state.cells[editingKey] = { name, memo };
+    saveState();
+    renderPoster();
+    closeCellModal();
+  }
+
+  /* ===== 出力機能 ===== */
+  async function exportPng() {
+    if (typeof html2canvas === 'undefined') {
+      alert('画像出力の準備中です。少し待ってからもう一度お試しください。');
+      return;
+    }
+    const target = document.getElementById('posterPaper');
+    showToast('PNG画像を作成しています…');
+    try {
+      const canvas = await html2canvas(target, {
+        scale: 2.5,
+        backgroundColor: '#fffdf9',
+        useCORS: true
+      });
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割ポスター.png`;
+      a.click();
+      showToast('PNG画像を保存しました');
+    } catch (err) {
+      console.error(err);
+      alert('PNGの作成に失敗しました。印刷→PDF保存をお試しください。');
+    }
+  }
+
+  function exportXlsx() {
+    if (typeof XLSX === 'undefined') {
+      alert('Excel出力の準備中です。少し待ってからもう一度お試しください。');
+      return;
+    }
+    const activeDays = getActiveDays();
+    const aoa = [];
+    aoa.push([`${state.title}　${state.className}`]);
+    aoa.push(['じかん', ...activeDays.map(d => d.label), 'じかん']);
+
+    const merges = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: activeDays.length + 1 } }
+    ];
+
+    state.rows.filter(r => r.visible).forEach(row => {
+      const tText = `${row.label}\n${row.time}`;
+      if (row.kind === 'band') {
+        const rIdx = aoa.length;
+        aoa.push([tText, row.label, ...Array(activeDays.length - 1).fill(''), tText]);
+        merges.push({ s: { r: rIdx, c: 1 }, e: { r: rIdx, c: activeDays.length } });
+      } else {
+        const vals = activeDays.map(d => {
+          const c = state.cells[`${d.key}_${row.id}`] || { name: '', memo: '' };
+          return c.memo ? `${c.name}\n(${c.memo})` : c.name;
+        });
+        aoa.push([tText, ...vals, tText]);
+      }
+    });
+
+    if (state.showChecklist) {
+      const rIdx = aoa.length + 1;
+      aoa.push([]);
+      aoa.push([state.checkTitle]);
+      merges.push({ s: { r: rIdx, c: 0 }, e: { r: rIdx, c: activeDays.length + 1 } });
+      const items = (state.checkItems || '').split('\n').map(s => s.trim()).filter(Boolean);
+      items.forEach(item => {
+        const ir = aoa.length;
+        aoa.push([`□ ${item}`]);
+        merges.push({ s: { r: ir, c: 0 }, e: { r: ir, c: activeDays.length + 1 } });
+      });
+    }
+
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!merges'] = merges;
+    ws['!cols'] = [
+      { wch: 15 },
+      ...activeDays.map(() => ({ wch: 16 })),
+      { wch: 15 }
+    ];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '時間割');
+    XLSX.writeFile(wb, `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割.xlsx`);
+    showToast('Excel (.xlsx) を保存しました');
+  }
+
+  async function exportDocx() {
+    if (typeof docx === 'undefined') {
+      alert('Word出力の準備中です。少し待ってからもう一度お試しください。');
+      return;
+    }
+    showToast('Word (.docx) を作成しています…');
+    try {
+      const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, VerticalAlign, PageOrientation } = docx;
+      const activeDays = getActiveDays();
+      const totalCols = activeDays.length + 2;
+      const timeColPct = 13;
+      const dayColPct = Math.floor((100 - timeColPct * 2) / activeDays.length);
+
+      const headerRow = new TableRow({
+        tableHeader: true,
+        children: ['じかん', ...activeDays.map(d => d.label), 'じかん'].map((txt, idx) =>
+          new TableCell({
+            width: { size: (idx === 0 || idx === totalCols - 1) ? timeColPct : dayColPct, type: WidthType.PERCENTAGE },
+            shading: { fill: idx === 0 || idx === totalCols - 1 ? '1D3152' : '2B4570', type: ShadingType.CLEAR, color: 'auto' },
+            verticalAlign: VerticalAlign.CENTER,
+            children: [new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [new TextRun({ text: txt, bold: true, color: 'FFFFFF', size: 22, font: 'Meiryo' })]
+            })]
+          })
+        )
+      });
+
+      const bodyRows = state.rows.filter(r => r.visible).map(row => {
+        const makeTimeCell = () => new TableCell({
+          width: { size: timeColPct, type: WidthType.PERCENTAGE },
+          shading: { fill: 'F3F6FB', type: ShadingType.CLEAR, color: 'auto' },
+          verticalAlign: VerticalAlign.CENTER,
+          children: [
+            new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: row.label, bold: true, size: 16, color: '2B4570', font: 'Meiryo' })] }),
+            new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: row.time, size: 13, color: '5F6B7A', font: 'Meiryo' })] })
+          ]
+        });
+
+        if (row.kind === 'band') {
+          return new TableRow({
+            children: [
+              makeTimeCell(),
+              new TableCell({
+                columnSpan: activeDays.length,
+                shading: { fill: 'F4F1EA', type: ShadingType.CLEAR, color: 'auto' },
+                verticalAlign: VerticalAlign.CENTER,
+                children: [new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [new TextRun({ text: row.label, bold: true, size: 18, color: '2B4570', font: 'Meiryo' })]
+                })]
+              }),
+              makeTimeCell()
+            ]
+          });
+        }
+
+        const dayCells = activeDays.map(d => {
+          const c = state.cells[`${d.key}_${row.id}`] || { name: '', memo: '' };
+          const st = getSubjectStyle(c.name);
+          const bgHex = c.name ? hexFromHsl(st.bg).replace('#', '').toUpperCase() : 'FFFFFF';
+          const textHex = hexFromHsl(st.text).replace('#', '').toUpperCase();
+          const children = [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [new TextRun({ text: c.name || '', bold: true, size: c.name.length >= 6 ? 16 : 20, color: textHex, font: 'Meiryo' })]
+            })
+          ];
+          if (c.memo) {
+            children.push(new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [new TextRun({ text: c.memo, size: 14, color: '3F4A5A', font: 'Meiryo' })]
+            }));
+          }
+          return new TableCell({
+            width: { size: dayColPct, type: WidthType.PERCENTAGE },
+            shading: { fill: bgHex, type: ShadingType.CLEAR, color: 'auto' },
+            verticalAlign: VerticalAlign.CENTER,
+            children
+          });
+        });
+
+        return new TableRow({
+          children: [makeTimeCell(), ...dayCells, makeTimeCell()]
+        });
+      });
+
+      const docChildren = [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 160 },
+          children: [
+            new TextRun({ text: `${state.title}　`, bold: true, size: 32, color: '2B4570', font: 'Meiryo' }),
+            new TextRun({ text: state.className, bold: true, size: 28, color: '1D3152', font: 'Meiryo' })
+          ]
+        }),
+        new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          rows: [headerRow, ...bodyRows]
+        })
+      ];
+
+      if (state.showChecklist) {
+        const items = (state.checkItems || '').split('\n').map(s => s.trim()).filter(Boolean);
+        docChildren.push(new Paragraph({
+          spacing: { before: 200, after: 80 },
+          children: [new TextRun({ text: state.checkTitle, bold: true, size: 22, color: '2B4570', font: 'Meiryo' })]
+        }));
+        docChildren.push(new Paragraph({
+          children: [new TextRun({ text: items.map(i => `□ ${i}`).join('　　'), size: 19, font: 'Meiryo' })]
+        }));
+      }
+
+      const doc = new Document({
+        sections: [{
+          properties: {
+            page: {
+              size: { orientation: state.orientation === 'portrait' ? PageOrientation.PORTRAIT : PageOrientation.LANDSCAPE },
+              margin: { top: 480, bottom: 480, left: 480, right: 480 }
+            }
+          },
+          children: docChildren
+        }]
+      });
+
+      const blob = await Packer.toBlob(doc);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割.docx`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Word (.docx) を保存しました');
+    } catch (err) {
+      console.error(err);
+      alert('Wordの作成に失敗しました。');
+    }
+  }
+
+  /* ===== イベント登録 ===== */
+  document.getElementById('inputTitle').addEventListener('input', e => {
+    state.title = e.target.value; saveState(); renderPoster();
+  });
+  document.getElementById('inputClass').addEventListener('input', e => {
+    state.className = e.target.value; saveState(); renderPoster();
+  });
+  document.getElementById('chkSaturday').addEventListener('change', e => {
+    state.showSaturday = e.target.checked; saveState(); renderPoster();
+  });
+  document.getElementById('chkChecklist').addEventListener('change', e => {
+    state.showChecklist = e.target.checked; saveState(); renderPoster();
+  });
+  document.getElementById('inputCheckTitle').addEventListener('input', e => {
+    state.checkTitle = e.target.value; saveState(); renderPoster();
+  });
+  document.getElementById('inputCheckItems').addEventListener('input', e => {
+    state.checkItems = e.target.value; saveState(); renderPoster();
+  });
+
+  document.querySelectorAll('.seg-btn[data-orient]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.orientation = btn.dataset.orient;
+      document.querySelectorAll('.seg-btn[data-orient]').forEach(b => b.classList.toggle('active', b === btn));
+      saveState();
+      renderPoster();
+    });
+  });
+
+  document.getElementById('btnResetPreset').addEventListener('click', () => {
+    if (!confirm('タイトル・行設定・マスの内容を初期値にもどしますか？')) return;
+    state = createDefaultState();
+    saveState();
+    renderControls();
+    renderPoster();
+    showToast('初期値にもどしました');
+  });
+
+  document.getElementById('btnClearCells').addEventListener('click', () => {
+    if (!confirm('すべてのマスの教科・メモを空にしますか？')) return;
+    Object.keys(state.cells).forEach(k => { state.cells[k] = { name: '', memo: '' }; });
+    saveState();
+    renderPoster();
+    showToast('マスをすべて空にしました');
+  });
+
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+  document.getElementById('btnPng').addEventListener('click', exportPng);
+  document.getElementById('btnDocx').addEventListener('click', exportDocx);
+  document.getElementById('btnXlsx').addEventListener('click', exportXlsx);
+
+  document.getElementById('btnCloseModal').addEventListener('click', closeCellModal);
+  document.getElementById('btnCancelModal').addEventListener('click', closeCellModal);
+  document.getElementById('btnSaveCell').addEventListener('click', saveCellFromModal);
+  document.getElementById('btnClearOneCell').addEventListener('click', () => {
+    if (!editingKey) return;
+    state.cells[editingKey] = { name: '', memo: '' };
+    saveState();
+    renderPoster();
+    closeCellModal();
+  });
+  document.getElementById('cellModal').addEventListener('click', e => {
+    if (e.target.id === 'cellModal') closeCellModal();
+  });
+
+  buildSubjectPalette();
+  renderControls();
+  renderPoster();
+})();
+</script>
+</body>
+</html>
