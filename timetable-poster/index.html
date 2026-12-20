@@ -351,12 +351,11 @@
   }
   .poster-paper { display:flex; flex-direction:column; }
   .poster-paper.orientation-landscape {
-    max-width: 1060px; aspect-ratio: 297 / 210;
+    max-width: 1060px;
   }
   .poster-paper.orientation-portrait {
-    max-width: 780px; aspect-ratio: 210 / 297;
+    max-width: 780px;
   }
-  .poster-paper .tt-table { flex: 1 1 auto; height: 100%; }
 
   .poster-header {
     display: flex;
@@ -669,9 +668,7 @@
       print-color-adjust: exact !important;
     }
     .tt-cell-btn:hover { outline: none !important; }
-    html, body { height: 100% !important; }
-    .poster-paper { height: calc(100vh - 2mm) !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; page-break-inside: avoid !important; }
-    .tt-table { flex: 1 1 auto !important; height: auto !important; }
+    .poster-paper { page-break-inside: avoid !important; }
     .tt-table td, .tt-table th { padding-top: 2px !important; padding-bottom: 2px !important; }
   }
   .poster-paper.theme-colorful { background: linear-gradient(135deg,#fff7e6,#ffeef5 55%,#e8f6ff); border-color:#f2a65a; }
@@ -1337,7 +1334,14 @@
         useCORS: true
       });
       const fname = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割ポスター.png`;
-      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const landscape = state.orientation !== 'portrait';
+      const ratio = landscape ? 297/210 : 210/297;
+      const out = document.createElement('canvas');
+      if (canvas.width / canvas.height > ratio) { out.width = canvas.width; out.height = Math.round(canvas.width / ratio); }
+      else { out.height = canvas.height; out.width = Math.round(canvas.height * ratio); }
+      const ctx = out.getContext('2d'); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0,0,out.width,out.height);
+      ctx.drawImage(canvas, Math.round((out.width-canvas.width)/2), Math.round((out.height-canvas.height)/2));
+      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
       const file = new File([blob], fname, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: '時間割ポスター' });
@@ -1601,7 +1605,17 @@
   const exportMenu=document.getElementById('exportMenu');
   document.getElementById('btnExport').addEventListener('click',e=>{e.stopPropagation();exportMenu.style.display=exportMenu.style.display==='none'?'block':'none';});
   document.addEventListener('click',()=>{exportMenu.style.display='none';});
-  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+  document.getElementById('btnPrint').addEventListener('click', () => {
+    const paper = document.getElementById('posterPaper');
+    const landscape = state.orientation !== 'portrait';
+    const pageW = (landscape ? 297 : 210) - 16, pageH = (landscape ? 210 : 297) - 16;
+    const mm = 96 / 25.4;
+    const scale = Math.min(pageW * mm / paper.offsetWidth, pageH * mm / paper.offsetHeight);
+    paper.style.zoom = scale;
+    const cleanup = () => { paper.style.zoom = ''; window.removeEventListener('afterprint', cleanup); };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => window.print(), 60);
+  });
   document.getElementById('btnPng').addEventListener('click', exportPng);
   document.getElementById('btnDocx').addEventListener('click', exportDocx);
   document.getElementById('btnXlsx').addEventListener('click', exportXlsx);
