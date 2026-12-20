@@ -657,9 +657,48 @@
       max-width: none !important;
       width: 100% !important;
       padding: 10px 12px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
+    /* A4実寸（余白8mmを引いた高さ）に固定し、表が残り全部を使う */
+    .poster-paper.orientation-landscape { height: 193mm !important; }
+    .poster-paper.orientation-portrait { height: 280mm !important; }
+    .poster-paper .tt-table { flex: 1 1 auto !important; min-height: 0 !important; }
+    .poster-paper .tt-period-row { height: auto !important; }
+    .poster-paper .tt-cell-btn { min-height: 0 !important; }
+    .poster-paper .tt-band-cell { height: auto !important; }
+    .poster-paper .check-box { flex: 0 0 auto !important; margin-top: 8px !important; }
+    .poster-paper .poster-header { flex: 0 0 auto !important; margin-bottom: 8px !important; padding-bottom: 6px !important; }
+    /* 横向きで全行表示（13〜14行）のときだけ、収まるよう文字と余白を落とす */
+    .poster-paper.orientation-landscape[data-rows="13"] .poster-title,
+    .poster-paper.orientation-landscape[data-rows="14"] .poster-title { font-size: 1.3rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .poster-class,
+    .poster-paper.orientation-landscape[data-rows="14"] .poster-class { font-size: 1.05rem !important; padding: 3px 12px !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-table thead th,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-table thead th { padding: 3px 4px !important; font-size: 0.88rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-table td,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-table td { padding-top: 1px !important; padding-bottom: 1px !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-cell-btn,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-cell-btn { padding: 1px 4px !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-subject-name,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-subject-name { font-size: 0.95rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-subject-memo,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-subject-memo { font-size: 0.62rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-time-label,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-time-label { font-size: 0.62rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-time-range,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-time-range { font-size: 0.56rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .tt-band-cell,
+    .poster-paper.orientation-landscape[data-rows="14"] .tt-band-cell { font-size: 0.78rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .check-list,
+    .poster-paper.orientation-landscape[data-rows="14"] .check-list { padding: 5px 12px !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .check-list li,
+    .poster-paper.orientation-landscape[data-rows="14"] .check-list li { font-size: 0.78rem !important; }
+    .poster-paper.orientation-landscape[data-rows="13"] .check-box-head,
+    .poster-paper.orientation-landscape[data-rows="14"] .check-box-head { font-size: 0.84rem !important; padding: 3px 12px !important; }
     .tt-table th,
     .tt-table td,
     .poster-class,
@@ -681,6 +720,25 @@
   .poster-paper.theme-mincho .poster-title { color:#111; letter-spacing:.12em; }
   .poster-paper.theme-mincho .tt-table th { background:#333 !important; }
   .poster-paper.theme-mincho, .poster-paper.theme-mincho * { font-family:"Hiragino Mincho ProN","Yu Mincho","Shippori Mincho",serif !important; }
+  /* 画像出力用：A4比率の実寸レイアウトで撮る（余白で水増ししない） */
+  .poster-paper.export-a4 { max-width:none !important; overflow:hidden !important; }
+  .poster-paper.export-a4-landscape { width:1122px !important; height:794px !important; }
+  .poster-paper.export-a4-portrait { width:794px !important; height:1122px !important; }
+  .poster-paper.export-a4 .tt-table { flex:1 1 auto; min-height:0; }
+  .poster-paper.export-a4 .tt-period-row { height:auto; }
+  .poster-paper.export-a4 .tt-cell-btn { min-height:0; }
+  .poster-paper.export-a4 .tt-band-cell { height:auto; }
+  .poster-paper.export-a4 .check-box { flex:0 0 auto; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .poster-title, .poster-paper.export-a4-landscape[data-rows="14"] .poster-title { font-size:1.3rem !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-subject-name, .poster-paper.export-a4-landscape[data-rows="14"] .tt-subject-name { font-size:0.95rem !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-subject-memo, .poster-paper.export-a4-landscape[data-rows="14"] .tt-subject-memo { font-size:0.62rem !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-time-label, .poster-paper.export-a4-landscape[data-rows="14"] .tt-time-label { font-size:0.62rem !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-time-range, .poster-paper.export-a4-landscape[data-rows="14"] .tt-time-range { font-size:0.56rem !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-band-cell, .poster-paper.export-a4-landscape[data-rows="14"] .tt-band-cell { font-size:0.78rem !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-table td, .poster-paper.export-a4-landscape[data-rows="14"] .tt-table td { padding-top:1px !important; padding-bottom:1px !important; }
+  .poster-paper.export-a4-landscape[data-rows="13"] .tt-cell-btn, .poster-paper.export-a4-landscape[data-rows="14"] .tt-cell-btn { padding:1px 4px !important; }
+  /* 出力メニュー：広い画面ではボタンが右端にあるので右寄せ、狭い画面では左寄せ */
+  @media (min-width: 721px) { #exportMenu { left:auto !important; right:0 !important; } }
 </style>
 <style id="dynamicPrintPageStyle">@page { size: A4 landscape; margin: 8mm; }</style>
 </head>
@@ -1156,6 +1214,7 @@
     paper.classList.toggle('orientation-portrait', state.orientation === 'portrait');
     paper.classList.remove('theme-simple','theme-colorful','theme-cute','theme-mincho');
     paper.classList.add('theme-' + (state.theme || 'simple'));
+    paper.dataset.rows = String(state.rows.filter(r => r.visible).length);
     const selT = document.getElementById('selTheme'); if (selT) selT.value = state.theme || 'simple';
 
     document.getElementById('posterTitle').textContent = state.title || '時間わり';
@@ -1327,21 +1386,19 @@
     }
     const target = document.getElementById('posterPaper');
     showToast('PNG画像を作成しています…');
+    const landscape = state.orientation !== 'portrait';
+    target.classList.add('export-a4', landscape ? 'export-a4-landscape' : 'export-a4-portrait');
     try {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const canvas = await html2canvas(target, {
-        scale: 2.5,
+        scale: 2,
         backgroundColor: '#fffdf9',
-        useCORS: true
+        useCORS: true,
+        windowWidth: landscape ? 1400 : 1100
       });
       const fname = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割ポスター.png`;
-      const landscape = state.orientation !== 'portrait';
-      const ratio = landscape ? 297/210 : 210/297;
-      const out = document.createElement('canvas');
-      if (canvas.width / canvas.height > ratio) { out.width = canvas.width; out.height = Math.round(canvas.width / ratio); }
-      else { out.height = canvas.height; out.width = Math.round(canvas.height * ratio); }
-      const ctx = out.getContext('2d'); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0,0,out.width,out.height);
-      ctx.drawImage(canvas, Math.round((out.width-canvas.width)/2), Math.round((out.height-canvas.height)/2));
-      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      target.classList.remove('export-a4', 'export-a4-landscape', 'export-a4-portrait');
       const file = new File([blob], fname, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: '時間割ポスター' });
@@ -1355,6 +1412,7 @@
       }
     } catch (err) {
       console.error(err);
+      target.classList.remove('export-a4', 'export-a4-landscape', 'export-a4-portrait');
       alert('PNGの作成に失敗しました。印刷→PDF保存をお試しください。');
     }
   }
@@ -1606,14 +1664,7 @@
   document.getElementById('btnExport').addEventListener('click',e=>{e.stopPropagation();exportMenu.style.display=exportMenu.style.display==='none'?'block':'none';});
   document.addEventListener('click',()=>{exportMenu.style.display='none';});
   document.getElementById('btnPrint').addEventListener('click', () => {
-    const paper = document.getElementById('posterPaper');
-    const landscape = state.orientation !== 'portrait';
-    const pageW = (landscape ? 297 : 210) - 16, pageH = (landscape ? 210 : 297) - 16;
-    const mm = 96 / 25.4;
-    const scale = Math.min(pageW * mm / paper.offsetWidth, pageH * mm / paper.offsetHeight);
-    paper.style.zoom = scale;
-    const cleanup = () => { paper.style.zoom = ''; window.removeEventListener('afterprint', cleanup); };
-    window.addEventListener('afterprint', cleanup);
+    /* 印刷CSS側でA4実寸に固定しているので、そのまま印刷する */
     setTimeout(() => window.print(), 60);
   });
   document.getElementById('btnPng').addEventListener('click', exportPng);
