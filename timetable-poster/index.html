@@ -672,6 +672,15 @@
     .tt-table { flex: 1 1 auto !important; height: auto !important; }
     .tt-table td, .tt-table th { padding-top: 2px !important; padding-bottom: 2px !important; }
   }
+  .poster-paper.theme-colorful { background: linear-gradient(135deg,#fff7e6,#ffeef5 55%,#e8f6ff); border-color:#f2a65a; }
+  .poster-paper.theme-colorful .poster-title { color:#d1495b; }
+  .poster-paper.theme-cute { background:#fffaf0; border:3px dashed #f2a65a; }
+  .poster-paper.theme-cute .poster-title { color:#e07a3f; }
+  .theme-deco { display:none; font-size:1.3rem; letter-spacing:.35em; text-align:center; margin:2px 0 6px; }
+  .poster-paper.theme-cute .theme-deco { display:block; }
+  .poster-paper.theme-mincho { font-family:"Hiragino Mincho ProN","Yu Mincho","Shippori Mincho",serif; background:#fff; border-color:#333; }
+  .poster-paper.theme-mincho .poster-title { color:#111; letter-spacing:.12em; }
+  .poster-paper.theme-mincho .tt-table th { background:#333 !important; }
 </style>
 <style id="dynamicPrintPageStyle">@page { size: A4 landscape; margin: 8mm; }</style>
 </head>
@@ -685,11 +694,11 @@
     </div>
     <div class="export-bar" style="position:relative">
       <button type="button" class="btn-primary" id="btnExport">出力する ▾</button>
-      <div id="exportMenu" style="display:none;position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #d8dee9;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:8px;z-index:60;min-width:240px">
-        <button type="button" class="btn-header" id="btnPrint" style="display:block;width:100%;text-align:left;margin:2px 0">🖨 印刷 / PDF</button>
-        <button type="button" class="btn-header" id="btnPng" style="display:block;width:100%;text-align:left;margin:2px 0">🖼 画像で保存（写真フォルダへ）</button>
-        <button type="button" class="btn-header" id="btnDocx" style="display:block;width:100%;text-align:left;margin:2px 0">📄 Word (.docx)</button>
-        <button type="button" class="btn-header" id="btnXlsx" style="display:block;width:100%;text-align:left;margin:2px 0">📊 Excel (.xlsx)</button>
+      <div id="exportMenu" style="display:none;position:absolute;left:0;top:calc(100% + 8px);background:#fff;border:1px solid #d8dee9;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:8px;z-index:60;min-width:240px">
+        <button type="button" class="btn-header" id="btnPrint" style="display:block;width:100%;text-align:left;margin:2px 0;background:#eef2f8;color:#1d3152;border:1px solid #b8c7dc;padding:12px 14px;border-radius:10px;font-weight:800">🖨 印刷 / PDF</button>
+        <button type="button" class="btn-header" id="btnPng" style="display:block;width:100%;text-align:left;margin:2px 0;background:#eef2f8;color:#1d3152;border:1px solid #b8c7dc;padding:12px 14px;border-radius:10px;font-weight:800">🖼 画像で保存（写真フォルダへ）</button>
+        <button type="button" class="btn-header" id="btnDocx" style="display:block;width:100%;text-align:left;margin:2px 0;background:#eef2f8;color:#1d3152;border:1px solid #b8c7dc;padding:12px 14px;border-radius:10px;font-weight:800">📄 Word (.docx)</button>
+        <button type="button" class="btn-header" id="btnXlsx" style="display:block;width:100%;text-align:left;margin:2px 0;background:#eef2f8;color:#1d3152;border:1px solid #b8c7dc;padding:12px 14px;border-radius:10px;font-weight:800">📊 Excel (.xlsx)</button>
       </div>
     </div>
   </div>
@@ -728,6 +737,13 @@
     </section>
 
     <section class="panel-section">
+      <div class="field"><label for="selTheme">デザイン</label>
+        <select id="selTheme" style="width:100%;padding:12px;border-radius:10px;font:inherit;font-weight:700">
+          <option value="simple">シンプル</option>
+          <option value="colorful">カラフル</option>
+          <option value="cute">動物・文具（かわいい）</option>
+          <option value="mincho">明朝体（まじめ）</option>
+        </select></div>
       <h2 class="panel-title">3. 行の表示・名前・時刻</h2>
       <p style="margin:0 0 8px;font-size:0.78rem;color:var(--muted);">チェックで表示ON/OFF。名前や時刻は学校に合わせて自由に変更できます。</p>
       <div class="row-config-list" id="rowConfigList"></div>
@@ -770,6 +786,7 @@
         <div class="poster-class" id="posterClass">4年2組</div>
       </div>
 
+      <div class="theme-deco">🐰 ✏️ 🐻 📐 🐱 🎨 🦊 📏</div>
       <table class="tt-table" id="timetableTable">
         <thead id="ttHead"></thead>
         <tbody id="ttBody"></tbody>
@@ -935,6 +952,7 @@
       title: '令和8年度 3学期 時間わり',
       className: '4年2組',
       orientation: 'landscape',
+      theme: 'simple',
       showSaturday: false,
       showChecklist: true,
       checkTitle: 'たしかめよう（まいにちのもちもの）',
@@ -1136,6 +1154,9 @@
     const paper = document.getElementById('posterPaper');
     paper.classList.toggle('orientation-landscape', state.orientation === 'landscape');
     paper.classList.toggle('orientation-portrait', state.orientation === 'portrait');
+    paper.classList.remove('theme-simple','theme-colorful','theme-cute','theme-mincho');
+    paper.classList.add('theme-' + (state.theme || 'simple'));
+    const selT = document.getElementById('selTheme'); if (selT) selT.value = state.theme || 'simple';
 
     document.getElementById('posterTitle').textContent = state.title || '時間わり';
     document.getElementById('posterClass').textContent = state.className || '　組';
@@ -1534,6 +1555,9 @@
   });
   document.getElementById('chkSaturday').addEventListener('change', e => {
     state.showSaturday = e.target.checked; saveState(); renderPoster();
+  });
+  document.getElementById('selTheme').addEventListener('change', e => {
+    state.theme = e.target.value; saveState(); renderPoster();
   });
   document.getElementById('chkChecklist').addEventListener('change', e => {
     state.showChecklist = e.target.checked; saveState(); renderPoster();
