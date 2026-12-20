@@ -349,12 +349,14 @@
     max-width: 980px;
     color: var(--ink);
   }
+  .poster-paper { display:flex; flex-direction:column; }
   .poster-paper.orientation-landscape {
-    max-width: 1060px;
+    max-width: 1060px; aspect-ratio: 297 / 210;
   }
   .poster-paper.orientation-portrait {
-    max-width: 780px;
+    max-width: 780px; aspect-ratio: 210 / 297;
   }
+  .poster-paper .tt-table { flex: 1 1 auto; height: 100%; }
 
   .poster-header {
     display: flex;
@@ -681,6 +683,7 @@
   .poster-paper.theme-mincho { font-family:"Hiragino Mincho ProN","Yu Mincho","Shippori Mincho",serif; background:#fff; border-color:#333; }
   .poster-paper.theme-mincho .poster-title { color:#111; letter-spacing:.12em; }
   .poster-paper.theme-mincho .tt-table th { background:#333 !important; }
+  .poster-paper.theme-mincho, .poster-paper.theme-mincho * { font-family:"Hiragino Mincho ProN","Yu Mincho","Shippori Mincho",serif !important; }
 </style>
 <style id="dynamicPrintPageStyle">@page { size: A4 landscape; margin: 8mm; }</style>
 </head>
