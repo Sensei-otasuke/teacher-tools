@@ -266,7 +266,7 @@
     border: 2px solid var(--indigo-border);
     padding: 9px 10px;
     min-height: 42px;
-    font-size: 0.86rem;
+    font-size: 1.05rem; font-weight: 800;
   }
   .seg-btn.active {
     background: var(--indigo);
@@ -667,6 +667,10 @@
       print-color-adjust: exact !important;
     }
     .tt-cell-btn:hover { outline: none !important; }
+    html, body { height: 100% !important; }
+    .poster-paper { height: calc(100vh - 2mm) !important; display: flex !important; flex-direction: column !important; overflow: hidden !important; page-break-inside: avoid !important; }
+    .tt-table { flex: 1 1 auto !important; height: auto !important; }
+    .tt-table td, .tt-table th { padding-top: 2px !important; padding-bottom: 2px !important; }
   }
 </style>
 <style id="dynamicPrintPageStyle">@page { size: A4 landscape; margin: 8mm; }</style>
@@ -679,11 +683,14 @@
       <h1>教室掲示用 時間割ポスターメーカー</h1>
       <p>小・中学校対応／入力内容は端末内に自動保存（外部送信なし）</p>
     </div>
-    <div class="export-bar">
-      <button type="button" class="btn-primary" id="btnPrint">🖨 印刷 / PDF</button>
-      <button type="button" class="btn-header" id="btnPng">🖼 画像PNG</button>
-      <button type="button" class="btn-header" id="btnDocx">📄 Word (.docx)</button>
-      <button type="button" class="btn-header" id="btnXlsx">📊 Excel (.xlsx)</button>
+    <div class="export-bar" style="position:relative">
+      <button type="button" class="btn-primary" id="btnExport">出力する ▾</button>
+      <div id="exportMenu" style="display:none;position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #d8dee9;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.16);padding:8px;z-index:60;min-width:240px">
+        <button type="button" class="btn-header" id="btnPrint" style="display:block;width:100%;text-align:left;margin:2px 0">🖨 印刷 / PDF</button>
+        <button type="button" class="btn-header" id="btnPng" style="display:block;width:100%;text-align:left;margin:2px 0">🖼 画像で保存（写真フォルダへ）</button>
+        <button type="button" class="btn-header" id="btnDocx" style="display:block;width:100%;text-align:left;margin:2px 0">📄 Word (.docx)</button>
+        <button type="button" class="btn-header" id="btnXlsx" style="display:block;width:100%;text-align:left;margin:2px 0">📊 Excel (.xlsx)</button>
+      </div>
     </div>
   </div>
 </header>
@@ -1305,12 +1312,19 @@
         backgroundColor: '#fffdf9',
         useCORS: true
       });
-      const url = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割ポスター.png`;
-      a.click();
-      showToast('PNG画像を保存しました');
+      const fname = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割ポスター.png`;
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const file = new File([blob], fname, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: '時間割ポスター' });
+        showToast('共有画面から「画像を保存」で写真フォルダに入ります');
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fname;
+        a.click();
+        showToast('PNG画像を保存しました');
+      }
     } catch (err) {
       console.error(err);
       alert('PNGの作成に失敗しました。印刷→PDF保存をお試しください。');
@@ -1557,6 +1571,9 @@
     showToast('マスをすべて空にしました');
   });
 
+  const exportMenu=document.getElementById('exportMenu');
+  document.getElementById('btnExport').addEventListener('click',e=>{e.stopPropagation();exportMenu.style.display=exportMenu.style.display==='none'?'block':'none';});
+  document.addEventListener('click',()=>{exportMenu.style.display='none';});
   document.getElementById('btnPrint').addEventListener('click', () => window.print());
   document.getElementById('btnPng').addEventListener('click', exportPng);
   document.getElementById('btnDocx').addEventListener('click', exportDocx);
