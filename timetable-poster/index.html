@@ -729,8 +729,8 @@
   .poster-paper.theme-mincho, .poster-paper.theme-mincho * { font-family:"Hiragino Mincho ProN","Yu Mincho","Shippori Mincho",serif !important; }
   /* 画像出力用：A4比率の実寸レイアウトで撮る（余白で水増ししない） */
   .poster-paper.export-a4 { max-width:none !important; overflow:hidden !important; }
-  .poster-paper.export-a4-landscape { width:1122px !important; height:794px !important; }
-  .poster-paper.export-a4-portrait { width:794px !important; height:1122px !important; }
+  .poster-paper.export-a4-landscape { width:1122px !important; height:auto !important; }
+  .poster-paper.export-a4-portrait { width:794px !important; height:auto !important; }
   .poster-paper.export-a4 .tt-table { flex:1 1 auto; min-height:0; }
   .poster-paper.export-a4 .tt-period-row { height:auto; }
   .poster-paper.export-a4 .tt-cell-btn { min-height:0; }
@@ -1411,7 +1411,12 @@
         windowWidth: landscape ? 1400 : 1100
       });
       const fname = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割ポスター.png`;
-      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const outW = landscape ? 2244 : 1588, outH = landscape ? 1588 : 2244;
+      const out = document.createElement('canvas'); out.width = outW; out.height = outH;
+      const ctx = out.getContext('2d'); ctx.fillStyle = '#fffdf9'; ctx.fillRect(0,0,outW,outH);
+      const sc = Math.min(outW / canvas.width, outH / canvas.height);
+      ctx.drawImage(canvas, Math.round((outW - canvas.width*sc)/2), Math.round((outH - canvas.height*sc)/2), Math.round(canvas.width*sc), Math.round(canvas.height*sc));
+      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
       target.classList.remove('export-a4', 'export-a4-landscape', 'export-a4-portrait');
       const file = new File([blob], fname, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
