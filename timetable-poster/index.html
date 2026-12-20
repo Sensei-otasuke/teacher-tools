@@ -161,6 +161,11 @@
     .app-main {
       grid-template-columns: 1fr;
     }
+    .preview-wrap { order: -1; }
+    details.panel-fold > summary { cursor: pointer; list-style: none; }
+    details.panel-fold > summary::-webkit-details-marker { display: none; }
+    details.panel-fold > summary::after { content: " ▾"; color: var(--indigo); font-weight: 800; }
+    details.panel-fold[open] > summary::after { content: " ▴"; }
   }
 
   /* ===== 設定パネル ===== */
@@ -664,7 +669,7 @@
       print-color-adjust: exact !important;
     }
     /* A4実寸（余白8mmを引いた高さ）に固定し、表が残り全部を使う */
-    .poster-paper.orientation-landscape { height: 193mm !important; }
+    .poster-paper.orientation-landscape { height: 193mm !important; max-height: 100% !important; }
     .poster-paper.orientation-portrait { height: 280mm !important; }
     .poster-paper .tt-table { flex: 1 1 auto !important; min-height: 0 !important; }
     .poster-paper .tt-period-row { height: auto !important; }
@@ -1663,7 +1668,29 @@
   const exportMenu=document.getElementById('exportMenu');
   document.getElementById('btnExport').addEventListener('click',e=>{e.stopPropagation();exportMenu.style.display=exportMenu.style.display==='none'?'block':'none';});
   document.addEventListener('click',()=>{exportMenu.style.display='none';});
+  // 縦向き・狭い画面では設定を折りたたむ
+  if (window.matchMedia('(max-width: 1040px)').matches) {
+    document.querySelectorAll('.panel-section').forEach((sec, i) => {
+      const title = sec.querySelector('.panel-title');
+      if (!title) return;
+      const det = document.createElement('details');
+      det.className = 'panel-fold';
+      if (i < 2) det.open = true;
+      const sum = document.createElement('summary');
+      sec.insertBefore(det, title);
+      sum.appendChild(title);
+      det.appendChild(sum);
+      while (det.nextSibling) det.appendChild(det.nextSibling);
+      sec.appendChild(det);
+    });
+  }
   document.getElementById('btnPrint').addEventListener('click', () => {
+    if (/iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      const paper = document.getElementById('posterPaper');
+      paper.style.zoom = state.orientation === 'portrait' ? 0.92 : 0.68;
+      const cleanup = () => { paper.style.zoom = ''; window.removeEventListener('afterprint', cleanup); };
+      window.addEventListener('afterprint', cleanup);
+    }
     /* 印刷CSS側でA4実寸に固定しているので、そのまま印刷する */
     setTimeout(() => window.print(), 60);
   });
