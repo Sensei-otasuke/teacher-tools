@@ -680,6 +680,7 @@
       if (syncFromClock()) return; // 終了済みなら調整しない
       // 下限は原則5秒。ただし残りがすでに5秒未満のときは、その残り自体を下限にして
       // 「-10秒を押したら5秒に増える」逆転を起こさない（例: 残り3秒 → 3秒のまま）。
+      const remainingMsBefore = remainingMs;
       const floorMs = Math.min(5000, remainingMs);
       const newRemaining = Math.max(floorMs, remainingMs + deltaSec * 1000);
       if (deltaSec < 0 && newRemaining >= remainingMs) {
@@ -699,7 +700,9 @@
       if (isRunning) {
         deadlineAtMs = Date.now() + remainingMs; // 調整後の残りで終了時刻を引き直す
       }
-      if (!isRunning || remainingMs > initialDurationMs) {
+      // 残りが実際に変わったときだけ初期時間を更新する（下限で止まった場合に
+      // 初期時間を残り時間・0で上書きしない）
+      if (newRemaining !== remainingMsBefore && (!isRunning || remainingMs > initialDurationMs)) {
         initialDurationMs = remainingMs;
       }
       document.querySelectorAll('.preset-btn').forEach(btn => {

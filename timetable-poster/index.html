@@ -290,7 +290,7 @@
   }
   .row-config-item {
     display: grid;
-    grid-template-columns: 26px 1fr 94px;
+    grid-template-columns: 26px minmax(0,1fr) 76px 12px 76px;
     gap: 6px;
     align-items: center;
     background: #f6f2e9;
@@ -303,6 +303,7 @@
     accent-color: var(--indigo);
     cursor: pointer;
   }
+  .row-config-item select { min-height: 36px; font: inherit; }
   .row-config-item input[type="text"] {
     font-family: var(--font-round);
     font-size: 0.82rem;
@@ -729,8 +730,8 @@
   .poster-paper.theme-mincho, .poster-paper.theme-mincho * { font-family:"Hiragino Mincho ProN","Yu Mincho","Shippori Mincho",serif !important; }
   /* 画像出力用：A4比率の実寸レイアウトで撮る（余白で水増ししない） */
   .poster-paper.export-a4 { max-width:none !important; overflow:hidden !important; }
-  .poster-paper.export-a4-landscape { width:1122px !important; height:auto !important; }
-  .poster-paper.export-a4-portrait { width:794px !important; height:auto !important; }
+  .poster-paper.export-a4-landscape { width:1122px !important; height:794px !important; }
+  .poster-paper.export-a4-portrait { width:794px !important; height:1122px !important; }
   .poster-paper.export-a4 .tt-table { flex:1 1 auto; min-height:0; }
   .poster-paper.export-a4 .tt-period-row { height:auto; }
   .poster-paper.export-a4 .tt-cell-btn { min-height:0; }
@@ -751,6 +752,24 @@
   .poster-paper.export-a4-landscape[data-rows="13"] .tt-band-cell, .poster-paper.export-a4-landscape[data-rows="14"] .tt-band-cell { font-size:0.78rem !important; }
   .poster-paper.export-a4-landscape[data-rows="13"] .tt-table td, .poster-paper.export-a4-landscape[data-rows="14"] .tt-table td { padding-top:1px !important; padding-bottom:1px !important; }
   .poster-paper.export-a4-landscape[data-rows="13"] .tt-cell-btn, .poster-paper.export-a4-landscape[data-rows="14"] .tt-cell-btn { padding:1px 4px !important; }
+  /* 持ち物が多いときの縮小段階（印刷・画像共通） */
+  .poster-paper.check-many .check-list { gap:5px 12px; padding:6px 12px; }
+  .poster-paper.check-many .check-list li { font-size:0.78rem; }
+  .poster-paper.check-many .check-square { width:13px; height:13px; }
+  .poster-paper.check-xmany .check-list { gap:3px 10px; padding:4px 10px; }
+  .poster-paper.check-xmany .check-list li { font-size:0.68rem; }
+  .poster-paper.check-xmany .check-square { width:11px; height:11px; border-width:2px; }
+  .poster-paper.check-xmany .poster-title { font-size:1.15rem !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .poster-paper.check-xmany .poster-class { font-size:0.95rem !important; padding:2px 10px !important; white-space:nowrap; }
+  .poster-paper.check-xmany .theme-deco { font-size:0.85rem; margin:0 0 2px; }
+  .poster-paper.check-xmany .tt-subject-name { font-size:0.85rem !important; }
+  .poster-paper.check-xmany .tt-subject-memo { font-size:0.56rem !important; }
+  .poster-paper.check-xmany .tt-band-cell { font-size:0.7rem !important; }
+  .poster-paper.check-xmany .tt-time-label { font-size:0.56rem !important; }
+  .poster-paper.check-xmany .tt-time-range { font-size:0.5rem !important; }
+  .poster-paper.check-xmany .tt-table thead th { padding:2px 4px !important; font-size:0.8rem !important; }
+  .poster-paper.check-xmany .check-box-head { font-size:0.76rem !important; padding:2px 10px !important; }
+  .poster-paper.check-xmany .poster-header { margin-bottom:4px !important; padding-bottom:3px !important; }
   /* 出力メニュー：広い画面ではボタンが右端にあるので右寄せ、狭い画面では左寄せ */
   @media (min-width: 721px) { #exportMenu { left:auto !important; right:0 !important; } }
 </style>
@@ -1048,11 +1067,26 @@
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
       const def = createDefaultState();
+      if (!parsed || typeof parsed !== 'object') return def;
+      const str = (v, d) => typeof v === 'string' ? v : d;
+      const rows = Array.isArray(parsed.rows) && parsed.rows.length && parsed.rows.every(r => r && typeof r === 'object' && typeof r.id === 'string' && typeof r.label === 'string')
+        ? parsed.rows.map(r => ({ ...r, time: str(r.time, ''), visible: !!r.visible })) : def.rows;
+      const cells = { ...def.cells };
+      if (parsed.cells && typeof parsed.cells === 'object') {
+        Object.entries(parsed.cells).forEach(([k, v]) => {
+          if (v && typeof v === 'object') cells[k] = { name: str(v.name, ''), memo: str(v.memo, '') };
+        });
+      }
       return {
-        ...def,
-        ...parsed,
-        rows: Array.isArray(parsed.rows) && parsed.rows.length ? parsed.rows : def.rows,
-        cells: parsed.cells && typeof parsed.cells === 'object' ? { ...def.cells, ...parsed.cells } : def.cells
+        title: str(parsed.title, def.title),
+        className: str(parsed.className, def.className),
+        orientation: parsed.orientation === 'portrait' ? 'portrait' : 'landscape',
+        theme: ['simple','colorful','cute','mincho'].includes(parsed.theme) ? parsed.theme : 'simple',
+        showSaturday: !!parsed.showSaturday,
+        showChecklist: parsed.showChecklist !== false,
+        checkTitle: str(parsed.checkTitle, def.checkTitle),
+        checkItems: str(parsed.checkItems, def.checkItems),
+        rows, cells
       };
     } catch {
       return createDefaultState();
@@ -1331,6 +1365,9 @@
     const ul = document.getElementById('posterCheckList');
     ul.innerHTML = '';
     const items = (state.checkItems || '').split('\n').map(s => s.trim()).filter(Boolean);
+    const paperEl = document.getElementById('posterPaper');
+    paperEl.classList.toggle('check-many', items.length >= 7 && items.length < 11);
+    paperEl.classList.toggle('check-xmany', items.length >= 11);
     items.forEach(text => {
       const li = document.createElement('li');
       const sq = document.createElement('span');
@@ -1430,8 +1467,9 @@
         showToast('PNG画像を保存しました');
       }
     } catch (err) {
-      console.error(err);
       target.classList.remove('export-a4', 'export-a4-landscape', 'export-a4-portrait');
+      if (err && err.name === 'AbortError') return; // 共有キャンセルは失敗ではない
+      console.error(err);
       alert('PNGの作成に失敗しました。印刷→PDF保存をお試しください。');
     }
   }
@@ -1480,6 +1518,9 @@
 
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!merges'] = merges;
+    ws['!pageSetup'] = { orientation: state.orientation === 'portrait' ? 'portrait' : 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
+    ws['!sheetPr'] = { pageSetUpPr: { fitToPage: true } };
+    ws['!printOptions'] = { horizontalCentered: true };
     ws['!cols'] = [
       { wch: 15 },
       ...activeDays.map(() => ({ wch: 16 })),

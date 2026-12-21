@@ -1048,6 +1048,7 @@
     // ファイル読み込みの世代管理：新しいファイル・クリア・文章入力のたびに進め、
     // 古い読み込み（遅れて終わったPDF解析やOCRなど）で上書きしない。
     let fileLoadGeneration = 0;
+    let labelBeforeLoad = '';
     // 手で直した読み（設定変更の再変換でも消えないよう保持する）
     // { scope: 'text'|'overlay', text, ruby, all, occurrence }
     let manualRubyEdits = [];
@@ -2720,6 +2721,10 @@
       const isCurrentLoad = () => generation === fileLoadGeneration;
 
       if (!isDocx && !isPdf && !isImage) {
+        // 先行読み込みの「読み込み中」表示が残っていたら、直前の表示に戻す
+        if (fileNameLabel.textContent.includes('読み込み中')) {
+          fileNameLabel.textContent = labelBeforeLoad || 'ファイル未選択';
+        }
         showToast('対応していないファイルです。Word(.docx)・PDF・画像(.png/.jpg)を入れてください');
         return;
       }
@@ -2727,6 +2732,7 @@
       // 読み込みが終わるまでは前の状態をそのまま保ち、成功したときだけ
       // まとめて切り替える。失敗したら前の結果がそのまま使える。
       const prevFileNameLabel = fileNameLabel.textContent;
+      if (!prevFileNameLabel.includes('読み込み中')) labelBeforeLoad = prevFileNameLabel;
       const baseName = file.name.replace(/\.[^.]+$/, '');
       const hadPrevResult = hasCurrentResult();
       // 変換が終わるまで出力ボタンを止める。前の結果がないときは
