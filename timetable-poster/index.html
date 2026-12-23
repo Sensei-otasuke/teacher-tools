@@ -456,12 +456,16 @@
     letter-spacing: 0.04em;
   }
   .tt-table thead th.time-col {
-    width: 78px;
+    /* 「12:15〜13:00」が学校PCのフォント（Yu Gothic等、Webフォントが
+       読めない環境）でも切れない幅。78pxでは余白がほぼ無く右端が潰れた */
+    width: 94px;
     font-size: 0.82rem;
     background: var(--indigo-dark);
   }
   @media (max-width: 720px) {
-    .tt-table thead th.time-col { width: 60px; font-size: 0.68rem; }
+    .tt-table thead th.time-col { width: 70px; font-size: 0.68rem; }
+    .tt-time-label { font-size: 0.68rem !important; }
+    .tt-time-range { font-size: 0.58rem !important; }
   }
 
   .tt-time-cell {
@@ -469,7 +473,7 @@
     color: var(--indigo-dark);
     font-weight: 700;
     line-height: 1.2;
-    padding: 4px 3px !important;
+    padding: 4px 2px !important;
   }
   .tt-time-label {
     font-size: 0.78rem;
@@ -478,7 +482,9 @@
     display: block;
   }
   .tt-time-range {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
     display: block;
     margin-top: 2px;
@@ -1655,7 +1661,7 @@
       const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, VerticalAlign, PageOrientation } = docx;
       const activeDays = getActiveDays();
       const totalCols = activeDays.length + 2;
-      const timeColPct = 13;
+      const timeColPct = 15;
       const dayColPct = Math.floor((100 - timeColPct * 2) / activeDays.length);
 
       const headerRow = new TableRow({
