@@ -756,6 +756,41 @@
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
+    /* 持ち物11項目以上×全行×長い文字の組み合わせでも「たしかめよう」を全部出す（詳細度で勝たせる） */
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .poster-title,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .poster-title { font-size: 1.02rem !important; line-height: 1.1 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .poster-class,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .poster-class { font-size: 0.88rem !important; padding: 2px 10px !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .theme-deco,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .theme-deco { display: none !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .poster-header,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .poster-header { margin-bottom: 3px !important; padding-bottom: 2px !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-table thead th,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-table thead th { padding: 2px 3px !important; font-size: 0.76rem !important; line-height: 1.1 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-table td,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-table td { padding-top: 0 !important; padding-bottom: 0 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-cell-btn,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-cell-btn { padding: 0 3px !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-subject-name,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-subject-name { font-size: 0.76rem !important; line-height: 1.05 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-subject-memo,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-subject-memo { font-size: 0.5rem !important; line-height: 1.05 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-band-cell,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-band-cell { font-size: 0.64rem !important; line-height: 1.05 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-time-label,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-time-label { font-size: 0.52rem !important; line-height: 1.05 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .tt-time-range,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .tt-time-range { font-size: 0.47rem !important; line-height: 1.05 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .check-box,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .check-box { margin-top: 4px !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .check-box-head,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .check-box-head { font-size: 0.7rem !important; padding: 2px 10px !important; line-height: 1.1 !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .check-list,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .check-list { gap: 2px 8px !important; padding: 3px 8px !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .check-list li,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .check-list li { font-size: 0.6rem !important; line-height: 1.12 !important; gap: 4px !important; }
+    .poster-paper.check-xmany.orientation-landscape[data-rows] .check-square,
+    .poster-paper.check-xmany.orientation-portrait[data-rows] .check-square { width: 10px !important; height: 10px !important; }
     .tt-cell-btn:hover { outline: none !important; }
     .poster-paper { page-break-inside: avoid !important; }
     .tt-table td, .tt-table th { padding-top: 2px !important; padding-bottom: 2px !important; }
@@ -799,7 +834,7 @@
   .poster-paper.check-many .check-list li { font-size:0.78rem; }
   .poster-paper.check-many .check-square { width:13px; height:13px; }
   .poster-paper.check-xmany .check-list { gap:3px 10px; padding:4px 10px; }
-  .poster-paper.check-xmany .check-list li { font-size:0.68rem; }
+  .poster-paper.check-xmany .check-list li { font-size:0.62rem !important; line-height:1.12 !important; }
   .poster-paper.check-xmany .check-square { width:11px; height:11px; border-width:2px; }
   .poster-paper.check-xmany .poster-title { font-size:1.15rem !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .poster-paper.check-xmany .poster-class { font-size:0.95rem !important; padding:2px 10px !important; white-space:nowrap; }
@@ -1647,7 +1682,35 @@
     ];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '時間割');
-    XLSX.writeFile(wb, `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割.xlsx`);
+    const fname = `${(state.className || '時間割').replace(/[\\/:*?"<>|]/g, '_')}_時間割.xlsx`;
+    try {
+      // 同梱SheetJSはpageSetupを書き出さないため、xlsx内のsheet1.xmlへ直接注入する
+      const orient = state.orientation === 'portrait' ? 'portrait' : 'landscape';
+      const raw = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const cfb = XLSX.CFB.read(new Uint8Array(raw), { type: 'array' });
+      const entry = cfb.FileIndex.find(f => f.name === 'sheet1.xml');
+      if (!entry) throw new Error('sheet1.xml not found');
+      let xml = new TextDecoder().decode(entry.content);
+      if (!xml.includes('<sheetPr')) {
+        xml = xml.replace(/<worksheet([^>]*)>/, '<worksheet$1><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+      }
+      const setup = `<printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="1"/>`;
+      xml = xml.includes('<ignoredErrors')
+        ? xml.replace('<ignoredErrors', setup + '<ignoredErrors')
+        : xml.replace('</worksheet>', setup + '</worksheet>');
+      entry.content = new TextEncoder().encode(xml);
+      entry.size = entry.content.length;
+      const out = XLSX.CFB.write(cfb, { type: 'array', fileType: 'zip' });
+      const blob = new Blob([new Uint8Array(out)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (err) {
+      console.error(err);
+      XLSX.writeFile(wb, fname);
+    }
     showToast('Excel (.xlsx) を保存しました');
   }
 
