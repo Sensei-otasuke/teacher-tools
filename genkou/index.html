@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
 <title>原稿用紙メーカー｜400字・200字を無料で作成・印刷｜センセイボックス</title>
-<meta name="description" content="市販の原稿用紙と同じ形の400字（20字×20行）と200字（20字×10行）を無料で作成して印刷。B4横に大きく印刷もできます。題名・名前欄つき、文章を貼るとマスに流し込んで見本にも。登録不要、データは端末の中だけ。">
+<meta name="description" content="市販の原稿用紙と同じ形の400字（20字×20行）と200字（20字×10行）を無料で作成して印刷。B4横に大きく印刷もできます。題名・名前欄も付けられて、文章を貼るとマスに流し込んで見本にも。登録不要、データは端末の中だけ。">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/genkou/">
 <meta property="og:title" content="原稿用紙メーカー｜センセイボックス">
@@ -122,9 +122,15 @@
       <button data-counts="off" aria-pressed="false">表示しない</button>
     </div>
 
-    <h2>題名・名前</h2>
-    <input type="text" id="title-text" placeholder="題名（空でも欄だけ出ます）" maxlength="30">
-    <input type="text" id="name-text" placeholder="名前（空でも欄だけ出ます）" maxlength="20">
+    <h2>題名・名前欄</h2>
+    <div class="seg" id="titlename">
+      <button data-titlename="off" aria-pressed="true">表示しない<small>市販の原稿用紙と同じ</small></button>
+      <button data-titlename="on" aria-pressed="false">表示する<small>右はしに題名・名前</small></button>
+    </div>
+    <div id="titlename-inputs" style="display:none;margin-top:10px">
+      <input type="text" id="title-text" placeholder="題名（空でも欄だけ出ます）" maxlength="30">
+      <input type="text" id="name-text" placeholder="名前（空でも欄だけ出ます）" maxlength="20">
+    </div>
 
     <h2>文章を入れる（見本用・任意）</h2>
     <textarea id="body-text" placeholder="文章を貼ると、マスに流し込んで表示します。空のままなら白紙の原稿用紙になります。"></textarea>
@@ -166,7 +172,7 @@ const SPECS = {
     b4:{cols:20, rows:10, pw:364, ph:257, cell:11.3, pitch:14.7, fs:1.414}       // B4横（B5の約1.41倍）
   }
 };
-const DEFAULTS = {preset:"400", paper:"standard", color:"#2e7d5b", titleText:"", nameText:"", bodyText:"", showCounts:true};
+const DEFAULTS = {preset:"400", paper:"standard", color:"#2e7d5b", titleText:"", nameText:"", bodyText:"", showCounts:true, showTitleName:false};
 let state = load();
 function load(){
   try{
@@ -230,8 +236,8 @@ function layout(){
   const sp = SPECS[state.preset][state.paper];
   const gridW = sp.pitch*(sp.rows-1) + sp.cell;   // 行の数ぶん（縦書きなので横方向）
   const gridH = sp.cell*sp.cols;                  // 1行20字ぶん（縦方向）
-  const stripW = sp.cell*1.9;                     // 右はしの題名・名前欄
-  const gap = sp.pitch - sp.cell + 2;
+  const stripW = state.showTitleName ? sp.cell*1.9 : 0;   // 右はしの題名・名前欄（任意）
+  const gap = state.showTitleName ? sp.pitch - sp.cell + 2 : 0;
   const totalW = gridW + gap + stripW;
   const x0 = (sp.pw - totalW)/2;
   const y0 = (sp.ph - gridH)/2;
@@ -262,9 +268,9 @@ function render(){
       hBg.push(`linear-gradient(${state.color},${state.color}) 0 ${i*L.cell*MM}px/100% ${lw}px no-repeat`);
     html += `<div style="position:absolute;left:${p.x*MM}px;top:${L.gridY*MM}px;width:${L.cell*MM}px;height:${L.gridH*MM}px;border:${lw}px solid ${state.color};background:${hBg.join(",")}"></div>`;
   }
-  // 題名・名前欄（右はしの縦の欄）
+  // 題名・名前欄（右はしの縦の欄・任意）
   const nameH = L.gridH*0.32;
-  html += `<div class="strip" style="left:${L.stripX*MM}px;top:${L.gridY*MM}px;width:${L.stripW*MM}px;height:${L.gridH*MM}px;border-width:${lw}px;border-color:${state.color}">
+  if(state.showTitleName) html += `<div class="strip" style="left:${L.stripX*MM}px;top:${L.gridY*MM}px;width:${L.stripW*MM}px;height:${L.gridH*MM}px;border-width:${lw}px;border-color:${state.color}">
     <div class="vtext" style="top:${2*L.cell*MM}px;height:${(L.gridH-nameH-2*L.cell)*MM}px;font-size:${5.6*L.fs*MM}px;font-weight:700;color:#232a35">${esc(state.titleText)}</div>
     <div style="position:absolute;left:0;right:0;top:${(L.gridH-nameH)*MM}px;border-top:${lw}px solid ${state.color}"></div>
     <div class="vtext" style="top:${(L.gridH-L.cell-Math.max(1,Array.from(state.nameText).length)*6*L.fs)*MM}px;height:${(Math.max(1,Array.from(state.nameText).length)*6*L.fs)*MM}px;font-size:${4.8*L.fs*MM}px;color:#232a35">${esc(state.nameText)}</div>
@@ -341,16 +347,18 @@ function drawPNG(){
       g.moveTo(p.x*S,y); g.lineTo((p.x+L.cell)*S,y);
     }
   }
-  // 題名・名前欄
+  // 題名・名前欄（任意）
   const nameH = L.gridH*0.32;
-  g.rect(L.stripX*S, L.gridY*S, L.stripW*S, L.gridH*S);
-  g.moveTo(L.stripX*S,(L.gridY+L.gridH-nameH)*S);
-  g.lineTo((L.stripX+L.stripW)*S,(L.gridY+L.gridH-nameH)*S);
+  if(state.showTitleName){
+    g.rect(L.stripX*S, L.gridY*S, L.stripW*S, L.gridH*S);
+    g.moveTo(L.stripX*S,(L.gridY+L.gridH-nameH)*S);
+    g.lineTo((L.stripX+L.stripW)*S,(L.gridY+L.gridH-nameH)*S);
+  }
   g.stroke();
   g.fillStyle="#232a35";
-  drawVertical(g, state.titleText, (L.stripX+L.stripW/2)*S, (L.gridY+2*L.cell)*S, (L.gridH-nameH-2*L.cell)*S, 5.6*L.fs*S, mincho, true);
+  if(state.showTitleName) drawVertical(g, state.titleText, (L.stripX+L.stripW/2)*S, (L.gridY+2*L.cell)*S, (L.gridH-nameH-2*L.cell)*S, 5.6*L.fs*S, mincho, true);
   const nameLen = Math.max(1, Array.from(state.nameText).length);
-  drawVertical(g, state.nameText, (L.stripX+L.stripW/2)*S, (L.gridY+L.gridH-L.cell-nameLen*6*L.fs)*S, nameLen*6*L.fs*S, 4.8*L.fs*S, mincho, false);
+  if(state.showTitleName) drawVertical(g, state.nameText, (L.stripX+L.stripW/2)*S, (L.gridY+L.gridH-L.cell-nameLen*6*L.fs)*S, nameLen*6*L.fs*S, 4.8*L.fs*S, mincho, false);
   // 字数表示（任意設定）
   g.fillStyle = state.color; g.textAlign="center"; g.textBaseline="middle";
   for(let line=0;state.showCounts && line<L.rows;line++){
@@ -423,6 +431,9 @@ function syncUI(){
   $("paper-standard-note").textContent = state.preset==="400" ? "A4横" : "B5横";
   document.querySelectorAll("#counts button").forEach(b=>
     b.setAttribute("aria-pressed", String((b.dataset.counts==="on")===state.showCounts)));
+  document.querySelectorAll("#titlename button").forEach(b=>
+    b.setAttribute("aria-pressed", String((b.dataset.titlename==="on")===state.showTitleName)));
+  $("titlename-inputs").style.display = state.showTitleName ? "block" : "none";
   document.querySelectorAll("#colors .swatch").forEach(b=>
     b.setAttribute("aria-pressed", String(b.dataset.color===state.color)));
   if($("title-text").value!==state.titleText) $("title-text").value=state.titleText;
@@ -438,6 +449,9 @@ document.querySelectorAll("#papers button").forEach(b=>b.addEventListener("click
 }));
 document.querySelectorAll("#counts button").forEach(b=>b.addEventListener("click",()=>{
   state.showCounts = b.dataset.counts==="on"; update();
+}));
+document.querySelectorAll("#titlename button").forEach(b=>b.addEventListener("click",()=>{
+  state.showTitleName = b.dataset.titlename==="on"; update();
 }));
 document.querySelectorAll("#colors .swatch").forEach(b=>b.addEventListener("click",()=>{
   state.color=b.dataset.color; update();
