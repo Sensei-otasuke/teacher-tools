@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>原稿用紙メーカー｜400字・200字を無料で作成・印刷｜センセイボックス</title>
+<meta name="description" content="市販の原稿用紙と同じ形の400字（20字×20行）と200字（20字×10行）を無料で作成して印刷。B4横に大きく印刷もできます。題名・名前欄つき、文章を貼るとマスに流し込んで見本にも。登録不要、データは端末の中だけ。">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/genkou/">
+<meta property="og:title" content="原稿用紙メーカー｜センセイボックス">
+<meta property="og:description" content="400字・200字の原稿用紙を無料で作成・印刷。登録不要、データは端末の中だけ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/genkou/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"原稿用紙メーカー","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<style>
+  :root{
+    --paper:#faf7f0; --card:#fffdf8; --indigo:#2b4570; --indigo-dark:#1d3152;
+    --indigo-soft:#e8eef6; --indigo-border:#b8c7dc; --ink:#232a35; --muted:#5f6b7a;
+    --shadow:0 6px 24px rgba(43,69,112,.10); --radius:14px;
+    --font:"Hiragino Maru Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;
+    --font-mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","MS PMincho","Noto Serif CJK JP",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .app-header{background:var(--indigo);color:#fff;padding:16px 20px;border-bottom:4px solid var(--indigo-dark)}
+  .app-header-inner{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:.03em}
+  .brand p{margin:4px 0 0;font-size:.85rem;color:#dbe6f5}
+  button{font-family:var(--font);font-size:.92rem;font-weight:700;padding:11px 16px;min-height:44px;border-radius:10px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;background:#fff;color:var(--indigo)}
+  button:active{transform:scale(.98)}
+  .export-wrap{position:relative}
+  .export-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:2px solid var(--indigo-border);border-radius:12px;box-shadow:var(--shadow);padding:8px;min-width:240px;z-index:50;display:none}
+  .export-menu.open{display:block}
+  .export-menu button{display:flex;width:100%;justify-content:flex-start;color:var(--ink);border:none;padding:12px}
+  .export-menu button:hover{background:var(--indigo-soft)}
+  .export-menu small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+  main{max-width:1400px;margin:0 auto;padding:18px;display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+  .panel{background:var(--card);border:1px solid #e7dfcf;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .panel h2{font-size:1rem;margin:18px 0 10px;color:var(--indigo)}
+  .panel h2:first-child{margin-top:0}
+  .seg{display:flex;gap:8px}
+  .seg button{border:2px solid var(--indigo-border);color:var(--ink);flex:1;flex-direction:column;gap:2px;padding:12px 6px}
+  .seg button small{font-weight:400;color:var(--muted);font-size:.78rem}
+  .seg button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .swatches{display:flex;gap:10px}
+  .swatch{width:48px;height:48px;border-radius:12px;border:3px solid transparent;padding:0}
+  .swatch[aria-pressed="true"]{border-color:var(--indigo);box-shadow:0 0 0 2px #fff inset}
+  textarea,input[type="text"]{width:100%;font-family:var(--font);font-size:1rem;padding:12px;border:2px solid var(--indigo-border);border-radius:10px;background:#fff;color:var(--ink);margin-bottom:8px}
+  textarea{min-height:110px;resize:vertical;line-height:1.6}
+  .hint{font-size:.82rem;color:var(--muted);line-height:1.6;margin:6px 0 0}
+  .warn{display:none;background:#fdf0e9;border:1px solid #eec9b4;color:#8a4a26;border-radius:10px;padding:10px 12px;font-size:.88rem;font-weight:700;margin-top:10px}
+  .warn.show{display:block}
+  .preview-col{position:sticky;top:18px}
+  .preview-frame{background:#e9e2d2;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);overflow:hidden}
+  .sheet-scale{margin:0 auto;position:relative}
+  .sheet{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);position:absolute;left:0;top:0;transform-origin:top left}
+  .cell{position:absolute;font-family:var(--font-mincho);line-height:1}
+  .cell .glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:mixed}
+  .cell .glyph.tcy{writing-mode:horizontal-tb;letter-spacing:-.04em}
+  .cell.has-sub .glyph{transform:translate(-6%,-6%)}
+  .cell .sub{position:absolute;right:2%;bottom:0;font-size:.5em;line-height:1;writing-mode:vertical-rl;text-orientation:mixed}
+  .cell .sub.punct-first{right:8%;bottom:auto;top:2%;font-size:.62em}
+  .count{position:absolute;font-family:var(--font);line-height:1;text-align:center;pointer-events:none}
+  .strip{position:absolute;border-style:solid;font-family:var(--font-mincho)}
+  .strip .vtext{position:absolute;left:0;right:0;text-align:center;writing-mode:vertical-rl;margin:0 auto;white-space:nowrap;overflow:hidden}
+  .privacy{max-width:1400px;margin:0 auto 26px;padding:0 18px;color:var(--muted);font-size:.85rem;line-height:1.7}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    .preview-col{order:-1;position:static}
+    .preview-frame{padding:10px}
+    .export-menu{left:0;right:auto}
+  }
+  @media print{
+    body{background:#fff}
+    .app-header,main .panel,.privacy{display:none !important}
+    main{display:block;padding:0;max-width:none}
+    .preview-col{position:static}
+    .preview-frame{background:none;box-shadow:none;padding:0;border-radius:0;overflow:visible}
+    .sheet-scale{width:auto !important;height:auto !important}
+    .sheet{position:static;transform:none !important;box-shadow:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body>
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand">
+      <h1>原稿用紙メーカー</h1>
+      <p>市販の原稿用紙と同じ形。400字と200字だけ</p>
+    </div>
+    <div class="export-wrap">
+      <button id="export-btn" aria-haspopup="true" aria-expanded="false">出力する ▾</button>
+      <div class="export-menu" id="export-menu" role="menu">
+        <button id="export-print">印刷・PDF<small>プリンターやPDF保存はこちら</small></button>
+        <button id="export-png">画像（PNG）<small>iPhone・iPadは「画像を保存」で写真へ</small></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="設定">
+    <h2>原稿用紙の種類</h2>
+    <div class="seg" id="presets">
+      <button data-preset="400" aria-pressed="true">400字<small>20字 × 20行・A4横</small></button>
+      <button data-preset="200" aria-pressed="false">200字<small>20字 × 10行・B5横</small></button>
+    </div>
+
+    <h2>用紙の大きさ</h2>
+    <div class="seg" id="papers">
+      <button data-paper="standard" aria-pressed="true">ふつう<small id="paper-standard-note">A4横</small></button>
+      <button data-paper="b4" aria-pressed="false">大きく<small>B4横</small></button>
+    </div>
+
+    <h2>字数の表示</h2>
+    <div class="seg" id="counts">
+      <button data-counts="on" aria-pressed="true">表示する<small>5・10・15と20刻み</small></button>
+      <button data-counts="off" aria-pressed="false">表示しない</button>
+    </div>
+
+    <h2>題名・名前</h2>
+    <input type="text" id="title-text" placeholder="題名（空でも欄だけ出ます）" maxlength="30">
+    <input type="text" id="name-text" placeholder="名前（空でも欄だけ出ます）" maxlength="20">
+
+    <h2>文章を入れる（見本用・任意）</h2>
+    <textarea id="body-text" placeholder="文章を貼ると、マスに流し込んで表示します。空のままなら白紙の原稿用紙になります。"></textarea>
+    <button id="sample-btn" style="border:2px solid var(--indigo-border);width:100%">見本の文章を入れる</button>
+    <p class="hint">句読点が行のはじめに来ないように、自動で前のマスにくっつけます。改行すると次の行から始まります。</p>
+    <div class="warn" id="overflow-warn"></div>
+
+    <h2>マスの色</h2>
+    <div class="swatches" id="colors">
+      <button class="swatch" data-color="#2e7d5b" style="background:#2e7d5b" aria-label="緑" aria-pressed="true"></button>
+      <button class="swatch" data-color="#8b5a2b" style="background:#8b5a2b" aria-label="茶" aria-pressed="false"></button>
+      <button class="swatch" data-color="#333333" style="background:#333333" aria-label="黒" aria-pressed="false"></button>
+    </div>
+    <p class="hint">入力した内容は、この端末の中に自動保存されます。</p>
+  </section>
+
+  <section class="preview-col" aria-label="仕上がり">
+    <div class="preview-frame" id="preview-frame">
+      <div class="sheet-scale" id="sheet-scale">
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<p class="privacy">🔒 入力した文章や名前は、この端末の中だけで使われます。インターネットに送られることはありません。登録もいりません。</p>
+
+<script>
+"use strict";
+/* 市販原稿用紙の形：横向き用紙・縦書き。400字=B4判が原型→A4横に、200字=B5判→B5横に実寸感で収める。
+   マスは正方形で、行と行の間にルビを書ける幅を空ける（市販品と同じ）。 */
+const SPECS = {
+  "400":{
+    standard:{cols:20, rows:20, pw:297, ph:210, cell:8.8, pitch:11.3, fs:1},      // A4横
+    b4:{cols:20, rows:20, pw:364, ph:257, cell:10.8, pitch:13.9, fs:1.225}       // B4横（A4の約1.22倍）
+  },
+  "200":{
+    standard:{cols:20, rows:10, pw:257, ph:182, cell:8.0, pitch:10.4, fs:1},      // B5横（JIS 257×182）
+    b4:{cols:20, rows:10, pw:364, ph:257, cell:11.3, pitch:14.7, fs:1.414}       // B4横（B5の約1.41倍）
+  }
+};
+const DEFAULTS = {preset:"400", paper:"standard", color:"#2e7d5b", titleText:"", nameText:"", bodyText:"", showCounts:true};
+let state = load();
+function load(){
+  try{
+    const raw = localStorage.getItem("senseibox_genkou_v2") || localStorage.getItem("senseibox_genkou_v1");
+    if(!raw) return {...DEFAULTS};
+    const p = JSON.parse(raw);
+    if(!p || typeof p!=="object") return {...DEFAULTS};
+    const s = {...DEFAULTS};
+    for(const k of Object.keys(DEFAULTS)) if(typeof p[k]===typeof DEFAULTS[k]) s[k]=p[k];
+    if(!SPECS[s.preset]) s.preset="400";
+    if(!SPECS[s.preset][s.paper]) s.paper="standard";
+    if(!/^#[0-9a-fA-F]{6}$/.test(s.color)) s.color=DEFAULTS.color;
+    return s;
+  }catch(e){ return {...DEFAULTS}; }
+}
+function save(){ try{ localStorage.setItem("senseibox_genkou_v2", JSON.stringify(state)); }catch(e){} }
+const $ = id => document.getElementById(id);
+const MM = 96/25.4;
+
+/* ---------- 文章をマスに流し込む（禁則処理つき） ---------- */
+const KINSOKU = new Set(Array.from("、。！？）」』】〕〉》・ー"));
+function flowText(text, cols, rows){
+  const lines = Array.from({length:rows}, ()=>Array.from({length:cols}, ()=>null));
+  let line=0, pos=0, overflow=0;
+  const raw = Array.from(text.replace(/\r\n?/g,"\n"));
+  const chars = [];
+  for(let i=0;i<raw.length;){
+    if(/[0-9A-Za-z]/.test(raw[i])){
+      let run="";
+      while(i<raw.length && /[0-9A-Za-z]/.test(raw[i])) run+=raw[i++];
+      for(let j=0;j<run.length;j+=2) chars.push(run.slice(j,j+2));
+    }else chars.push(raw[i++]);
+  }
+  for(let i=0;i<chars.length;i++){
+    const ch = chars[i];
+    if(ch==="\n"){ line++; pos=0; continue; }
+    if("」』".includes(ch) && pos>0){
+      const prev = lines[line][pos-1];
+      if(prev && prev.main==="。" && !prev.sub){
+        prev.sub = prev.main; prev.main = ch; prev.punctFirst = true; continue;
+      }
+    }
+    if(line>=rows){ overflow++; continue; }
+    if(pos===cols-1 && "「『（【〔〈《".includes(ch)){ line++; pos=0; if(line>=rows){overflow++;continue;} }
+    if(pos>=cols){
+      if(KINSOKU.has(ch)){
+        const prev = lines[line][cols-1];
+        if(prev && !prev.sub){ prev.sub = ch; continue; }
+      }
+      line++; pos=0;
+      if(line>=rows){ overflow++; continue; }
+    }
+    lines[line][pos] = {main:ch, sub:""};
+    pos++;
+  }
+  return {lines, overflow};
+}
+
+/* ---------- レイアウト（mm） ---------- */
+function layout(){
+  const sp = SPECS[state.preset][state.paper];
+  const gridW = sp.pitch*(sp.rows-1) + sp.cell;   // 行の数ぶん（縦書きなので横方向）
+  const gridH = sp.cell*sp.cols;                  // 1行20字ぶん（縦方向）
+  const stripW = sp.cell*1.9;                     // 右はしの題名・名前欄
+  const gap = sp.pitch - sp.cell + 2;
+  const totalW = gridW + gap + stripW;
+  const x0 = (sp.pw - totalW)/2;
+  const y0 = (sp.ph - gridH)/2;
+  return {...sp, gridW, gridH, stripW, gap, x0, y0,
+          gridX:x0, gridY:y0, stripX:x0+gridW+gap};
+}
+function cellXY(L, line, pos){
+  // 縦書き：1行目は右はし（題名欄のとなり）、行が進むほど左へ
+  return {x: L.gridX + (L.rows-1-line)*L.pitch, y: L.gridY + pos*L.cell};
+}
+function esc(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- 画面描画 ---------- */
+function render(){
+  const L = layout();
+  const {lines, overflow} = flowText(state.bodyText, L.cols, L.rows);
+  const sheet = $("sheet");
+  sheet.style.width = (L.pw*MM)+"px";
+  sheet.style.height = (L.ph*MM-2)+"px";
+  sheet.style.color = state.color;
+  const lw = Math.max(1, 0.28*L.fs*MM);
+  let html = "";
+  // マス目：列ごとに枠を描く（行間は空ける）
+  for(let line=0;line<L.rows;line++){
+    const p = cellXY(L,line,0);
+    const hBg = [];
+    for(let i=1;i<L.cols;i++)
+      hBg.push(`linear-gradient(${state.color},${state.color}) 0 ${i*L.cell*MM}px/100% ${lw}px no-repeat`);
+    html += `<div style="position:absolute;left:${p.x*MM}px;top:${L.gridY*MM}px;width:${L.cell*MM}px;height:${L.gridH*MM}px;border:${lw}px solid ${state.color};background:${hBg.join(",")}"></div>`;
+  }
+  // 題名・名前欄（右はしの縦の欄）
+  const nameH = L.gridH*0.32;
+  html += `<div class="strip" style="left:${L.stripX*MM}px;top:${L.gridY*MM}px;width:${L.stripW*MM}px;height:${L.gridH*MM}px;border-width:${lw}px;border-color:${state.color}">
+    <div class="vtext" style="top:${2*L.cell*MM}px;height:${(L.gridH-nameH-2*L.cell)*MM}px;font-size:${5.6*L.fs*MM}px;font-weight:700;color:#232a35">${esc(state.titleText)}</div>
+    <div style="position:absolute;left:0;right:0;top:${(L.gridH-nameH)*MM}px;border-top:${lw}px solid ${state.color}"></div>
+    <div class="vtext" style="top:${(L.gridH-L.cell-Math.max(1,Array.from(state.nameText).length)*6*L.fs)*MM}px;height:${(Math.max(1,Array.from(state.nameText).length)*6*L.fs)*MM}px;font-size:${4.8*L.fs*MM}px;color:#232a35">${esc(state.nameText)}</div>
+  </div>`;
+  // 字数表示：各列の右わきに5・10・15、最下部に累計（20刻み）。任意設定
+  const cntFs = 1.9*L.fs*MM, botFs = 2.6*L.fs*MM, gapW = (L.pitch-L.cell)*MM;
+  for(let line=0;state.showCounts && line<L.rows;line++){
+    const p = cellXY(L,line,0);
+    for(const n of [5,10,15]){
+      if(n>=L.cols) continue;
+      const y = L.gridY + (n-0.5)*L.cell;
+      html += `<div class="count" style="left:${(p.x+L.cell)*MM-1}px;top:${y*MM-cntFs/2}px;width:${gapW+2}px;font-size:${cntFs}px;color:${state.color}">${n}</div>`;
+    }
+    html += `<div class="count" style="left:${p.x*MM-4}px;top:${(L.gridY+L.gridH)*MM+1.2*L.fs*MM}px;width:${L.cell*MM+8}px;font-size:${botFs}px;color:${state.color}">${(line+1)*L.cols}</div>`;
+  }
+  // 文字
+  const fontPx = L.cell*0.78*MM;
+  for(let line=0;line<L.rows;line++){
+    for(let pos=0;pos<L.cols;pos++){
+      const c = lines[line][pos];
+      if(!c || c.main===" " || c.main==="　") continue;
+      const p = cellXY(L,line,pos);
+      const sub = c.sub ? `<span class="sub${c.punctFirst?" punct-first":""}">${esc(c.sub)}</span>` : "";
+      const tcy = /^[0-9A-Za-z]+$/.test(c.main);
+      const fs = tcy && c.main.length>1 ? fontPx*0.62 : fontPx;
+      html += `<div class="cell${c.sub?" has-sub":""}" style="left:${p.x*MM}px;top:${p.y*MM}px;width:${L.cell*MM}px;height:${L.cell*MM}px;font-size:${fs}px;color:#232a35"><span class="glyph${tcy?" tcy":""}">${esc(c.main)}</span>${sub}</div>`;
+    }
+  }
+  sheet.innerHTML = html;
+  const warn = $("overflow-warn");
+  if(overflow>0){
+    warn.textContent = `文章が ${overflow} 字分、入りきっていません。`;
+    warn.classList.add("show");
+  }else warn.classList.remove("show");
+  fitPreview();
+  $("page-style").textContent = `@page{size:${L.pw}mm ${L.ph}mm;margin:0}`;
+}
+function fitPreview(){
+  const L = layout();
+  const frame = $("preview-frame");
+  const avail = frame.clientWidth - 36;
+  const scale = Math.min(1, avail/(L.pw*MM));
+  const wrap = $("sheet-scale");
+  wrap.style.width = (L.pw*MM*scale)+"px";
+  wrap.style.height = (L.ph*MM*scale)+"px";
+  $("sheet").style.transform = `scale(${scale})`;
+}
+
+/* ---------- 画像（PNG）書き出し ---------- */
+function drawVertical(g, text, cx, topY, maxH, fontPx, mincho, bold){
+  if(!text) return;
+  g.font = `${bold?"700 ":""}${fontPx}px ${mincho}`;
+  g.textAlign="center"; g.textBaseline="middle";
+  const chars = Array.from(text);
+  const step = Math.min(fontPx*1.25, maxH/Math.max(1,chars.length));
+  chars.forEach((ch,i)=> g.fillText(ch, cx, topY + step*(i+0.5)));
+}
+function drawPNG(){
+  const L = layout();
+  const S = 8;
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(L.pw*S); cv.height = Math.round(L.ph*S);
+  const g = cv.getContext("2d");
+  g.fillStyle="#ffffff"; g.fillRect(0,0,cv.width,cv.height);
+  const mincho = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","MS PMincho","Noto Serif CJK JP",serif';
+  g.strokeStyle = state.color; g.lineWidth = Math.max(1.5, 0.28*L.fs*S);
+  // マス目
+  g.beginPath();
+  for(let line=0;line<L.rows;line++){
+    const p = cellXY(L,line,0);
+    g.rect(p.x*S, L.gridY*S, L.cell*S, L.gridH*S);
+    for(let i=1;i<L.cols;i++){
+      const y=(L.gridY+i*L.cell)*S;
+      g.moveTo(p.x*S,y); g.lineTo((p.x+L.cell)*S,y);
+    }
+  }
+  // 題名・名前欄
+  const nameH = L.gridH*0.32;
+  g.rect(L.stripX*S, L.gridY*S, L.stripW*S, L.gridH*S);
+  g.moveTo(L.stripX*S,(L.gridY+L.gridH-nameH)*S);
+  g.lineTo((L.stripX+L.stripW)*S,(L.gridY+L.gridH-nameH)*S);
+  g.stroke();
+  g.fillStyle="#232a35";
+  drawVertical(g, state.titleText, (L.stripX+L.stripW/2)*S, (L.gridY+2*L.cell)*S, (L.gridH-nameH-2*L.cell)*S, 5.6*L.fs*S, mincho, true);
+  const nameLen = Math.max(1, Array.from(state.nameText).length);
+  drawVertical(g, state.nameText, (L.stripX+L.stripW/2)*S, (L.gridY+L.gridH-L.cell-nameLen*6*L.fs)*S, nameLen*6*L.fs*S, 4.8*L.fs*S, mincho, false);
+  // 字数表示（任意設定）
+  g.fillStyle = state.color; g.textAlign="center"; g.textBaseline="middle";
+  for(let line=0;state.showCounts && line<L.rows;line++){
+    const p = cellXY(L,line,0);
+    g.font = `${1.9*L.fs*S}px sans-serif`;
+    for(const n of [5,10,15]){
+      if(n>=L.cols) continue;
+      g.fillText(String(n), (p.x+L.cell+(L.pitch-L.cell)/2)*S, (L.gridY+(n-0.5)*L.cell)*S);
+    }
+    g.font = `${2.6*L.fs*S}px sans-serif`;
+    g.fillText(String((line+1)*L.cols), (p.x+L.cell/2)*S, (L.gridY+L.gridH+2.6*L.fs)*S);
+  }
+  g.fillStyle="#232a35";
+  // 文字
+  const {lines} = flowText(state.bodyText, L.cols, L.rows);
+  g.textAlign="center"; g.textBaseline="middle";
+  const ROT = new Set(Array.from("「」『』（）【】〔〕〈〉《》ー―…‥"));
+  const PUNCT = new Set(Array.from("、。"));
+  const SMALL = new Set(Array.from("ぁぃぅぇぉっゃゅょァィゥェォッャュョヵヶ"));
+  function drawGlyph(ch, cx, cy, size){
+    g.font = `${size}px ${mincho}`;
+    if(/^[0-9A-Za-z]+$/.test(ch)){
+      if(ch.length>1) g.font = `${size*0.62}px ${mincho}`;
+      g.fillText(ch, cx, cy); return;
+    }
+    if(ROT.has(ch)){
+      g.save(); g.translate(cx,cy); g.rotate(Math.PI/2);
+      g.fillText(ch, 0, 0); g.restore(); return;
+    }
+    if(PUNCT.has(ch)){ g.fillText(ch, cx+size*0.30, cy-size*0.30); return; }
+    if(SMALL.has(ch)){ g.fillText(ch, cx+size*0.14, cy-size*0.14); return; }
+    g.fillText(ch, cx, cy+size*0.03);
+  }
+  for(let line=0;line<L.rows;line++){
+    for(let pos=0;pos<L.cols;pos++){
+      const c=lines[line][pos];
+      if(!c || c.main===" " || c.main==="　") continue;
+      const p=cellXY(L,line,pos);
+      const cx=(p.x+L.cell/2)*S, cy=(p.y+L.cell/2)*S, size=L.cell*0.78*S;
+      if(c.sub && c.punctFirst){
+        drawGlyph(c.main, cx-L.cell*0.16*S, cy+L.cell*0.16*S, size*0.92);
+        drawGlyph(c.sub, cx+L.cell*0.22*S, cy-L.cell*0.22*S, size*0.62);
+      }else if(c.sub){
+        drawGlyph(c.main, cx-L.cell*0.07*S, cy-L.cell*0.07*S, size);
+        drawGlyph(c.sub, cx+L.cell*0.28*S, cy+L.cell*0.30*S, size*0.5);
+      }else drawGlyph(c.main, cx, cy, size);
+    }
+  }
+  return cv;
+}
+async function exportPNG(){
+  const cv = drawPNG();
+  const blob = await new Promise(r=>cv.toBlob(r,"image/png"));
+  const file = new File([blob], "genkouyoushi.png", {type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file]}); return; }
+    catch(e){ if(e && e.name==="AbortError") return; }
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="genkouyoushi.png"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- UI配線 ---------- */
+function syncUI(){
+  document.querySelectorAll("#presets button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.preset===state.preset)));
+  document.querySelectorAll("#papers button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.paper===state.paper)));
+  $("paper-standard-note").textContent = state.preset==="400" ? "A4横" : "B5横";
+  document.querySelectorAll("#counts button").forEach(b=>
+    b.setAttribute("aria-pressed", String((b.dataset.counts==="on")===state.showCounts)));
+  document.querySelectorAll("#colors .swatch").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.color===state.color)));
+  if($("title-text").value!==state.titleText) $("title-text").value=state.titleText;
+  if($("name-text").value!==state.nameText) $("name-text").value=state.nameText;
+  if($("body-text").value!==state.bodyText) $("body-text").value=state.bodyText;
+}
+function update(){ save(); syncUI(); render(); }
+document.querySelectorAll("#presets button").forEach(b=>b.addEventListener("click",()=>{
+  state.preset=b.dataset.preset; update();
+}));
+document.querySelectorAll("#papers button").forEach(b=>b.addEventListener("click",()=>{
+  state.paper=b.dataset.paper; update();
+}));
+document.querySelectorAll("#counts button").forEach(b=>b.addEventListener("click",()=>{
+  state.showCounts = b.dataset.counts==="on"; update();
+}));
+document.querySelectorAll("#colors .swatch").forEach(b=>b.addEventListener("click",()=>{
+  state.color=b.dataset.color; update();
+}));
+$("title-text").addEventListener("input",e=>{state.titleText=e.target.value;save();render();});
+$("name-text").addEventListener("input",e=>{state.nameText=e.target.value;save();render();});
+$("body-text").addEventListener("input",e=>{state.bodyText=e.target.value;save();render();});
+
+/* ---------- 見本の文章（400字用は約390字、200字用は約200字） ---------- */
+const SAMPLES = {
+  "400":"　ぼくは、夏休みに家族で海へ行きました。朝早く起きて車に乗ると、窓の外の景色が変わっていきました。\n「もうすぐ着くよ。」\n母がそう言ったので、ぼくはわくわくしました。砂浜に着くと、波の音がざーっと聞こえました。はだしで歩くと、砂がさらさらして気持ちよかったです。妹は貝がらを集めて、\n「見て、きれいでしょう。」\nと見せてくれました。お昼には、おにぎりと唐揚げを食べました。外で食べるご飯は、とてもおいしかったです。\n　そのあと、みんなで砂のお城を作りました。大きな山を作って水の道をほると、波が来るたびに少しずつくずれていきました。\n「あっ、こわれちゃう！」\n妹がさけんだので、ぼくは急いで砂を足しました。帰るころ、空はオレンジ色に染まっていました。楽しい思い出ができてうれしかったです。また来年も海に行きたいです。",
+  "200":"　ぼくは、夏休みに家族で海へ行きました。砂浜に着くと、波の音がざーっと聞こえました。はだしで歩くと、砂がさらさらして気持ちよかったです。妹は貝がらを集めて、\n「見て、きれいでしょう。」\nと見せてくれました。\n　そのあと、みんなで砂のお城を作りました。\n「あっ、こわれちゃう！」\n妹がさけんだので、ぼくは急いで砂を足しました。楽しい思い出ができました。"
+};
+$("sample-btn").addEventListener("click",()=>{
+  const sample = SAMPLES[state.preset];
+  if(state.bodyText.trim() && state.bodyText!==sample &&
+     !confirm("今入っている文章を、見本の文章に置きかえますか？")) return;
+  state.bodyText = sample;
+  if(!state.titleText.trim()) state.titleText = "海の思い出";
+  update();
+});
+
+const menu=$("export-menu"), exportBtn=$("export-btn");
+exportBtn.addEventListener("click",e=>{
+  e.stopPropagation();
+  const open=menu.classList.toggle("open");
+  exportBtn.setAttribute("aria-expanded",String(open));
+});
+document.addEventListener("click",e=>{
+  if(!menu.contains(e.target)){ menu.classList.remove("open"); exportBtn.setAttribute("aria-expanded","false"); }
+});
+$("export-print").addEventListener("click",()=>{ menu.classList.remove("open"); window.print(); });
+$("export-png").addEventListener("click",()=>{ menu.classList.remove("open"); exportPNG(); });
+window.addEventListener("resize", fitPreview);
+
+syncUI(); render();
+</script>
+</body>
+</html>
