@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>でんこうけいじばん｜スマホが電光掲示板・LEDバナーに｜センセイボックス</title>
+<meta name="description" content="スマホ・タブレットの画面が大きな電光掲示板（LEDバナー）になる無料ツール。文字・色・速さ・点滅・ドットLED風表示を選んで、運動会の応援や発表会の案内、学級の掲示に。登録不要、入力した文字は端末の中だけ。">
+<meta name="keywords" content="電光掲示板, LEDバナー, でんこうけいじばん, 応援, 運動会, 発表会, 掲示, 流れる文字, スマホ, 無料">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/led/">
+<meta property="og:title" content="でんこうけいじばん｜センセイボックス">
+<meta property="og:description" content="スマホ・タブレットが電光掲示板に。運動会の応援や発表会の案内に、登録不要で無料。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/led/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"でんこうけいじばん","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<style>@media print{.setup-screen{display:none !important}}</style>
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --line: #dbe3ee;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --radius: 14px;
+    --font: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+  }
+
+  body.is-displaying {
+    overflow: hidden;
+    background: #000000;
+  }
+
+  /* ===== 設定画面 ===== */
+  .setup-screen {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 16px 16px 40px;
+  }
+
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .app-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .app-sub {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1e40af;
+    background: #dbeafe;
+    padding: 5px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* プレビュー枠 */
+  .mini-preview-wrap {
+    margin-bottom: 14px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 2px solid var(--line);
+    background: #111111;
+    position: relative;
+    height: 104px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  }
+  .mini-preview-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .mini-preview-text {
+    font-weight: 800;
+    white-space: nowrap;
+    line-height: 1;
+    will-change: transform;
+  }
+  .mini-preview-hint {
+    position: absolute;
+    right: 8px;
+    bottom: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.9);
+    background: rgba(0,0,0,0.55);
+    padding: 2px 8px;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  /* カード */
+  .card {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    margin: 0 0 10px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: #0f172a;
+  }
+
+  textarea.msg-input {
+    width: 100%;
+    min-height: 76px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 2px solid var(--line);
+    font-family: var(--font);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--ink);
+    resize: vertical;
+    line-height: 1.4;
+  }
+  textarea.msg-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  }
+
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .chip-btn {
+    border: 1.5px solid var(--line);
+    background: #f8fafc;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    min-height: 40px;
+  }
+  .chip-btn:active { transform: scale(0.97); }
+  .chip-btn:hover { background: #e2e8f0; }
+
+  /* 色設定 */
+  .color-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 560px) {
+    .color-grid { grid-template-columns: 1fr; }
+  }
+  .sub-label {
+    display: block;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .swatch {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 2px solid rgba(15, 23, 42, 0.22);
+    cursor: pointer;
+    padding: 0;
+  }
+  .swatch.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+  }
+  .color-picker {
+    width: 40px;
+    height: 36px;
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 2px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .combo-btn {
+    border: 2px solid rgba(15, 23, 42, 0.16);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-family: var(--font);
+    font-size: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 38px;
+  }
+
+  /* スライダー・選択肢 */
+  .setting-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 560px) {
+    .setting-row { grid-template-columns: 1fr; }
+  }
+
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="range"] {
+    flex: 1;
+    height: 36px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .slider-val {
+    min-width: 44px;
+    text-align: right;
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--ink);
+  }
+
+  .seg {
+    display: flex;
+    gap: 6px;
+  }
+  .seg-btn {
+    flex: 1;
+    min-height: 44px;
+    border: 2px solid var(--line);
+    background: #f8fafc;
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 0.92rem;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    padding: 8px 6px;
+  }
+  .seg-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  /* 表示ボタン */
+  .start-btn {
+    width: 100%;
+    min-height: 62px;
+    border: none;
+    border-radius: 16px;
+    background: var(--accent);
+    color: #ffffff;
+    font-family: var(--font);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+  }
+  .start-btn:hover { background: var(--accent-dark); }
+  .start-btn:active { transform: scale(0.99); }
+
+  .foot-note {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ===== 全画面表示画面 ===== */
+  .display-screen {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    z-index: 9999;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .display-screen.active {
+    display: flex;
+  }
+
+  .display-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .display-text {
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: 0.03em;
+    will-change: transform, opacity;
+  }
+  .display-text.is-scrolling {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    white-space: nowrap;
+    transform: translate3d(100vw, -50%, 0);
+  }
+  .display-text.is-static {
+    max-width: 96vw;
+    max-height: 94dvh;
+    padding: 0 3vw;
+    text-align: center;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ドットLED風オーバーレイ */
+  .led-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+    background-image: radial-gradient(circle, rgba(0,0,0,0) 42%, rgba(0,0,0,0.68) 62%, rgba(0,0,0,0.88) 100%);
+    background-size: 8px 8px;
+  }
+  .led-active .led-overlay {
+    display: block;
+  }
+  .led-active .display-text,
+  .led-active .mini-preview-text {
+    text-shadow: 0 0 10px currentColor;
+  }
+
+  /* 点滅（1秒2回以下＝周期0.8s） */
+  @keyframes led-blink {
+    0%, 49% { opacity: 1; }
+    50%, 92% { opacity: 0.14; }
+    100% { opacity: 1; }
+  }
+  .is-blinking {
+    animation: led-blink 0.8s linear infinite;
+  }
+
+  .display-hint {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.65);
+    color: #ffffff;
+    font-size: 0.86rem;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.4s ease;
+    white-space: nowrap;
+  }
+  .display-hint.hide {
+    opacity: 0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ===== 設定画面 ===== -->
+  <main class="setup-screen" id="setupScreen">
+    <header class="app-header">
+      <div>
+        <h1 class="app-title">でんこうけいじばん</h1>
+        <p class="app-sub">スマホ・タブレットの画面を大きな電光掲示板にします</p>
+      </div>
+      <span class="badge">センセイボックス</span>
+    </header>
+
+    <!-- ミニプレビュー -->
+    <div class="mini-preview-wrap" id="miniPreviewWrap" title="タップで全画面表示">
+      <div class="mini-preview-stage" id="miniPreviewStage">
+        <div class="mini-preview-text" id="miniPreviewText"></div>
+        <div class="led-overlay"></div>
+      </div>
+      <div class="mini-preview-hint">タップで表示する</div>
+    </div>
+
+    <!-- 文字入力 -->
+    <section class="card">
+      <h2 class="card-title">1. 流す文字</h2>
+      <textarea class="msg-input" id="msgInput" placeholder="ここに文字を入力（改行・絵文字もOK）"></textarea>
+      <div class="chip-group" id="presetPhrases"></div>
+    </section>
+
+    <!-- 色 -->
+    <section class="card">
+      <h2 class="card-title">2. 文字色と背景色</h2>
+      <div class="color-grid">
+        <div>
+          <span class="sub-label">文字の色</span>
+          <div class="swatches" id="fgSwatches">
+            <input type="color" class="color-picker" id="fgPicker" aria-label="文字の色を自由に選ぶ">
+          </div>
+        </div>
+        <div>
+          <span class="sub-label">背景の色</span>
+          <div class="swatches" id="bgSwatches">
+            <input type="color" class="color-picker" id="bgPicker" aria-label="背景の色を自由に選ぶ">
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <span class="sub-label">おすすめの組み合わせ</span>
+        <div class="chip-group" id="colorCombos" style="margin-top: 0;"></div>
+      </div>
+    </section>
+
+    <!-- 動き・見た目 -->
+    <section class="card">
+      <h2 class="card-title">3. 動きと見た目</h2>
+
+      <div class="setting-row">
+        <div>
+          <span class="sub-label">流れる速さ</span>
+          <div class="slider-wrap">
+            <span style="font-size:0.8rem;color:var(--muted);">ゆっくり</span>
+            <input type="range" id="speedSlider" min="1" max="10" step="1" value="5" aria-label="流れる速さ">
+            <span style="font-size:0.8rem;color:var(--muted);">はやい</span>
+            <span class="slider-val" id="speedVal">5</span>
+          </div>
+        </div>
+        <div>
+          <span class="sub-label">文字の大きさ</span>
+          <div class="seg" id="sizeSeg" role="group" aria-label="文字の大きさ">
+            <button type="button" class="seg-btn" data-size="small">小</button>
+            <button type="button" class="seg-btn" data-size="medium">中</button>
+            <button type="button" class="seg-btn" data-size="large">大</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-row" style="margin-bottom: 0;">
+        <div>
+          <span class="sub-label">流れる方向</span>
+          <div class="seg" id="dirSeg" role="group" aria-label="流れる方向">
+            <button type="button" class="seg-btn" data-dir="left">左へ</button>
+            <button type="button" class="seg-btn" data-dir="right">右へ</button>
+            <button type="button" class="seg-btn" data-dir="none">流れない</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <span class="sub-label">点滅</span>
+            <div class="seg" id="blinkSeg" role="group" aria-label="点滅">
+              <button type="button" class="seg-btn" data-blink="false">しない</button>
+              <button type="button" class="seg-btn" data-blink="true">する</button>
+            </div>
+          </div>
+          <div>
+            <span class="sub-label">ドットLED風</span>
+            <div class="seg" id="ledSeg" role="group" aria-label="ドットLED風">
+              <button type="button" class="seg-btn" data-led="false">しない</button>
+              <button type="button" class="seg-btn" data-led="true">する</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <button type="button" class="start-btn" id="startBtn">表示する</button>
+
+    <p class="foot-note">
+      🔒 入力した文字や設定は、この端末の中だけで使われます。インターネットに送られることはありません。登録もいりません。<br>
+      表示中に画面をタップすると、この設定画面に戻ります。
+    </p>
+  </main>
+
+  <!-- ===== 全画面表示画面 ===== -->
+  <div class="display-screen" id="displayScreen" role="button" tabindex="0" aria-label="タップして設定画面に戻る">
+    <div class="display-stage" id="displayStage">
+      <div class="display-text" id="displayText"></div>
+      <div class="led-overlay"></div>
+    </div>
+    <div class="display-hint" id="displayHint">画面をタップすると戻ります</div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'senseibox_led_banner_v1';
+
+  const PRESET_PHRASES = [
+    'がんばれー！',
+    'しずかにしましょう',
+    'もうすぐ始まります',
+    'おめでとう！',
+    'あと5分です',
+    'よくできました◎'
+  ];
+
+  const SWATCH_COLORS = [
+    '#FFFFFF', '#111111', '#FFE600', '#FF3B30',
+    '#00E676', '#29B6F6', '#FF9100', '#FF6EC7'
+  ];
+
+  const COLOR_COMBOS = [
+    { label: '黄×黒', fg: '#FFE600', bg: '#111111' },
+    { label: '赤×黒', fg: '#FF3B30', bg: '#111111' },
+    { label: '緑×黒', fg: '#00E676', bg: '#111111' },
+    { label: '白×青', fg: '#FFFFFF', bg: '#0D47A1' },
+    { label: '黒×黄', fg: '#111111', bg: '#FFE600' },
+    { label: '白×黒', fg: '#FFFFFF', bg: '#111111' }
+  ];
+
+  const DEFAULT_STATE = {
+    text: 'がんばれー！📣',
+    fg: '#FFE600',
+    bg: '#111111',
+    speed: 5,       // 1..10
+    size: 'large',  // small | medium | large
+    dir: 'left',    // left | right | none
+    blink: false,
+    led: true
+  };
+
+  let state = loadState();
+  let isDisplaying = false;
+  let rafId = null;
+  let lastTs = 0;
+  let scrollX = 0;
+  let miniScrollX = 0;
+  let miniRafId = null;
+  let miniLastTs = 0;
+  let wakeLock = null;
+  let displayWrap = 0;
+  let miniWrap = 0;
+  let hintTimer = null;
+
+  // DOM
+  const setupScreen = document.getElementById('setupScreen');
+  const displayScreen = document.getElementById('displayScreen');
+  const displayStage = document.getElementById('displayStage');
+  const displayText = document.getElementById('displayText');
+  const displayHint = document.getElementById('displayHint');
+
+  const miniPreviewWrap = document.getElementById('miniPreviewWrap');
+  const miniPreviewStage = document.getElementById('miniPreviewStage');
+  const miniPreviewText = document.getElementById('miniPreviewText');
+
+  const msgInput = document.getElementById('msgInput');
+  const fgPicker = document.getElementById('fgPicker');
+  const bgPicker = document.getElementById('bgPicker');
+  const speedSlider = document.getElementById('speedSlider');
+  const speedVal = document.getElementById('speedVal');
+  const startBtn = document.getElementById('startBtn');
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_STATE };
+      const p = JSON.parse(raw);
+      if (!p || typeof p !== 'object') return { ...DEFAULT_STATE };
+      return {
+        text: typeof p.text === 'string' ? p.text : DEFAULT_STATE.text,
+        fg: isValidHex(p.fg) ? p.fg : DEFAULT_STATE.fg,
+        bg: isValidHex(p.bg) ? p.bg : DEFAULT_STATE.bg,
+        speed: clampNum(p.speed, 1, 10, DEFAULT_STATE.speed),
+        size: ['small', 'medium', 'large'].includes(p.size) ? p.size : DEFAULT_STATE.size,
+        dir: ['left', 'right', 'none'].includes(p.dir) ? p.dir : DEFAULT_STATE.dir,
+        blink: Boolean(p.blink),
+        led: Boolean(p.led)
+      };
+    } catch {
+      return { ...DEFAULT_STATE };
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function isValidHex(v) {
+    return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+  }
+
+  function clampNum(v, min, max, fb) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fb;
+    return Math.min(max, Math.max(min, Math.round(n)));
+  }
+
+  function getScrollDisplayText() {
+    const raw = (state.text || '').replace(/\r?\n+/g, '　').trim();
+    return raw || 'がんばれー！';
+  }
+
+  function getStaticDisplayText() {
+    const raw = (state.text || '').trim();
+    return raw || 'がんばれー！';
+  }
+
+  function getSizeRatio() {
+    if (state.size === 'small') return 0.34;
+    if (state.size === 'medium') return 0.50;
+    return 0.66;
+  }
+
+  // 速さ（px/秒）：文字の長さによらず一定
+  function getSpeedPxPerSec(containerW, stageH) {
+    const base = 70 + state.speed * 42; // 112 .. 490 px/s at ~400px height
+    const scale = Math.max(0.65, Math.min(2.4, stageH / 380));
+    return base * scale;
+  }
+
+  // UI生成
+  function buildControls() {
+    const phraseWrap = document.getElementById('presetPhrases');
+    PRESET_PHRASES.forEach(phrase => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn';
+      btn.textContent = phrase;
+      btn.addEventListener('click', () => {
+        state.text = phrase;
+        msgInput.value = phrase;
+        saveState();
+        updateMiniPreview(true);
+      });
+      phraseWrap.appendChild(btn);
+    });
+
+    const fgWrap = document.getElementById('fgSwatches');
+    SWATCH_COLORS.forEach(hex => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch';
+      btn.style.background = hex;
+      btn.dataset.fg = hex;
+      btn.setAttribute('aria-label', `文字色 ${hex}`);
+      btn.addEventListener('click', () => {
+        state.fg = hex;
+        syncControls();
+        saveState();
+        updateMiniPreview(false);
+      });
+      fgWrap.insertBefore(btn, fgPicker);
+    });
+
+    const bgWrap = document.getElementById('bgSwatches');
+    SWATCH_COLORS.forEach(hex => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch';
+      btn.style.background = hex;
+      btn.dataset.bg = hex;
+      btn.setAttribute('aria-label', `背景色 ${hex}`);
+      btn.addEventListener('click', () => {
+        state.bg = hex;
+        syncControls();
+        saveState();
+        updateMiniPreview(false);
+      });
+      bgWrap.insertBefore(btn, bgPicker);
+    });
+
+    const comboWrap = document.getElementById('colorCombos');
+    COLOR_COMBOS.forEach(c => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'combo-btn';
+      btn.textContent = c.label;
+      btn.style.color = c.fg;
+      btn.style.background = c.bg;
+      btn.addEventListener('click', () => {
+        state.fg = c.fg;
+        state.bg = c.bg;
+        syncControls();
+        saveState();
+        updateMiniPreview(false);
+      });
+      comboWrap.appendChild(btn);
+    });
+  }
+
+  function syncControls() {
+    msgInput.value = state.text;
+    fgPicker.value = state.fg;
+    bgPicker.value = state.bg;
+    speedSlider.value = String(state.speed);
+    speedVal.textContent = String(state.speed);
+
+    document.querySelectorAll('#fgSwatches .swatch').forEach(b => {
+      b.classList.toggle('active', b.dataset.fg.toUpperCase() === state.fg.toUpperCase());
+    });
+    document.querySelectorAll('#bgSwatches .swatch').forEach(b => {
+      b.classList.toggle('active', b.dataset.bg.toUpperCase() === state.bg.toUpperCase());
+    });
+    document.querySelectorAll('#sizeSeg .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.size === state.size);
+    });
+    document.querySelectorAll('#dirSeg .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.dir === state.dir);
+    });
+    document.querySelectorAll('#blinkSeg .seg-btn').forEach(b => {
+      b.classList.toggle('active', (b.dataset.blink === 'true') === state.blink);
+    });
+    document.querySelectorAll('#ledSeg .seg-btn').forEach(b => {
+      b.classList.toggle('active', (b.dataset.led === 'true') === state.led);
+    });
+  }
+
+  // 流れる文字を途切れなく繰り返すため、1周分＋画面幅ぶん複製する
+  function buildScrollingText(el, stageW) {
+    const seg = getScrollDisplayText() + '　　';
+    el.textContent = seg;
+    const segW = el.offsetWidth || 1;
+    const copies = Math.max(2, Math.ceil(stageW / segW) + 1);
+    el.textContent = seg.repeat(copies);
+    return segW;
+  }
+
+  // 静止表示で画面に収まる最大フォントサイズを二分探索で計算
+  function fitStaticText(el, stageW, stageH, maxRatio) {
+    const padW = stageW * 0.94;
+    const padH = stageH * 0.92;
+    let lo = 12;
+    let hi = Math.max(24, Math.floor(stageH * maxRatio));
+    let best = lo;
+
+    const prevWidth = el.style.width;
+    el.style.width = `${padW}px`;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      el.style.fontSize = `${mid}px`;
+      if (el.scrollHeight <= padH) {
+        best = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    el.style.fontSize = `${best}px`;
+    el.style.width = prevWidth;
+  }
+
+  // ミニプレビュー
+  function updateMiniPreview(resetPos) {
+    miniPreviewStage.style.background = state.bg;
+    miniPreviewStage.classList.toggle('led-active', state.led);
+    miniPreviewText.style.color = state.fg;
+    miniPreviewText.classList.toggle('is-blinking', state.blink);
+
+    const w = miniPreviewStage.clientWidth || 320;
+    const h = miniPreviewStage.clientHeight || 104;
+
+    if (state.dir === 'none') {
+      miniPreviewText.textContent = getStaticDisplayText();
+      miniPreviewText.style.whiteSpace = 'pre-wrap';
+      miniPreviewText.style.textAlign = 'center';
+      miniPreviewText.style.transform = 'none';
+      fitStaticText(miniPreviewText, w, h, getSizeRatio());
+    } else {
+      miniPreviewText.style.whiteSpace = 'nowrap';
+      miniPreviewText.style.fontSize = `${Math.max(18, Math.floor(Math.min(h, w * 0.9) * getSizeRatio()))}px`;
+      miniWrap = buildScrollingText(miniPreviewText, w);
+      if (resetPos) {
+        miniScrollX = state.dir === 'right' ? -miniWrap : 0;
+      }
+    }
+  }
+
+  function tickMini(ts) {
+    if (!isDisplaying && state.dir !== 'none') {
+      const dt = miniLastTs ? Math.min(0.08, (ts - miniLastTs) / 1000) : 0;
+      const w = miniPreviewStage.clientWidth || 320;
+      const h = miniPreviewStage.clientHeight || 104;
+      const tw = miniWrap || 0;
+      if (tw > 0) {
+        const pxPerSec = getSpeedPxPerSec(w, h) * 0.9;
+        if (state.dir === 'left') {
+          miniScrollX -= pxPerSec * dt;
+          if (miniScrollX <= -tw) miniScrollX += tw;
+        } else {
+          miniScrollX += pxPerSec * dt;
+          if (miniScrollX >= 0) miniScrollX -= tw;
+        }
+        miniPreviewText.style.transform = `translate3d(${miniScrollX}px, 0, 0)`;
+      }
+    }
+    miniLastTs = ts;
+    miniRafId = requestAnimationFrame(tickMini);
+  }
+
+  // 全画面表示レイアウト適用
+  function applyDisplayLayout(resetPos) {
+    const w = displayStage.clientWidth || window.innerWidth;
+    const h = displayStage.clientHeight || window.innerHeight;
+
+    displayScreen.style.background = state.bg;
+    displayStage.classList.toggle('led-active', state.led);
+    displayText.style.color = state.fg;
+    displayText.classList.toggle('is-blinking', state.blink);
+
+    if (state.dir === 'none') {
+      displayText.classList.remove('is-scrolling');
+      displayText.classList.add('is-static');
+      displayText.style.transform = 'none';
+      displayText.textContent = getStaticDisplayText();
+      fitStaticText(displayText, w, h, getSizeRatio());
+    } else {
+      displayText.classList.remove('is-static');
+      displayText.classList.add('is-scrolling');
+      const fontSize = Math.max(24, Math.floor(Math.min(h, w * 0.9) * getSizeRatio()));
+      displayText.style.fontSize = `${fontSize}px`;
+      displayWrap = buildScrollingText(displayText, w);
+      if (resetPos) {
+        scrollX = state.dir === 'right' ? -displayWrap : 0;
+      }
+      displayText.style.transform = `translate3d(${scrollX}px, -50%, 0)`;
+    }
+  }
+
+  function tickDisplay(ts) {
+    if (!isDisplaying) return;
+    const dt = lastTs ? Math.min(0.08, (ts - lastTs) / 1000) : 0;
+    lastTs = ts;
+
+    if (state.dir !== 'none') {
+      const w = displayStage.clientWidth || window.innerWidth;
+      const h = displayStage.clientHeight || window.innerHeight;
+      const tw = displayWrap || 0;
+      if (tw > 0) {
+        const pxPerSec = getSpeedPxPerSec(w, h);
+        if (state.dir === 'left') {
+          scrollX -= pxPerSec * dt;
+          if (scrollX <= -tw) scrollX += tw;
+        } else {
+          scrollX += pxPerSec * dt;
+          if (scrollX >= 0) scrollX -= tw;
+        }
+        displayText.style.transform = `translate3d(${scrollX}px, -50%, 0)`;
+      }
+    }
+
+    rafId = requestAnimationFrame(tickDisplay);
+  }
+
+  async function requestWakeLock() {
+    try {
+      if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        wakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch {
+      wakeLock = null;
+    }
+  }
+
+  function releaseWakeLock() {
+    try {
+      if (wakeLock && typeof wakeLock.release === 'function') {
+        wakeLock.release().catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+    wakeLock = null;
+  }
+
+  function tryEnterFullscreen() {
+    try {
+      const el = displayScreen;
+      const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (fn) {
+        const res = fn.call(el);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch {
+      // fallback to CSS 100vw x 100dvh
+    }
+  }
+
+  function tryExitFullscreen() {
+    try {
+      const active = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+      if (!active) return;
+      const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if (fn) {
+        const res = fn.call(document);
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function openDisplay() {
+    isDisplaying = true;
+    document.body.classList.add('is-displaying');
+    displayScreen.classList.add('active');
+    displayHint.classList.remove('hide');
+
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => {
+      displayHint.classList.add('hide');
+    }, 2200);
+
+    tryEnterFullscreen();
+    requestWakeLock();
+
+    lastTs = 0;
+    requestAnimationFrame(() => {
+      applyDisplayLayout(true);
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tickDisplay);
+    });
+  }
+
+  function closeDisplay() {
+    if (!isDisplaying) return;
+    isDisplaying = false;
+    document.body.classList.remove('is-displaying');
+    displayScreen.classList.remove('active');
+    clearTimeout(hintTimer);
+
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    releaseWakeLock();
+    tryExitFullscreen();
+    updateMiniPreview(true);
+  }
+
+  // イベント
+  msgInput.addEventListener('input', () => {
+    state.text = msgInput.value;
+    saveState();
+    updateMiniPreview(false);
+  });
+
+  fgPicker.addEventListener('input', () => {
+    state.fg = fgPicker.value;
+    syncControls();
+    saveState();
+    updateMiniPreview(false);
+  });
+
+  bgPicker.addEventListener('input', () => {
+    state.bg = bgPicker.value;
+    syncControls();
+    saveState();
+    updateMiniPreview(false);
+  });
+
+  speedSlider.addEventListener('input', () => {
+    state.speed = clampNum(speedSlider.value, 1, 10, 5);
+    speedVal.textContent = String(state.speed);
+    saveState();
+  });
+
+  document.getElementById('sizeSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-size]');
+    if (!btn) return;
+    state.size = btn.dataset.size;
+    syncControls();
+    saveState();
+    updateMiniPreview(false);
+  });
+
+  document.getElementById('dirSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-dir]');
+    if (!btn) return;
+    state.dir = btn.dataset.dir;
+    syncControls();
+    saveState();
+    updateMiniPreview(true);
+  });
+
+  document.getElementById('blinkSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-blink]');
+    if (!btn) return;
+    state.blink = btn.dataset.blink === 'true';
+    syncControls();
+    saveState();
+    updateMiniPreview(false);
+  });
+
+  document.getElementById('ledSeg').addEventListener('click', e => {
+    const btn = e.target.closest('[data-led]');
+    if (!btn) return;
+    state.led = btn.dataset.led === 'true';
+    syncControls();
+    saveState();
+    updateMiniPreview(false);
+  });
+
+  startBtn.addEventListener('click', openDisplay);
+  miniPreviewWrap.addEventListener('click', openDisplay);
+  displayScreen.addEventListener('click', closeDisplay);
+  displayScreen.addEventListener('keydown', e => {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      closeDisplay();
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (isDisplaying) applyDisplayLayout(false);
+  });
+  window.addEventListener('resize', () => {
+    if (isDisplaying) applyDisplayLayout(false);
+    else updateMiniPreview(false);
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      if (isDisplaying) applyDisplayLayout(true);
+      else updateMiniPreview(true);
+    }, 150);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isDisplaying) {
+      requestWakeLock();
+    }
+  });
+
+  // 初期化
+  buildControls();
+  syncControls();
+  updateMiniPreview(true);
+  miniRafId = requestAnimationFrame(tickMini);
+})();
+</script>
+</body>
+</html>
