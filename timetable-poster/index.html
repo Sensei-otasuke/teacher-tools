@@ -756,7 +756,7 @@
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
-    /* 持ち物11項目以上×全行×長い文字の組み合わせでも「たしかめよう」を全部出す（詳細度で勝たせる） */
+    /* 持ち物7項目以上×全行×長い文字の組み合わせでも「たしかめよう」を全部出す（詳細度で勝たせる） */
     .poster-paper.check-xmany.orientation-landscape[data-rows] .poster-title,
     .poster-paper.check-xmany.orientation-portrait[data-rows] .poster-title { font-size: 1.02rem !important; line-height: 1.1 !important; }
     .poster-paper.check-xmany.orientation-landscape[data-rows] .poster-class,
@@ -847,6 +847,25 @@
   .poster-paper.check-xmany .tt-table thead th { padding:2px 4px !important; font-size:0.8rem !important; }
   .poster-paper.check-xmany .check-box-head { font-size:0.76rem !important; padding:2px 10px !important; }
   .poster-paper.check-xmany .poster-header { margin-bottom:4px !important; padding-bottom:3px !important; }
+  /* 画像出力（export-a4）でも持ち物7件以上は印刷と同じ縮小を効かせる。
+     export-a4側の指定（詳細度が高い）に勝たせるため export-a4.check-xmany で書く（2026-12-27監査 中3） */
+  .poster-paper.export-a4.check-xmany .poster-title { font-size:1.02rem !important; line-height:1.1 !important; }
+  .poster-paper.export-a4.check-xmany .poster-class { font-size:0.88rem !important; padding:2px 10px !important; }
+  .poster-paper.export-a4.check-xmany .theme-deco { display:none !important; }
+  .poster-paper.export-a4.check-xmany .poster-header { margin-bottom:3px !important; padding-bottom:2px !important; }
+  .poster-paper.export-a4.check-xmany .tt-table thead th { padding:2px 3px !important; font-size:0.76rem !important; line-height:1.1 !important; }
+  .poster-paper.export-a4.check-xmany .tt-table td { padding-top:0 !important; padding-bottom:0 !important; }
+  .poster-paper.export-a4.check-xmany .tt-cell-btn { padding:0 3px !important; }
+  .poster-paper.export-a4.check-xmany .tt-subject-name { font-size:0.76rem !important; line-height:1.05 !important; }
+  .poster-paper.export-a4.check-xmany .tt-subject-memo { font-size:0.5rem !important; line-height:1.05 !important; }
+  .poster-paper.export-a4.check-xmany .tt-band-cell { font-size:0.64rem !important; line-height:1.05 !important; padding-top:0 !important; padding-bottom:0 !important; }
+  .poster-paper.export-a4.check-xmany .tt-time-label { font-size:0.52rem !important; line-height:1.05 !important; }
+  .poster-paper.export-a4.check-xmany .tt-time-range { font-size:0.47rem !important; line-height:1.05 !important; }
+  .poster-paper.export-a4.check-xmany .check-box { margin-top:4px !important; }
+  .poster-paper.export-a4.check-xmany .check-box-head { font-size:0.7rem !important; padding:2px 10px !important; line-height:1.1 !important; }
+  .poster-paper.export-a4.check-xmany .check-list { gap:2px 8px !important; padding:3px 8px !important; }
+  .poster-paper.export-a4.check-xmany .check-list li { font-size:0.6rem !important; line-height:1.12 !important; gap:4px !important; }
+  .poster-paper.export-a4.check-xmany .check-square { width:10px !important; height:10px !important; }
   /* 出力メニュー：広い画面ではボタンが右端にあるので右寄せ、狭い画面では左寄せ */
   @media (min-width: 721px) { #exportMenu { left:auto !important; right:0 !important; } }
 </style>
@@ -1521,7 +1540,9 @@
     const items = (state.checkItems || '').split('\n').map(s => s.trim()).filter(Boolean);
     const paperEl = document.getElementById('posterPaper');
     paperEl.classList.toggle('check-many', items.length >= 7 && items.length < 11);
-    paperEl.classList.toggle('check-xmany', items.length >= 11);
+    // 7件以上は印刷・画像の縮小段階（check-xmany）を適用する。7〜10件でも
+    // 長い教科・メモ×多行では下部（7時間目行・たしかめよう）が切れるため（2026-12-27監査 中3）
+    paperEl.classList.toggle('check-xmany', items.length >= 7);
     items.forEach(text => {
       const li = document.createElement('li');
       const sq = document.createElement('span');

@@ -64,7 +64,7 @@
   .cell .sub.punct-first{right:8%;bottom:auto;top:2%;font-size:.62em}
   .count{position:absolute;font-family:var(--font);line-height:1;text-align:center;pointer-events:none}
   .strip{position:absolute;border-style:solid;font-family:var(--font-mincho)}
-  .strip .vtext{position:absolute;left:0;right:0;text-align:center;writing-mode:vertical-rl;margin:0 auto;white-space:nowrap;overflow:hidden}
+  .strip .vtext{position:absolute;left:0;right:0;text-align:center;writing-mode:vertical-rl;text-orientation:upright;margin:0 auto;white-space:nowrap;overflow:hidden}
   .privacy{max-width:1400px;margin:0 auto 26px;padding:0 18px;color:var(--muted);font-size:.85rem;line-height:1.7}
   @media (max-width:900px){
     main{grid-template-columns:1fr}
@@ -193,23 +193,44 @@ const $ = id => document.getElementById(id);
 const MM = 96/25.4;
 
 /* ---------- 文章をマスに流し込む（禁則処理つき） ---------- */
-const KINSOKU = new Set(Array.from("、。！？）」』】〕〉》・ー"));
+/* 行頭に来てはいけない文字：句読点・閉じかっこ・小書き文字・々など */
+const KINSOKU = new Set(Array.from("、。！？）」』】〕〉》・ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ々ゕゖ"));
+const isDigit = c => c>="0" && c<="9";
+/* iの位置から「3.14」のような小数（ピリオド入りの数字列）が始まるか */
+function decimalAt(raw, i){
+  let j=i;
+  if(raw[j]===".") j++;
+  if(!isDigit(raw[j]||"")) return false;
+  while(j<raw.length && isDigit(raw[j])) j++;
+  return raw[i]==="." || (raw[j]==="." && isDigit(raw[j+1]||""));
+}
 function flowText(text, cols, rows){
   const lines = Array.from({length:rows}, ()=>Array.from({length:cols}, ()=>null));
   let line=0, pos=0, overflow=0;
-  const raw = Array.from(text.replace(/\r\n?/g,"\n"));
+  /* タブはマスを占有しない（貼り付け時の区切りとして読み飛ばす） */
+  const raw = Array.from(text.replace(/\r\n?/g,"\n").replace(/\t/g,""));
   const chars = [];
   for(let i=0;i<raw.length;){
-    if(/[0-9A-Za-z]/.test(raw[i])){
+    if(decimalAt(raw,i)){
+      /* 小数は割らずに1マスへ（縦中横） */
       let run="";
-      while(i<raw.length && /[0-9A-Za-z]/.test(raw[i])) run+=raw[i++];
+      while(i<raw.length && (isDigit(raw[i]) || (raw[i]==="." && isDigit(raw[i+1]||"")))) run+=raw[i++];
+      chars.push(run);
+    }else if(/[0-9A-Za-z]/.test(raw[i])){
+      /* 英数字は2字ずつ1マス（縦中横）。ただし小数が始まる所で区切る */
+      let run="", hasLetter=false;
+      while(i<raw.length && /[0-9A-Za-z]/.test(raw[i])){
+        if(hasLetter && isDigit(raw[i]) && !isDigit(run[run.length-1]) && decimalAt(raw,i)) break;
+        if(/[A-Za-z]/.test(raw[i])) hasLetter=true;
+        run+=raw[i++];
+      }
       for(let j=0;j<run.length;j+=2) chars.push(run.slice(j,j+2));
     }else chars.push(raw[i++]);
   }
   for(let i=0;i<chars.length;i++){
     const ch = chars[i];
     if(ch==="\n"){ line++; pos=0; continue; }
-    if("」』".includes(ch) && pos>0){
+    if("」』".includes(ch) && pos>0 && line<rows){
       const prev = lines[line][pos-1];
       if(prev && prev.main==="。" && !prev.sub){
         prev.sub = prev.main; prev.main = ch; prev.punctFirst = true; continue;
@@ -219,8 +240,9 @@ function flowText(text, cols, rows){
     if(pos===cols-1 && "「『（【〔〈《".includes(ch)){ line++; pos=0; if(line>=rows){overflow++;continue;} }
     if(pos>=cols){
       if(KINSOKU.has(ch)){
+        /* ！？や。」のように禁則が重なっても、全部同じマスに付ける */
         const prev = lines[line][cols-1];
-        if(prev && !prev.sub){ prev.sub = ch; continue; }
+        if(prev){ prev.sub += ch; continue; }
       }
       line++; pos=0;
       if(line>=rows){ overflow++; continue; }
@@ -250,6 +272,31 @@ function cellXY(L, line, pos){
 }
 function esc(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
+/* 題名・名前欄の配置（mm、欄の上端からの相対）。長文（題名30字・名前20字まで）は
+   区切り線を越えないよう文字を自動で小さくする。画面とPNGで共用。 */
+function stripLayout(L){
+  const nameH = L.gridH*0.32;
+  const tLen = Array.from(state.titleText).length;
+  const nLen = Array.from(state.nameText).length;
+  let tTop = 2*L.cell, tAvail = L.gridH - nameH - tTop, tFont = 5.6*L.fs;
+  if(tLen*tFont*1.1 > tAvail){
+    tTop = L.cell*0.5;
+    tAvail = L.gridH - nameH - tTop - L.cell*0.4;
+    tFont = Math.min(tFont, tAvail/(tLen*1.1));
+  }
+  const tH = Math.min(tAvail, Math.max(tLen,1)*tFont*1.1);
+  let nBottom = L.cell, nAvail = nameH - nBottom, nFont = 4.8*L.fs;
+  if(nLen*nFont*1.1 > nAvail){
+    nBottom = L.cell*0.5;
+    nAvail = nameH - nBottom - L.cell*0.4;
+    nFont = Math.min(nFont, nAvail/(nLen*1.1));
+  }
+  const nH = Math.max(nLen,1)*nFont*1.1;
+  return {nameH,
+    title:{top:tTop, height:tH, font:tFont},
+    name:{top:L.gridH - nBottom - nH, height:nH, font:nFont}};
+}
+
 /* ---------- 画面描画 ---------- */
 function render(){
   const L = layout();
@@ -269,11 +316,11 @@ function render(){
     html += `<div style="position:absolute;left:${p.x*MM}px;top:${L.gridY*MM}px;width:${L.cell*MM}px;height:${L.gridH*MM}px;border:${lw}px solid ${state.color};background:${hBg.join(",")}"></div>`;
   }
   // 題名・名前欄（右はしの縦の欄・任意）
-  const nameH = L.gridH*0.32;
+  const SL = stripLayout(L);
   if(state.showTitleName) html += `<div class="strip" style="left:${L.stripX*MM}px;top:${L.gridY*MM}px;width:${L.stripW*MM}px;height:${L.gridH*MM}px;border-width:${lw}px;border-color:${state.color}">
-    <div class="vtext" style="top:${2*L.cell*MM}px;height:${(L.gridH-nameH-2*L.cell)*MM}px;font-size:${5.6*L.fs*MM}px;font-weight:700;color:#232a35">${esc(state.titleText)}</div>
-    <div style="position:absolute;left:0;right:0;top:${(L.gridH-nameH)*MM}px;border-top:${lw}px solid ${state.color}"></div>
-    <div class="vtext" style="top:${(L.gridH-L.cell-Math.max(1,Array.from(state.nameText).length)*6*L.fs)*MM}px;height:${(Math.max(1,Array.from(state.nameText).length)*6*L.fs)*MM}px;font-size:${4.8*L.fs*MM}px;color:#232a35">${esc(state.nameText)}</div>
+    <div class="vtext" style="top:${SL.title.top*MM}px;height:${SL.title.height*MM}px;font-size:${SL.title.font*MM}px;font-weight:700;color:#232a35">${esc(state.titleText)}</div>
+    <div style="position:absolute;left:0;right:0;top:${(L.gridH-SL.nameH)*MM}px;border-top:${lw}px solid ${state.color}"></div>
+    <div class="vtext" style="top:${SL.name.top*MM}px;height:${SL.name.height*MM}px;font-size:${SL.name.font*MM}px;color:#232a35">${esc(state.nameText)}</div>
   </div>`;
   // 字数表示：各列の右わきに5・10・15、最下部に累計（20刻み）。任意設定
   const cntFs = 1.9*L.fs*MM, botFs = 2.6*L.fs*MM, gapW = (L.pitch-L.cell)*MM;
@@ -291,12 +338,15 @@ function render(){
   for(let line=0;line<L.rows;line++){
     for(let pos=0;pos<L.cols;pos++){
       const c = lines[line][pos];
-      if(!c || c.main===" " || c.main==="　") continue;
+      if(!c || ((c.main===" " || c.main==="　") && !c.sub)) continue;
       const p = cellXY(L,line,pos);
-      const sub = c.sub ? `<span class="sub${c.punctFirst?" punct-first":""}">${esc(c.sub)}</span>` : "";
-      const tcy = /^[0-9A-Za-z]+$/.test(c.main);
-      const fs = tcy && c.main.length>1 ? fontPx*0.62 : fontPx;
-      html += `<div class="cell${c.sub?" has-sub":""}" style="left:${p.x*MM}px;top:${p.y*MM}px;width:${L.cell*MM}px;height:${L.cell*MM}px;font-size:${fs}px;color:#232a35"><span class="glyph${tcy?" tcy":""}">${esc(c.main)}</span>${sub}</div>`;
+      const subLen = Array.from(c.sub).length;
+      const subFs = Math.min(c.punctFirst?0.62:0.5, 0.95/Math.max(1,subLen));
+      const sub = c.sub ? `<span class="sub${c.punctFirst?" punct-first":""}" style="font-size:${subFs*fontPx}px">${esc(c.sub)}</span>` : "";
+      const tcy = /^(?=.*[0-9A-Za-z])[0-9A-Za-z.]+$/.test(c.main);
+      const fs = tcy && c.main.length>1 ? fontPx*Math.min(0.62, 2.0/c.main.length) : fontPx;
+      const shift = subLen>=2 ? ` style="transform:translate(-9%,-9%)"` : "";
+      html += `<div class="cell${c.sub?" has-sub":""}" style="left:${p.x*MM}px;top:${p.y*MM}px;width:${L.cell*MM}px;height:${L.cell*MM}px;font-size:${fs}px;color:#232a35"><span class="glyph${tcy?" tcy":""}"${shift}>${esc(c.main)}</span>${sub}</div>`;
     }
   }
   sheet.innerHTML = html;
@@ -322,10 +372,12 @@ function fitPreview(){
 /* ---------- 画像（PNG）書き出し ---------- */
 function drawVertical(g, text, cx, topY, maxH, fontPx, mincho, bold){
   if(!text) return;
+  const chars = Array.from(text);
+  /* 長文でも重ならないよう、入らない場合は文字自体を小さくする */
+  fontPx = Math.min(fontPx, maxH/(chars.length*1.1));
   g.font = `${bold?"700 ":""}${fontPx}px ${mincho}`;
   g.textAlign="center"; g.textBaseline="middle";
-  const chars = Array.from(text);
-  const step = Math.min(fontPx*1.25, maxH/Math.max(1,chars.length));
+  const step = fontPx*1.1;
   chars.forEach((ch,i)=> g.fillText(ch, cx, topY + step*(i+0.5)));
 }
 function drawPNG(){
@@ -348,17 +400,16 @@ function drawPNG(){
     }
   }
   // 題名・名前欄（任意）
-  const nameH = L.gridH*0.32;
+  const SL = stripLayout(L);
   if(state.showTitleName){
     g.rect(L.stripX*S, L.gridY*S, L.stripW*S, L.gridH*S);
-    g.moveTo(L.stripX*S,(L.gridY+L.gridH-nameH)*S);
-    g.lineTo((L.stripX+L.stripW)*S,(L.gridY+L.gridH-nameH)*S);
+    g.moveTo(L.stripX*S,(L.gridY+L.gridH-SL.nameH)*S);
+    g.lineTo((L.stripX+L.stripW)*S,(L.gridY+L.gridH-SL.nameH)*S);
   }
   g.stroke();
   g.fillStyle="#232a35";
-  if(state.showTitleName) drawVertical(g, state.titleText, (L.stripX+L.stripW/2)*S, (L.gridY+2*L.cell)*S, (L.gridH-nameH-2*L.cell)*S, 5.6*L.fs*S, mincho, true);
-  const nameLen = Math.max(1, Array.from(state.nameText).length);
-  if(state.showTitleName) drawVertical(g, state.nameText, (L.stripX+L.stripW/2)*S, (L.gridY+L.gridH-L.cell-nameLen*6*L.fs)*S, nameLen*6*L.fs*S, 4.8*L.fs*S, mincho, false);
+  if(state.showTitleName) drawVertical(g, state.titleText, (L.stripX+L.stripW/2)*S, (L.gridY+SL.title.top)*S, SL.title.height*S, SL.title.font*S, mincho, true);
+  if(state.showTitleName) drawVertical(g, state.nameText, (L.stripX+L.stripW/2)*S, (L.gridY+SL.name.top)*S, SL.name.height*S, SL.name.font*S, mincho, false);
   // 字数表示（任意設定）
   g.fillStyle = state.color; g.textAlign="center"; g.textBaseline="middle";
   for(let line=0;state.showCounts && line<L.rows;line++){
@@ -380,8 +431,8 @@ function drawPNG(){
   const SMALL = new Set(Array.from("ぁぃぅぇぉっゃゅょァィゥェォッャュョヵヶ"));
   function drawGlyph(ch, cx, cy, size){
     g.font = `${size}px ${mincho}`;
-    if(/^[0-9A-Za-z]+$/.test(ch)){
-      if(ch.length>1) g.font = `${size*0.62}px ${mincho}`;
+    if(/^(?=.*[0-9A-Za-z])[0-9A-Za-z.]+$/.test(ch)){
+      if(ch.length>1) g.font = `${size*Math.min(0.62, 2.0/ch.length)}px ${mincho}`;
       g.fillText(ch, cx, cy); return;
     }
     if(ROT.has(ch)){
@@ -395,15 +446,24 @@ function drawPNG(){
   for(let line=0;line<L.rows;line++){
     for(let pos=0;pos<L.cols;pos++){
       const c=lines[line][pos];
-      if(!c || c.main===" " || c.main==="　") continue;
+      if(!c || ((c.main===" " || c.main==="　") && !c.sub)) continue;
       const p=cellXY(L,line,pos);
       const cx=(p.x+L.cell/2)*S, cy=(p.y+L.cell/2)*S, size=L.cell*0.78*S;
+      const subs=Array.from(c.sub);
       if(c.sub && c.punctFirst){
         drawGlyph(c.main, cx-L.cell*0.16*S, cy+L.cell*0.16*S, size*0.92);
-        drawGlyph(c.sub, cx+L.cell*0.22*S, cy-L.cell*0.22*S, size*0.62);
+        if(subs.length===1) drawGlyph(c.sub, cx+L.cell*0.22*S, cy-L.cell*0.22*S, size*0.62);
+        else{
+          const ss=size*Math.min(0.62, 0.95/subs.length);
+          subs.forEach((s,k)=> drawGlyph(s, cx+L.cell*0.24*S, cy-L.cell*0.47*S+(k+0.5)*ss, ss));
+        }
       }else if(c.sub){
-        drawGlyph(c.main, cx-L.cell*0.07*S, cy-L.cell*0.07*S, size);
-        drawGlyph(c.sub, cx+L.cell*0.28*S, cy+L.cell*0.30*S, size*0.5);
+        drawGlyph(c.main, cx-(subs.length>=2?0.09:0.07)*L.cell*S, cy-(subs.length>=2?0.09:0.07)*L.cell*S, size);
+        if(subs.length===1) drawGlyph(c.sub, cx+L.cell*0.28*S, cy+L.cell*0.30*S, size*0.5);
+        else{
+          const ss=size*Math.min(0.5, 0.95/subs.length);
+          subs.forEach((s,k)=> drawGlyph(s, cx+L.cell*0.28*S, cy+L.cell*0.47*S-(subs.length-k-0.5)*ss, ss));
+        }
       }else drawGlyph(c.main, cx, cy, size);
     }
   }
@@ -460,7 +520,7 @@ $("title-text").addEventListener("input",e=>{state.titleText=e.target.value;save
 $("name-text").addEventListener("input",e=>{state.nameText=e.target.value;save();render();});
 $("body-text").addEventListener("input",e=>{state.bodyText=e.target.value;save();render();});
 
-/* ---------- 見本の文章（400字用は約390字、200字用は約200字） ---------- */
+/* ---------- 見本の文章（400字用は358字、200字用は175字。いずれも改行含む） ---------- */
 const SAMPLES = {
   "400":"　ぼくは、夏休みに家族で海へ行きました。朝早く起きて車に乗ると、窓の外の景色が変わっていきました。\n「もうすぐ着くよ。」\n母がそう言ったので、ぼくはわくわくしました。砂浜に着くと、波の音がざーっと聞こえました。はだしで歩くと、砂がさらさらして気持ちよかったです。妹は貝がらを集めて、\n「見て、きれいでしょう。」\nと見せてくれました。お昼には、おにぎりと唐揚げを食べました。外で食べるご飯は、とてもおいしかったです。\n　そのあと、みんなで砂のお城を作りました。大きな山を作って水の道をほると、波が来るたびに少しずつくずれていきました。\n「あっ、こわれちゃう！」\n妹がさけんだので、ぼくは急いで砂を足しました。帰るころ、空はオレンジ色に染まっていました。楽しい思い出ができてうれしかったです。また来年も海に行きたいです。",
   "200":"　ぼくは、夏休みに家族で海へ行きました。砂浜に着くと、波の音がざーっと聞こえました。はだしで歩くと、砂がさらさらして気持ちよかったです。妹は貝がらを集めて、\n「見て、きれいでしょう。」\nと見せてくれました。\n　そのあと、みんなで砂のお城を作りました。\n「あっ、こわれちゃう！」\n妹がさけんだので、ぼくは急いで砂を足しました。楽しい思い出ができました。"
