@@ -28,6 +28,9 @@
   .app-header-inner{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
   .brand h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:.03em}
   .brand p{margin:4px 0 0;font-size:.85rem;color:#dbe6f5}
+  .brand-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+  .back-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;text-decoration:none;flex-shrink:0}
+  .back-link:hover{background:rgba(255,255,255,.16)}
   button{font-family:var(--font);font-size:.92rem;font-weight:700;padding:11px 16px;min-height:44px;border-radius:10px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;background:#fff;color:var(--indigo)}
   button:active{transform:scale(.98)}
   .export-wrap{position:relative}
@@ -88,9 +91,12 @@
 <body>
 <header class="app-header">
   <div class="app-header-inner">
+    <div class="brand-wrap">
+      <a href="../" class="back-link" title="トップへ戻る" aria-label="トップへ戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
     <div class="brand">
       <h1>原稿用紙メーカー</h1>
       <p>市販の原稿用紙と同じ形。400字と200字だけ</p>
+    </div>
     </div>
     <div class="export-wrap">
       <button id="export-btn" aria-haspopup="true" aria-expanded="false">出力する ▾</button>

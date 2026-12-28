@@ -62,6 +62,7 @@
   }
   .app-title {
     margin: 0;
+    white-space: nowrap;
     font-size: 1.35rem;
     font-weight: 800;
     color: #0f172a;
@@ -71,6 +72,9 @@
     font-size: 0.85rem;
     color: var(--muted);
   }
+  .brand-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .back-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; color: var(--muted); text-decoration: none; flex-shrink: 0; }
+  .back-link:hover { color: var(--ink); background: #e8eef6; }
   .badge {
     font-size: 0.78rem;
     font-weight: 700;
@@ -416,9 +420,12 @@
   <!-- ===== 設定画面 ===== -->
   <main class="setup-screen" id="setupScreen">
     <header class="app-header">
-      <div>
-        <h1 class="app-title">でんこうけいじばん</h1>
-        <p class="app-sub">スマホ・タブレットの画面を大きな電光掲示板にします</p>
+      <div class="brand-wrap">
+        <a href="../" class="back-link" title="トップへ戻る" aria-label="トップへ戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+        <div>
+          <h1 class="app-title">でんこうけいじばん</h1>
+          <p class="app-sub">スマホ・タブレットの画面を大きな電光掲示板にします</p>
+        </div>
       </div>
       <span class="badge">センセイボックス</span>
     </header>
