@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>筆算ドリルメーカー｜学年別プリントを無料で作成・印刷｜センセイボックス</title>
+<meta name="description" content="2年生のたし算・ひき算の筆算から、3・4年生のかけ算・わり算の筆算、5年生の小数の計算まで。学年と単元の進度を選ぶだけで、答え付きの筆算プリントを無料で作成して印刷できます。家庭学習にも。登録不要、データは端末の中だけ。">
+<meta name="keywords" content="筆算,筆算 ドリル,筆算 プリント,筆算プリント 無料,学年別 算数 プリント,家庭学習 算数,たし算 筆算,ひき算 筆算,かけ算 筆算,わり算 筆算,小数の筆算,小学2年生 算数 プリント,小学3年生 算数 プリント,小学4年生 算数 プリント,小学5年生 算数 プリント,答え付き">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/hissan/">
+<meta property="og:title" content="筆算ドリルメーカー｜センセイボックス">
+<meta property="og:description" content="学年と進度を選ぶだけ。答え付き筆算プリントを無料で作成・印刷。登録不要。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/hissan/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"筆算ドリルメーカー","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<style>
+  :root{
+    --paper:#faf7f0; --card:#fffdf8; --indigo:#2b4570; --indigo-dark:#1d3152;
+    --indigo-soft:#e8eef6; --indigo-border:#b8c7dc; --ink:#232a35; --muted:#5f6b7a;
+    --accent:#c2571b; --shadow:0 6px 24px rgba(43,69,112,.10); --radius:14px;
+    --font:"Hiragino Maru Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .app-header{background:var(--indigo);color:#fff;padding:16px 20px;border-bottom:4px solid var(--indigo-dark)}
+  .app-header-inner{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:.03em}
+  .brand p{margin:4px 0 0;font-size:.85rem;color:#dbe6f5}
+  button{font-family:var(--font);font-size:.92rem;font-weight:700;padding:11px 16px;min-height:44px;border-radius:10px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;background:#fff;color:var(--indigo)}
+  button:active{transform:scale(.98)}
+  .export-wrap{position:relative}
+  .export-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:2px solid var(--indigo-border);border-radius:12px;box-shadow:var(--shadow);padding:8px;min-width:260px;z-index:50;display:none}
+  .export-menu.open{display:block}
+  .export-menu button{display:flex;width:100%;justify-content:flex-start;color:var(--ink);border:none;padding:12px}
+  .export-menu button:hover{background:var(--indigo-soft)}
+  .export-menu small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+  main{max-width:1400px;margin:0 auto;padding:18px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  main>*{min-width:0}
+  .panel{background:var(--card);border:1px solid #e7dfcf;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .panel h2{font-size:1rem;margin:18px 0 10px;color:var(--indigo)}
+  .panel h2:first-child{margin-top:0}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{border:2px solid var(--indigo-border);color:var(--ink);flex:1;flex-direction:column;gap:2px;padding:10px 6px;min-width:64px}
+  .seg button small{font-weight:400;color:var(--muted);font-size:.76rem}
+  .seg button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .preset-list{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;padding-right:2px}
+  .preset-list button{justify-content:flex-start;text-align:left;border:2px solid #e3ddcf;color:var(--ink);font-weight:600;padding:10px 12px;min-height:44px}
+  .preset-list button small{display:block;font-weight:400;color:var(--muted);font-size:.76rem;margin-top:1px}
+  .preset-list button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .unit-label{font-size:.8rem;font-weight:800;color:var(--accent);margin:10px 0 2px}
+  .unit-label:first-child{margin-top:0}
+  input[type="text"]{width:100%;font-family:var(--font);font-size:1rem;padding:12px;border:2px solid var(--indigo-border);border-radius:10px;background:#fff;color:var(--ink)}
+  .hint{font-size:.82rem;color:var(--muted);line-height:1.6;margin:6px 0 0}
+  .big-btn{width:100%;background:var(--accent);color:#fff;font-size:1rem;padding:14px}
+  .preview-col{position:sticky;top:18px}
+  @media (max-width:1250px){.preview-col{position:static}}
+  .preview-frame{background:#e9e2d2;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);overflow:hidden}
+  .sheet-scale{margin:0 auto;position:relative}
+  .sheet{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);position:absolute;left:0;top:0;transform-origin:top left;color:#232a35;will-change:transform}
+  .privacy,.about{max-width:1400px;margin:0 auto 18px;padding:0 18px;color:var(--muted);font-size:.88rem;line-height:1.8}
+  .about h2{font-size:1rem;color:var(--indigo)}
+  #print-root{display:none}
+  /* ---- プリント本体（mm実寸） ---- */
+  .sheet-inner{position:absolute;inset:0}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm}
+  .sheet-title{font-weight:800;color:#232a35;line-height:1.25}
+  .sheet-fields{display:flex;gap:3.5mm;font-size:3.4mm;flex:none;color:#232a35;white-space:nowrap}
+  .sheet-fields .field{border-bottom:0.35mm solid #888;padding:0 1.5mm 0.6mm;min-width:21mm}
+  .sheet-fields .field.score{min-width:13mm;text-align:right}
+  .sheet-note{color:#444;line-height:1.4}
+  .grid{display:grid}
+  .prob{position:relative;border:0.3mm solid #d8d2c2;border-radius:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+  .prob.editable{cursor:pointer}
+  .prob-num{position:absolute;left:1.4mm;top:1.2mm;border:0.35mm solid #999;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#555;font-weight:700;background:rgba(255,255,255,.92);z-index:2}
+  .edit-btn{position:absolute;right:1.2mm;bottom:1.2mm;min-height:7.5mm;padding:1mm 3mm;font-size:3.6mm;border:1.5px solid var(--indigo-border);border-radius:2.2mm;background:rgba(255,255,255,.95);color:var(--indigo);z-index:2}
+  /* 問題を直すモーダル（promptはiPadのファイル表示等でブロックされるため使わない） */
+  #edit-modal{position:fixed;inset:0;background:rgba(29,49,82,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:18px}
+  #edit-modal.open{display:flex}
+  .edit-panel{background:#fff;border-radius:16px;box-shadow:var(--shadow);padding:22px;width:min(440px,100%)}
+  .edit-panel h2{margin:0 0 8px;font-size:1.1rem;color:var(--indigo)}
+  .edit-panel p{margin:0 0 12px;color:var(--muted);font-size:.9rem;line-height:1.6}
+  .edit-panel input{width:100%;font-family:var(--font);font-size:20px;padding:14px;border:2px solid var(--indigo-border);border-radius:10px;color:var(--ink)}
+  #edit-error{display:none;color:#c0392b;font-weight:700;margin:10px 0 0}
+  .edit-actions{display:flex;gap:10px;margin-top:18px}
+  .edit-actions button{flex:1;min-height:52px;font-size:1rem}
+  #edit-save{background:var(--accent);color:#fff}
+  #edit-cancel{border:2px solid var(--indigo-border);color:var(--indigo)}
+  .vcalc{display:inline-block;line-height:1.28;font-variant-numeric:tabular-nums}
+  .vline{display:flex;justify-content:flex-end;white-space:nowrap}
+  .vline .ch{display:inline-block;text-align:center}
+  .vline .op{margin-right:0.25em}
+  .vrule{border-top:0.55mm solid #232a35;margin:0.08em 0}
+  .vans{color:#c0392b;font-weight:700}
+  .memo-row{display:flex;justify-content:flex-end}
+  .memo-cell{border:0.3mm dotted #b9b2a0;border-radius:0.8mm;margin-left:0.4mm}
+  .partial-line{border-bottom:0.3mm dotted #cfc9b8}
+  .div-wrap{display:inline-block;line-height:1.3;font-variant-numeric:tabular-nums}
+  .div-quot{display:flex;justify-content:flex-end;white-space:nowrap;color:#c0392b;font-weight:700}
+  .div-quot .ch{display:inline-block;text-align:center}
+  .div-main{display:flex;align-items:flex-start;white-space:nowrap}
+  .div-divisor{padding-right:0.15em}
+  .div-dividend{border-top:0.55mm solid #232a35;border-left:0.55mm solid #232a35;border-bottom-left-radius:0.55em;padding:0.02em 0.1em 0 0.28em;display:flex}
+  .div-dividend .ch{display:inline-block;text-align:center}
+  .div-work{width:100%}
+  .hcalc{display:flex;align-items:center;justify-content:center;gap:0.35em;line-height:1.3;font-variant-numeric:tabular-nums;flex-wrap:nowrap}
+  .hcalc .ans{color:#c0392b;font-weight:700}
+  .frac{display:inline-flex;align-items:center;gap:0.12em;vertical-align:middle}
+  .frac .stack{display:inline-flex;flex-direction:column;text-align:center;line-height:1.15}
+  .frac .num{border-bottom:0.45mm solid currentColor;padding:0 0.18em}
+  .frac .den{padding:0 0.18em}
+  .frac.ans{color:#c0392b;font-weight:700}
+
+  /* マス目（位そろえ）。数字のマスは正方形（width=height=セル一辺） */
+  .cellrow{display:flex;justify-content:flex-end}
+  .cell{flex:none;display:flex;align-items:center;justify-content:center;border:0.25mm solid #c3d2e4;margin-left:-0.25mm;margin-top:-0.25mm;background:#fff;font-variant-numeric:tabular-nums;line-height:1}
+  .cell:first-child{margin-left:0}
+  .cell.opcell{border-color:transparent;background:transparent}
+  .cell.dotcell{align-items:flex-end}
+  .cell.memocell{border-style:dotted;border-color:#a9bcd4;background:#fbfdff}
+  .cell.anscell{color:#c0392b;font-weight:700}
+  .no-grid .cell{border-color:transparent}
+  .no-grid .cell.memocell{border-color:transparent;background:transparent}
+  .div-dividend .cell{border-top:0.55mm solid #232a35}
+  .div-dividend .cell:first-child{border-left:0.55mm solid #232a35;border-bottom-left-radius:0.5em}
+  .no-grid .div-dividend .cell{border-top:0.55mm solid #232a35}
+  .no-grid .div-dividend .cell:first-child{border-left:0.55mm solid #232a35}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    .preview-col{order:-1;position:static}
+    .preview-frame{padding:10px}
+    .export-menu{left:0;right:auto}
+    .preset-list{max-height:260px}
+  }
+  @media print{
+    body{background:#fff}
+    .app-header,main,.privacy,.about{display:none !important}
+    #print-root{display:block}
+    #print-root .sheet{position:relative;box-shadow:none;page-break-after:always;overflow:hidden}
+    #print-root .sheet:last-child{page-break-after:auto}
+    .edit-btn,#edit-modal{display:none !important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body>
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand">
+      <h1>筆算ドリルメーカー</h1>
+      <p>学年と進度を選ぶだけ。答え付きプリントがすぐできます</p>
+    </div>
+    <div class="export-wrap">
+      <button id="export-btn" aria-haspopup="true" aria-expanded="false">出力する ▾</button>
+      <div class="export-menu" id="export-menu" role="menu">
+        <button id="export-print-both">印刷・PDF（問題と答え）<small>2ページで出ます。答え合わせ用にどうぞ</small></button>
+        <button id="export-print-prob">印刷・PDF（問題だけ）<small>配る用はこちら</small></button>
+        <button id="export-png-prob">画像（問題）<small>iPhone・iPadは「画像を保存」で写真へ</small></button>
+        <button id="export-png-ans">画像（答え）<small>答えのページを画像で保存します</small></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="設定">
+    <h2>学年</h2>
+    <div class="seg" id="grades"></div>
+
+    <h2>単元と進度</h2>
+    <div class="preset-list" id="presets"></div>
+    <p class="hint" id="preset-hint"></p>
+
+    <h2>問題の数</h2>
+    <div class="seg" id="counts">
+      <button data-count="6" aria-pressed="false">6問<small>大きく</small></button>
+      <button data-count="9" aria-pressed="false">9問</button>
+      <button data-count="12" aria-pressed="true">12問<small>ふつう</small></button>
+      <button data-count="18" aria-pressed="false">18問<small>たくさん</small></button>
+    </div>
+
+    <h2>用紙の向き</h2>
+    <div class="seg" id="orient">
+      <button data-orient="portrait" aria-pressed="true">たて<small>A4</small></button>
+      <button data-orient="landscape" aria-pressed="false">よこ<small>A4</small></button>
+    </div>
+
+    <h2>書きこみ欄</h2>
+    <div class="seg" id="memo">
+      <button data-memo="on" aria-pressed="true">補助マスあり<small>繰り上がりメモ用</small></button>
+      <button data-memo="off" aria-pressed="false">なし</button>
+    </div>
+    <div class="seg" id="grid" style="margin-top:8px">
+      <button data-grid="on" aria-pressed="true">マス目あり<small>位をそろえる薄いマス</small></button>
+      <button data-grid="off" aria-pressed="false">なし</button>
+    </div>
+    <div class="seg" id="steps" style="margin-top:8px">
+      <button data-steps="on" aria-pressed="true">途中の計算欄あり<small>部分積・わり算用</small></button>
+      <button data-steps="off" aria-pressed="false">なし</button>
+    </div>
+    <div class="seg" id="fields" style="margin-top:8px">
+      <button data-fields="on" aria-pressed="true">名前・日付・点数あり</button>
+      <button data-fields="off" aria-pressed="false">なし</button>
+    </div>
+
+    <h2>答え</h2>
+    <div class="seg" id="showans">
+      <button data-showans="off" aria-pressed="true">かくす</button>
+      <button data-showans="on" aria-pressed="false">表示する<small>画面で確認用</small></button>
+    </div>
+
+    <h2>プリントの題名</h2>
+    <input type="text" id="title-text" maxlength="40">
+    <p class="hint">空にすると、単元の名前がそのまま題名になります。</p>
+
+    <h2>問題を作り直す</h2>
+    <button class="big-btn" id="regen-btn">新しい問題を作る</button>
+    <p class="hint">問題をタップすると、その問題だけ自分の数に差し替えられます（例：34+56）。設定と問題は、この端末の中に自動保存されます。</p>
+  </section>
+
+  <section class="preview-col" aria-label="仕上がり">
+    <div class="preview-frame" id="preview-frame">
+      <div class="sheet-scale" id="sheet-scale">
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="about">
+  <h2>使い方</h2>
+  <p>学年と、今習っている単元の進度を選ぶだけです。繰り上がりのある・ない、あまりのある・ないなど、授業の進み具合に合わせて選べます。「新しい問題を作る」を押すたびに、ちがう問題ができます。出力は「問題と答え」の2ページでも、「問題だけ」でも出せます。おうちでの家庭学習や、朝の計算練習、宿題プリントにどうぞ。</p>
+  <h2>問題の正しさについて</h2>
+  <p>割り切れるわり算は、答えから逆に作って必ず割り切れるようにしています。あまりのあるわり算は、あまりがわる数より小さくなるようにしています。ひき算の答えがマイナスになる問題や、0でわる問題は出しません。作った問題は、出す前にプログラムでもう一度検算しています。</p>
+</section>
+<p class="privacy">🔒 入力した題名や問題は、この端末の中だけで使われます。インターネットに送られることはありません。登録もいりません。</p>
+<div id="print-root"></div>
+<div id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+  <div class="edit-panel">
+    <h2 id="edit-title">この問題を直す</h2>
+    <p>自分の数に差し替えられます。例：34+56　203×4　612÷3　6.5+2.75</p>
+    <input type="text" id="edit-input" inputmode="text" autocomplete="off">
+    <p id="edit-error" role="alert"></p>
+    <div class="edit-actions">
+      <button id="edit-cancel">やめる</button>
+      <button id="edit-save">この問題にする</button>
+    </div>
+  </div>
+</div>
+
+<script src="lib/html2canvas.min.js"></script>
+<script>
+"use strict";
+/* ================= 問題生成 =================
+   矛盾を出さない決まり:
+   - わり切れるわり算は「商×わる数」から逆生成する
+   - あまりは 0<あまり<わる数 を保証する。0でわる問題は作らない
+   - ひき算の答えは負にしない
+   - 生成した問題は全問、条件チェックと検算を通ったものだけ採用する */
+let R = Math.random;
+const ri = (min,max)=> min + Math.floor(R()*(max-min+1));
+const pick = arr => arr[Math.floor(R()*arr.length)];
+const chance = p => R() < p;
+const dlen = n => String(Math.abs(n)).length;
+const digitAt = (n,i)=> Math.floor(Math.abs(n)/Math.pow(10,i))%10;
+const gcd = (a,b)=> b===0?a:gcd(b,a%b);
+
+function fmtScaled(v,s){
+  const neg = v<0; v=Math.abs(v);
+  let str = String(v).padStart(s+1,"0");
+  if(s>0){
+    const ip=str.slice(0,-s), fp=str.slice(-s).replace(/0+$/,"");
+    str = fp ? ip+"."+fp : ip;
+  }
+  return (neg?"-":"")+str;
+}
+function parseScaled(text){
+  const m = String(text).trim().match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if(!m) return null;
+  const fp = m[3]||"";
+  return {v:(m[1]?-1:1)*parseInt(m[2]+fp,10), s:fp.length};
+}
+function carryCount(a,b){
+  let c=0,carry=0;
+  for(let i=0;i<8;i++){
+    const s=digitAt(a,i)+digitAt(b,i)+carry;
+    carry = s>=10?1:0; if(carry) c++;
+    if(Math.pow(10,i)>Math.max(a,b) && !carry) break;
+  }
+  return c;
+}
+function borrowCount(a,b){
+  let c=0,borrow=0;
+  for(let i=0;i<8;i++){
+    let d=digitAt(a,i)-borrow-digitAt(b,i);
+    borrow = d<0?1:0; if(borrow) c++;
+    if(Math.pow(10,i)>a && !borrow) break;
+  }
+  return c;
+}
+function mulCarry(a,b){ /* 1けたをかける筆算で繰り上がりが出るか */
+  let carry=0,has=false;
+  for(let i=0;i<dlen(a);i++){
+    const p=digitAt(a,i)*b+carry;
+    if(p>=10) has=true;
+    carry=Math.floor(p/10);
+  }
+  return has;
+}
+function makeV(op,a,sa,b,sb,kind){
+  let ans,sans;
+  if(op==="+"){ sans=Math.max(sa,sb); ans=a*Math.pow(10,sans-sa)+b*Math.pow(10,sans-sb); }
+  else if(op==="-"){ sans=Math.max(sa,sb); ans=a*Math.pow(10,sans-sa)-b*Math.pow(10,sans-sb); }
+  else if(op==="×"){ sans=sa+sb; ans=a*b; }
+  else throw new Error("op");
+  return {kind:kind||"v",op,a,b,sa,sb,ans,sans,
+    aText:fmtScaled(a,sa), bText:fmtScaled(b,sb), ansText:fmtScaled(ans,sans), remText:null};
+}
+function makeDiv(dividend,sd,divisor,sb,q,sq,rem,srem,kind){
+  return {kind:kind||"div",op:"÷",a:dividend,sa:sd,b:divisor,sb,ans:q,sans:sq,
+    rem:rem||0,srem:srem||0,
+    aText:fmtScaled(dividend,sd), bText:fmtScaled(divisor,sb),
+    ansText:fmtScaled(q,sq), remText:rem?fmtScaled(rem,srem):null};
+}
+function fracText(f){ /* {w,n,d} 帯分数・仮分数・整数 */
+  if(f.n===0) return String(f.w);
+  return (f.w?f.w+"と":"")+f.n+"/"+f.d;
+}
+function makeFrac(op,A,B,reduceAns){
+  /* A,B: {w,n,d} */
+  const an=A.w*A.d+A.n, bn=B.w*B.d+B.n;
+  let rn,rd;
+  if(op==="+"){ rn=an*B.d+bn*A.d; rd=A.d*B.d; }
+  else { rn=an*B.d-bn*A.d; rd=A.d*B.d; }
+  let ans;
+  if(reduceAns){
+    const g=gcd(rn,rd)||1; rn/=g; rd/=g;
+    ans={w:Math.floor(rn/rd), n:rn%rd, d:rd};
+    if(ans.w===0) ans={w:0,n:rn,d:rd};
+  }else{
+    /* 同分母は分母そのまま。1をこえたら帯分数で示す */
+    ans={w:Math.floor(rn/rd), n:rn%rd, d:rd};
+    if(ans.w===0) ans={w:0,n:rn,d:rd};
+  }
+  return {kind:"frac",op,aFrac:A,bFrac:B,ansFrac:ans,requireReduced:!!reduceAns,
+    aText:fracText(A), bText:fracText(B), ansText:fracText(ans), remText:null};
+}
+function problemKey(p){ return p.kind+"|"+p.aText+p.op+p.bText; }
+
+/* 検算（生成とは別の計算で確かめる） */
+function verifyArithmetic(p){
+  if(p.kind==="frac"){
+    const A=p.aFrac,B=p.bFrac,C=p.ansFrac;
+    const an=A.w*A.d+A.n, bn=B.w*B.d+B.n, cn=C.w*C.d+C.n;
+    if(A.d<=0||B.d<=0||C.d<=0) return false;
+    if(p.op==="+" && (an*B.d+bn*A.d)*C.d !== cn*A.d*B.d) return false;
+    if(p.op==="-" && (an*B.d-bn*A.d)*C.d !== cn*A.d*B.d) return false;
+    if(p.op==="-" && an*B.d-bn*A.d < 0) return false;
+    if(p.requireReduced && C.n>0 && gcd(C.n,C.d)!==1) return false;
+    return true;
+  }
+  const A=parseScaled(p.aText), B=parseScaled(p.bText), Q=parseScaled(p.ansText);
+  if(!A||!B||!Q) return false;
+  const S=6, sc=x=>x.v*Math.pow(10,S-x.s);
+  const a=sc(A), b=sc(B), q=sc(Q);
+  if(p.op==="+") return a+b===q;
+  if(p.op==="-") return a-b===q && q>=0;
+  if(p.op==="×") return A.v*B.v*Math.pow(10,S-A.s-B.s)===q;
+  if(p.op==="÷"){
+    if(B.v===0) return false;
+    if(p.roundTo!=null){
+      /* 商を小数第roundTo位に四捨五入した値か */
+      const exact=a/b, rounded=Math.round(exact*Math.pow(10,p.roundTo))/Math.pow(10,p.roundTo);
+      return Math.abs(Q.v/Math.pow(10,Q.s)-rounded)<1e-9;
+    }
+    const rem=p.remText?sc(parseScaled(p.remText)):0;
+    if(rem<0||rem>=b) return false;
+    return Math.abs(b*q/Math.pow(10,S)+rem-a)<0.5;
+  }
+  return false;
+}
+
+/* ---- プリセット（学年×単元×進度。学習指導要領の学年配当に準拠） ---- */
+function attempt(fn,cond){
+  for(let i=0;i<400;i++){ const p=fn(); if(p && (!cond||cond(p))) return p; }
+  return fn();
+}
+const PRESETS=[
+/* ===== 2年 ===== */
+{id:"g2-add-nocarry",grade:2,unit:"たし算の筆算",label:"繰り上がりなし",sub:"2けた＋2けた・1けた",
+ note:"位をそろえて書きましょう。",
+ gen:()=>attempt(()=>{const a=ri(12,89),b=chance(.3)?ri(2,9):ri(11,89);return makeV("+",a,0,b,0);},
+   p=>carryCount(p.a,p.b)===0),
+ check:p=>carryCount(p.a,p.b)===0 && dlen(p.a)===2},
+{id:"g2-add-carry",grade:2,unit:"たし算の筆算",label:"繰り上がりあり",sub:"2けた＋2けた",
+ note:"一の位から計算しましょう。繰り上がりを忘れずに。",
+ gen:()=>attempt(()=>makeV("+",ri(15,89),0,ri(15,89),0),
+   p=>digitAt(p.a,0)+digitAt(p.b,0)>=10 && p.ans<100),
+ check:p=>digitAt(p.a,0)+digitAt(p.b,0)>=10 && p.ans<100},
+{id:"g2-sub-noborrow",grade:2,unit:"ひき算の筆算",label:"繰り下がりなし",sub:"2けた－2けた・1けた",
+ note:"位をそろえて書きましょう。",
+ gen:()=>attempt(()=>{const a=ri(21,99),b=chance(.3)?ri(1,9):ri(11,89);return makeV("-",a,0,b,0);},
+   p=>p.ans>0 && borrowCount(p.a,p.b)===0),
+ check:p=>p.ans>0 && borrowCount(p.a,p.b)===0},
+{id:"g2-sub-borrow",grade:2,unit:"ひき算の筆算",label:"繰り下がりあり",sub:"2けた－2けた・1けた",
+ note:"一の位が引けないときは、十の位から借りてきましょう。",
+ gen:()=>attempt(()=>{const a=ri(21,99),b=chance(.3)?ri(2,9):ri(12,89);return makeV("-",a,0,b,0);},
+   p=>p.ans>0 && digitAt(p.a,0)<digitAt(p.b,0)),
+ check:p=>p.ans>0 && digitAt(p.a,0)<digitAt(p.b,0)},
+{id:"g2-easy3",grade:2,unit:"たし算・ひき算の筆算",label:"簡単な3けた",sub:"3けた±2けた",
+ note:"百の位まで、位をそろえて書きましょう。",
+ gen:()=>attempt(()=>{
+   if(chance(.5)) return makeV("+",ri(102,899),0,ri(12,99),0);
+   return makeV("-",ri(202,999),0,ri(12,99),0);
+ },p=>p.ans>0 && (p.op==="+"?carryCount(p.a,p.b)<=1:borrowCount(p.a,p.b)<=1)),
+ check:p=>dlen(p.a)===3 && p.ans>0 && (p.op==="+"?carryCount(p.a,p.b)<=1:borrowCount(p.a,p.b)<=1)},
+{id:"g2-kuku",grade:2,unit:"九九",label:"九九の練習",sub:"1けた×1けた",
+ note:"九九を思い出して答えましょう。",
+ gen:()=>makeV("×",ri(2,9),0,ri(2,9),0,"h"),
+ check:p=>p.a>=2&&p.a<=9&&p.b>=2&&p.b<=9},
+
+/* ===== 3年 ===== */
+{id:"g3-add3",grade:3,unit:"たし算・ひき算の筆算",label:"3けたのたし算",sub:"3けた＋3けた・繰り上がりあり",
+ note:"繰り上がりが2回ある問題もあります。",
+ gen:()=>attempt(()=>makeV("+",ri(125,899),0,ri(125,899),0),
+   p=>carryCount(p.a,p.b)>=1),
+ check:p=>dlen(p.a)===3&&dlen(p.b)===3&&carryCount(p.a,p.b)>=1},
+{id:"g3-sub3",grade:3,unit:"たし算・ひき算の筆算",label:"3けたのひき算",sub:"3けた－3けた・0のある数も",
+ note:"402－175のような、0のある数も出ます。",
+ gen:()=>attempt(()=>{
+   let a;
+   if(chance(.4)) a=ri(2,9)*100+ri(0,9);        /* 十の位が0 */
+   else a=ri(215,999);
+   return makeV("-",a,0,ri(115,899),0);
+ },p=>p.ans>0 && borrowCount(p.a,p.b)>=1),
+ check:p=>dlen(p.a)===3&&p.ans>0&&borrowCount(p.a,p.b)>=1},
+{id:"g3-addsub4",grade:3,unit:"たし算・ひき算の筆算",label:"4けたのたし・ひき算",sub:"4けた±4けた・3けた",
+ note:"千の位まで、位をそろえて書きましょう。",
+ gen:()=>attempt(()=>{
+   if(chance(.5)) return makeV("+",ri(1125,8999),0,chance(.5)?ri(1125,8999):ri(125,999),0);
+   return makeV("-",ri(2215,9999),0,chance(.5)?ri(1115,8999):ri(125,999),0);
+ },p=>p.ans>0),
+ check:p=>dlen(p.a)===4&&p.ans>0},
+{id:"g3-mul-nocarry",grade:3,unit:"かけ算の筆算（1）",label:"繰り上がりなし",sub:"2・3けた×1けた",
+ note:"一の位から順にかけましょう。",
+ gen:()=>attempt(()=>makeV("×",chance(.5)?ri(12,44):ri(112,444),0,ri(2,4),0),
+   p=>!mulCarry(p.a,p.b)),
+ check:p=>p.b>=2&&p.b<=9&&!mulCarry(p.a,p.b)},
+{id:"g3-mul-carry",grade:3,unit:"かけ算の筆算（1）",label:"繰り上がりあり",sub:"2・3けた×1けた",
+ note:"繰り上がった数を、補助マスにメモしましょう。",
+ gen:()=>attempt(()=>makeV("×",chance(.5)?ri(15,99):ri(115,899),0,ri(3,9),0),
+   p=>mulCarry(p.a,p.b)),
+ check:p=>p.b>=2&&p.b<=9&&mulCarry(p.a,p.b)},
+{id:"g3-mul-zero",grade:3,unit:"かけ算の筆算（1）",label:"0のあるかけ算",sub:"203×4・250×3のような数",
+ note:"0の位も忘れずに計算しましょう。",
+ gen:()=>attempt(()=>{
+   let a;
+   if(chance(.5)) a=ri(1,9)*100+ri(1,9);       /* 203型 */
+   else a=(ri(12,99))*10;                       /* 250型 */
+   return makeV("×",a,0,ri(3,9),0);
+ },p=>mulCarry(p.a,p.b)),
+ check:p=>String(p.a).includes("0")&&p.b>=2&&p.b<=9},
+{id:"g3-div-basic",grade:3,unit:"わり算",label:"あまりのないわり算",sub:"九九の逆・0÷□も",
+ note:"九九を使って答えを見つけましょう。",
+ gen:()=>{ if(chance(.08)) return makeDiv(0,0,ri(2,9),0,0,0,0,0,"h");
+   const b=ri(2,9),q=ri(2,9); return makeDiv(b*q,0,b,0,q,0,0,0,"h"); },
+ check:p=>!p.remText&&p.b>=2&&p.b<=9&&p.ans<=9},
+{id:"g3-div-rem",grade:3,unit:"わり算",label:"あまりのあるわり算",sub:"商は1けた・あまりも書く",
+ note:"答えと、あまりを書きましょう。あまりは、わる数より小さくなります。",
+ gen:()=>{ const b=ri(3,9),q=ri(2,9),r=ri(1,b-1);
+   return makeDiv(b*q+r,0,b,0,q,0,r,0,"h"); },
+ check:p=>!!p.remText&&p.rem>0&&p.rem<p.b&&p.ans>=2&&p.ans<=9},
+{id:"g3-div-big",grade:3,unit:"わり算",label:"大きい数のわり算",sub:"何十・何百÷1けた",
+ note:"60÷3は、6÷3をもとに考えましょう。",
+ gen:()=>{ const b=ri(2,9),q=ri(2,9),z=pick([10,100]);
+   return makeDiv(b*q*z,0,b,0,q*z,0,0,0,"h"); },
+ check:p=>!p.remText&&p.a>=20&&p.b>=2&&p.b<=9},
+{id:"g3-mul-tens",grade:3,unit:"かけ算の筆算（2）",label:"何十をかける",sub:"2・3けた×何十",
+ note:"0の分だけ、答えの位が上がります。",
+ gen:()=>makeV("×",chance(.5)?ri(12,99):ri(112,499),0,ri(2,9)*10,0),
+ check:p=>p.b%10===0&&p.b>=20&&p.b<=90},
+{id:"g3-mul2x2",grade:3,unit:"かけ算の筆算（2）",label:"2けた×2けた",sub:"部分積を2段に書く",
+ note:"一の位の計算と、十の位の計算を分けて書きましょう。",
+ gen:()=>attempt(()=>makeV("×",ri(13,99),0,ri(12,99),0),
+   p=>digitAt(p.b,0)!==0),
+ check:p=>dlen(p.a)===2&&dlen(p.b)===2&&digitAt(p.b,0)!==0},
+{id:"g3-mul3x2",grade:3,unit:"かけ算の筆算（2）",label:"3けた×2けた",sub:"部分積を2段に書く",
+ note:"位をそろえて、ていねいに書きましょう。",
+ gen:()=>attempt(()=>makeV("×",ri(112,899),0,ri(12,99),0),
+   p=>digitAt(p.b,0)!==0),
+ check:p=>dlen(p.a)===3&&dlen(p.b)===2},
+{id:"g3-dec1",grade:3,unit:"小数のたし算・ひき算",label:"小数第1位まで",sub:"3＋1.4のような問題も",
+ note:"小数点をそろえて書きましょう。",
+ gen:()=>attempt(()=>{
+   if(chance(.5)){
+     const a=chance(.25)?ri(2,9)*10:ri(12,99), b=ri(11,99);
+     return makeV("+",a,1,b,1);
+   }
+   const a=ri(25,99), b=chance(.25)?ri(1,8)*10:ri(11,89);
+   return makeV("-",a,1,b,1);
+ },p=>p.ans>0),
+ check:p=>p.sa<=1&&p.sb<=1&&p.ans>0},
+{id:"g3-frac",grade:3,unit:"分数のたし算・ひき算",label:"同分母・答えは1より小さい",sub:"分母はそのまま",
+ note:"分母はそのまま、分子だけを計算しましょう。",
+ gen:()=>attempt(()=>{
+   const d=pick([3,4,5,6,7,8,9,10]);
+   if(chance(.5)){
+     const n1=ri(1,d-2),n2=ri(1,d-1-n1);
+     return makeFrac("+",{w:0,n:n1,d},{w:0,n:n2,d},false);
+   }
+   const n1=ri(2,d-1),n2=ri(1,n1-1);
+   return makeFrac("-",{w:0,n:n1,d},{w:0,n:n2,d},false);
+ },p=>p.ansFrac.w===0&&p.ansFrac.n>0),
+ check:p=>p.aFrac.d===p.bFrac.d&&p.ansFrac.w===0&&gcd(p.aFrac.n,p.aFrac.d)===1&&gcd(p.bFrac.n,p.bFrac.d)===1},
+
+/* ===== 4年 ===== */
+{id:"g4-div1",grade:4,unit:"わり算の筆算（1）",label:"2・3けた÷1けた",sub:"あまりなし",
+ note:"商の立つ位を考えてから計算しましょう。",
+ gen:()=>{ const b=ri(3,9),q=chance(.5)?ri(12,99):ri(112,399);
+   return makeDiv(b*q,0,b,0,q,0,0,0); },
+ check:p=>!p.remText&&p.b>=2&&p.b<=9&&dlen(p.a)>=2},
+{id:"g4-div1-rem",grade:4,unit:"わり算の筆算（1）",label:"2・3けた÷1けた・あまりあり",sub:"あまりも書く",
+ note:"答えと、あまりを書きましょう。",
+ gen:()=>{ const b=ri(3,9),q=chance(.5)?ri(12,99):ri(112,399),r=ri(1,b-1);
+   return makeDiv(b*q+r,0,b,0,q,0,r,0); },
+ check:p=>!!p.remText&&p.rem>0&&p.rem<p.b&&p.b>=2&&p.b<=9},
+{id:"g4-div-zeroq",grade:4,unit:"わり算の筆算（1）",label:"商に0が立つ",sub:"612÷3＝204のような問題",
+ note:"商の0を書き忘れないようにしましょう。",
+ gen:()=>attempt(()=>{
+   const b=ri(3,9);
+   const q=ri(1,4)*100+ri(1,9);   /* 十の位が0 */
+   return makeDiv(b*q,0,b,0,q,0,0,0);
+ },p=>dlen(p.a)===3),
+ check:p=>String(p.ans).length===3&&digitAt(p.ans,1)===0&&!p.remText},
+{id:"g4-div-tens",grade:4,unit:"わり算の筆算（2）",label:"何十でわる",sub:"÷20・÷30など",
+ note:"何十を、1けたの数とみて考えましょう。",
+ gen:()=>{ const b=ri(2,9)*10,q=ri(2,9);
+   if(chance(.4)){ const r=ri(1,b-1); return makeDiv(b*q+r,0,b,0,q,0,r,0); }
+   return makeDiv(b*q,0,b,0,q,0,0,0); },
+ check:p=>p.b%10===0&&p.ans>=2&&p.ans<=9&&(!p.remText||p.rem<p.b)},
+{id:"g4-div2",grade:4,unit:"わり算の筆算（2）",label:"2・3けた÷2けた",sub:"商は1けた・あまりなし",
+ note:"わる数を何十とみて、商の見当をつけましょう。",
+ gen:()=>attempt(()=>{
+   const b=ri(12,49),q=ri(3,9);
+   return makeDiv(b*q,0,b,0,q,0,0,0);
+ },p=>dlen(p.a)>=2),
+ check:p=>!p.remText&&dlen(p.b)===2&&p.ans>=2&&p.ans<=9},
+{id:"g4-div2-rem",grade:4,unit:"わり算の筆算（2）",label:"2・3けた÷2けた・あまりあり",sub:"商は1けた・あまりも書く",
+ note:"商の見当が大きすぎたら、1小さくして考え直しましょう。",
+ gen:()=>attempt(()=>{
+   const b=ri(12,49),q=ri(3,9),r=ri(1,b-1);
+   return makeDiv(b*q+r,0,b,0,q,0,r,0);
+ },p=>dlen(p.a)>=2),
+ check:p=>!!p.remText&&p.rem>0&&p.rem<p.b&&dlen(p.b)===2&&p.ans<=9},
+{id:"g4-dec2",grade:4,unit:"小数のたし算・ひき算",label:"小数第2位まで",sub:"6.5＋2.75のような問題も",
+ note:"小数点をそろえて、空いた位には0があると考えましょう。",
+ gen:()=>attempt(()=>{
+   if(chance(.5)){
+     const a=chance(.4)?ri(12,99)*10:ri(112,999);
+     const b=chance(.4)?ri(12,99)*10:ri(112,999);
+     return makeV("+",a,2,b,2);
+   }
+   const a=ri(312,999), b=chance(.4)?ri(12,89)*10:ri(112,899);
+   return makeV("-",a,2,b,2);
+ },p=>p.ans>0),
+ check:p=>p.sa<=2&&p.sb<=2&&p.ans>0},
+{id:"g4-dec-mul-int",grade:4,unit:"小数のかけ算・わり算",label:"小数×整数",sub:"小数第1・2位×1・2けた",
+ note:"答えの小数点は、かけられる数と同じ位置に打ちましょう。",
+ gen:()=>attempt(()=>{
+   const s=chance(.6)?1:2;
+   const a=s===1?ri(12,99):ri(112,499);
+   const b=chance(.6)?ri(3,9):ri(12,49);
+   return makeV("×",a,s,b,0);
+ },p=>p.ans>0),
+ check:p=>p.sa>=1&&p.sa<=2&&p.sb===0},
+{id:"g4-dec-div-int",grade:4,unit:"小数のかけ算・わり算",label:"小数÷整数",sub:"商に0が立つ・0を補う問題も",
+ note:"答えの小数点は、わられる数と同じ位置に打ちましょう。",
+ gen:()=>attempt(()=>{
+   const b=ri(3,9);
+   const q=chance(.4)?ri(2,9):ri(12,99);   /* 商が0.○型か○.○型 */
+   const dividend=q*b;                     /* 小数第1位どうしの積 */
+   if(chance(.25)){
+     const r=ri(1,b-1);                    /* あまりは小数第1位 */
+     return makeDiv(dividend+r,1,b,0,q,1,r,1);
+   }
+   return makeDiv(dividend,1,b,0,q,1,0,0);
+ },p=>p.a%10!==0||p.remText),
+ check:p=>p.sa===1&&p.sb===0&&(!p.remText||(p.rem>0&&p.rem<p.b*10))},
+{id:"g4-frac",grade:4,unit:"分数のたし算・ひき算",label:"同分母・答えが1をこえる",sub:"帯分数も。約分はしなくてよい",
+ note:"答えが1をこえたら、帯分数に直しましょう。約分はしなくて大丈夫です。",
+ gen:()=>attempt(()=>{
+   const d=pick([3,4,5,6,7,8,9,10,12]);
+   if(chance(.55)){
+     const A=chance(.4)?{w:1,n:ri(1,d-1),d}:{w:0,n:ri(2,d-1),d};
+     const B={w:0,n:ri(2,d-1),d};
+     return makeFrac("+",A,B,false);
+   }
+   const A={w:ri(1,2),n:ri(1,d-1),d};
+   const B=chance(.5)?{w:0,n:ri(1,d-1),d}:{w:1,n:ri(1,d-1),d};
+   return makeFrac("-",A,B,false);
+ },p=>p.ansFrac.w>=1||(p.ansFrac.n>0&&p.op==="-")),
+ check:p=>p.aFrac.d===p.bFrac.d&&!p.requireReduced&&gcd(p.aFrac.n,p.aFrac.d)===1&&gcd(p.bFrac.n,p.bFrac.d)===1},
+
+/* ===== 5年 ===== */
+{id:"g5-dec-mul1",grade:5,unit:"小数のかけ算",label:"小数×小数（第1位どうし）",sub:"1より小さい数をかける問題も",
+ note:"答えの小数点は、2つの数の小数部分のけた数の合計だけ左へ動かします。",
+ gen:()=>attempt(()=>{
+   const a=ri(12,99), b=chance(.35)?ri(2,9):ri(12,49);
+   return makeV("×",a,1,b,1);
+ },p=>p.ans>0),
+ check:p=>p.sa===1&&p.sb===1},
+{id:"g5-dec-mul2",grade:5,unit:"小数のかけ算",label:"小数×小数（第2位まで）",sub:"積の末尾の0にも注意",
+ note:"小数点の位置を決めてから、末尾の0を消しましょう。",
+ gen:()=>attempt(()=>{
+   const sa=chance(.5)?2:1, sb=sa===2?1:2;
+   const a=sa===2?ri(112,499):ri(12,99);
+   const b=sb===2?ri(112,299):ri(12,49);
+   return makeV("×",a,sa,b,sb);
+ },p=>p.ans>0),
+ check:p=>p.sa+p.sb===3},
+{id:"g5-dec-div",grade:5,unit:"小数のわり算",label:"小数÷小数・割り切れる",sub:"わる数を整数に直す",
+ note:"わる数が整数になるように、両方の小数点を同じだけ動かしましょう。",
+ gen:()=>attempt(()=>{
+   const b=ri(12,49);            /* わる数 小数第1位 */
+   const q=chance(.4)?ri(2,9):ri(12,99);  /* 商 小数第1位 */
+   const dividend=b*q;           /* 小数第2位 */
+   return makeDiv(dividend,2,b,1,q,1,0,0);
+ },p=>p.a%10!==0),
+ check:p=>p.sa===2&&p.sb===1&&!p.remText},
+{id:"g5-dec-div-rem",grade:5,unit:"小数のわり算",label:"小数÷小数・あまりあり",sub:"商は一の位まで",
+ note:"商は一の位まで求めて、あまりも書きましょう。あまりの小数点は、もとの位置です。",
+ gen:()=>attempt(()=>{
+   const b=ri(12,49);            /* わる数 小数第1位 */
+   const q=ri(2,9);              /* 商は一の位まで */
+   const r=ri(1,b-1);            /* あまり 小数第1位、わる数より小さい */
+   return makeDiv(b*q+r,1,b,1,q,0,r,1);
+ },p=>p.a>=10),
+ check:p=>!!p.remText&&p.sans===0&&p.rem>0&&p.rem<p.b},
+{id:"g5-frac-diff",grade:5,unit:"分数のたし算・ひき算",label:"異分母・通分と約分",sub:"答えは約分する",
+ note:"分母をそろえて（通分して）計算し、答えは約分しましょう。",
+ gen:()=>attempt(()=>{
+   const pairs=[[2,3],[2,5],[3,4],[3,5],[4,5],[2,7],[3,8],[4,6],[6,8],[5,6],[4,10],[6,9]];
+   const [d1,d2]=pick(pairs);
+   if(chance(.5)){
+     return makeFrac("+",{w:0,n:ri(1,d1-1),d:d1},{w:0,n:ri(1,d2-1),d:d2},true);
+   }
+   const A={w:chance(.4)?1:0,n:ri(1,d1-1),d:d1};
+   const B={w:0,n:ri(1,d2-1),d:d2};
+   return makeFrac("-",A,B,true);
+ },p=>p.ansFrac.n>0||p.ansFrac.w>0),
+ check:p=>p.aFrac.d!==p.bFrac.d&&p.requireReduced&&gcd(p.aFrac.n,p.aFrac.d)===1&&gcd(p.bFrac.n,p.bFrac.d)===1},
+{id:"g5-round",grade:5,unit:"商の概数",label:"四捨五入して小数第1位まで",sub:"わり算の答えを概数で",
+ note:"商を、四捨五入して小数第1位まで求めましょう。",
+ gen:()=>attempt(()=>{
+   const b=ri(3,9), a=ri(25,499);
+   const p=makeDiv(a,0,b,0,Math.round(a/b*10),1,0,0);
+   p.roundTo=1;
+   return p;
+ },p=>p.a%p.b!==0 && (Math.round(p.a/p.b*100)%10)!==0),
+ check:p=>p.roundTo===1&&p.a%p.b!==0},
+];
+
+function generateProblems(presetId,count,randFn){
+  const preset=PRESETS.find(p=>p.id===presetId)||PRESETS[0];
+  if(randFn) R=randFn;
+  const out=[], seen=new Set();
+  let guard=0;
+  while(out.length<count && guard<count*300){
+    guard++;
+    let p;
+    try{ p=preset.gen(); }catch(e){ continue; }
+    if(!p) continue;
+    if(!preset.check(p)) continue;          /* 条件（繰り上がり・あまり等）と一致するか */
+    if(!verifyArithmetic(p)) continue;      /* 検算 */
+    const key=problemKey(p);
+    if(seen.has(key) && guard<count*120) continue;  /* 同じ問題の重複回避 */
+    seen.add(key);
+    out.push(p);
+  }
+  R=Math.random;
+  return out;
+}
+
+/* ================= 状態 ================= */
+const DEFAULTS={grade:2,presetId:"g2-add-carry",count:12,orient:"portrait",
+  memo:true,grid:true,steps:true,fields:true,showAns:false,title:"",problems:null};
+let state=load();
+function load(){
+  try{
+    const raw=localStorage.getItem("senseibox_hissan_v1");
+    if(!raw) return {...DEFAULTS};
+    const p=JSON.parse(raw);
+    if(!p||typeof p!=="object") return {...DEFAULTS};
+    const s={...DEFAULTS};
+    for(const k of Object.keys(DEFAULTS)){
+      if(k==="problems"){ if(Array.isArray(p[k])) s[k]=p[k]; }
+      else if(typeof p[k]===typeof DEFAULTS[k]) s[k]=p[k];
+    }
+    if(!PRESETS.some(x=>x.id===s.presetId)) s.presetId=DEFAULTS.presetId;
+    if(![6,9,12,18].includes(s.count)) s.count=12;
+    if(!["portrait","landscape"].includes(s.orient)) s.orient="portrait";
+    s.grade=(PRESETS.find(x=>x.id===s.presetId)||{}).grade||2;
+    if(s.problems && !s.problems.every(x=>x&&typeof x==="object"&&x.aText&&x.bText&&x.ansText&&verifyArithmetic(x)))
+      s.problems=null;
+    return s;
+  }catch(e){ return {...DEFAULTS}; }
+}
+function save(){ try{ localStorage.setItem("senseibox_hissan_v1",JSON.stringify(state)); }catch(e){} }
+const $=id=>document.getElementById(id);
+const MM=96/25.4;
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function currentPreset(){ return PRESETS.find(p=>p.id===state.presetId)||PRESETS[0]; }
+function ensureProblems(){
+  if(!state.problems || state.problems.length!==state.count)
+    state.problems=generateProblems(state.presetId,state.count);
+}
+
+/* ================= プリント描画（mm実寸） ================= */
+/* カード配置の候補。セルが一番大きくなる配置を選ぶ */
+function gridCandidates(){
+  const n=state.count;
+  const pairs=[];
+  for(let cols=1;cols<=n;cols++){
+    if(n%cols!==0) continue;
+    const rows=n/cols;
+    if(cols>9||rows>9) continue;
+    pairs.push({cols,rows});
+  }
+  return pairs;
+}
+
+function padDecimal(text,fracLen){
+  const [ip,fp=""]=String(text).split(".");
+  if(fracLen===0) return ip;
+  return ip+"."+fp.padEnd(fracLen,"0");
+}
+/* 小数点の位置をそろえた表示用文字列。整数は 7.0 のように統一する */
+function alignedTexts(p){
+  if(p.op==="×"){
+    const aT=padDecimal(p.aText,p.sa||0), bT=padDecimal(p.bText,p.sb||0);
+    const ansT=padDecimal(p.ansText,p.sans||0);
+    return {aT,bT,ansT};
+  }
+  const fl=Math.max(p.sa||0,p.sb||0);
+  return {aT:padDecimal(p.aText,fl), bT:padDecimal(p.bText,fl),
+          ansT:padDecimal(p.ansText,Math.max(fl,p.sans||0))};
+}
+/* 列定義: 小数点を基準に左へ整数部、右へ小数部をそろえる */
+function columnsFor(texts){
+  let intLen=0,fracLen=0,hasDot=false;
+  for(const t of texts){
+    const [ip,fp]=String(t).split(".");
+    intLen=Math.max(intLen,ip.length);
+    if(fp!==undefined){ hasDot=true; fracLen=Math.max(fracLen,fp.length); }
+  }
+  const cols=[];
+  for(let i=0;i<intLen;i++) cols.push({type:"digit"});
+  if(hasDot){ cols.push({type:"dot"}); for(let i=0;i<fracLen;i++) cols.push({type:"digit"}); }
+  return {cols,intLen,fracLen,hasDot};
+}
+function placeInColumns(text,layout){
+  const [ip,fp=""]=String(text).split(".");
+  const cells=new Array(layout.cols.length).fill("");
+  const ipStart=layout.intLen-ip.length;
+  for(let i=0;i<ip.length;i++) cells[ipStart+i]=ip[i];
+  if(layout.hasDot){
+    cells[layout.intLen]=".";
+    for(let i=0;i<fp.length;i++) cells[layout.intLen+1+i]=fp[i];
+  }
+  return cells;
+}
+function colWidth(col,cell){ return col.type==="dot"?cell*0.45:cell; }
+function cellRowHTML(cells,layout,cell,cls){
+  return `<div class="cellrow">${cells.map((c,i)=>{
+    const col=layout.cols[i];
+    const w=colWidth(col,cell);
+    const rowH=cell;
+    const extra=(col.type==="dot"?" dotcell":"")+(cls?" "+cls:"");
+    return `<span class="cell${extra}" style="width:${w}mm;height:${rowH}mm">${c?esc(c):""}</span>`;
+  }).join("")}</div>`;
+}
+function partialRows(p){
+  if(p.op!=="×") return 0;
+  const digits=p.bText.replace(".","").replace(/^0+/,"");
+  const nz=Array.from(digits).filter(c=>c!=="0").length;
+  return nz>=2?nz:0;   /* 何十をかける等は部分積1段＝答えの行だけ */
+}
+function charsHTML(text){
+  return Array.from(text).map(c=>`<span class="ch">${c===" "?"&nbsp;":esc(c)}</span>`).join("");
+}
+function fracHTML(f,cls){
+  const whole=f.w?`<span>${f.w}</span>`:"";
+  if(f.n===0) return `<span class="frac ${cls||""}">${whole||"0"}</span>`;
+  return `<span class="frac ${cls||""}">${whole}<span class="stack"><span class="num">${f.n}</span><span class="den">${f.d}</span></span></span>`;
+}
+function textWidthUnits(t){
+  return Array.from(String(t)).reduce((s,c)=>s+(c===" "?0.4:/[0-9.+\-×÷＝]/.test(c)?0.68:1.02),0);
+}
+/* わる数の表示幅（セル単位）。数字1字=0.55セル、小数点=0.3セル＋括弧分 */
+function divisorUnits(text){
+  return Array.from(String(text)).reduce((s2,c)=>s2+(c==="."?0.3:0.55),0)+0.3;
+}
+function workRowCount(p){
+  if(!state.steps) return 1;
+  const qDigits=padDecimal(p.ansText,p.sans||0).replace(".","").replace(/^0+/,"").length||1;
+  return qDigits>=3?4:qDigits===2?3:2;
+}
+/* 問題1つに必要な「列数×行数」（正方形セル単位）。セル一辺の最大化に使う */
+function problemMetrics(p){
+  if(p.kind==="v"){
+    const {aT,bT,ansT}=alignedTexts(p);
+    const layout=columnsFor([aT,bT,ansT]);
+    const cols=0.7+layout.cols.reduce((s2,c)=>s2+(c.type==="dot"?0.45:1),0);
+    const pr=state.steps?partialRows(p):0;
+    const rows=(state.memo?0.38:0)+3+0.06+(pr?pr+0.06:0);
+    return {cols,rows};
+  }
+  if(p.kind==="div"){
+    const aT=padDecimal(p.aText,p.sa||0);
+    const layout=columnsFor([aT]);
+    const layoutW=layout.cols.reduce((s2,c)=>s2+(c.type==="dot"?0.45:1),0);
+    let cols=divisorUnits(padDecimal(p.bText,p.sb||0))+layoutW;
+    if(p.remText){ /* 答えページの「あまり ○」が左端で切れないよう幅を確保 */
+      const rt=padDecimal(p.remText,p.srem||0);
+      const remW=(3.3+0.55*rt.replace(".","").length+(rt.includes(".")?0.3:0))*0.44;
+      cols=Math.max(cols,remW+layoutW);
+    }
+    return {cols,rows:2+workRowCount(p)};
+  }
+  /* 横式・分数はマスなし。文字の大きさ=セル×0.72 として換算する */
+  if(p.kind==="frac"){
+    const fw=f=>(f.w?0.75:0)+Math.max(String(f.n).length,String(f.d).length)*0.7+0.45;
+    return {cols:(fw(p.aFrac)+fw(p.bFrac)+fw(p.ansFrac)+2.6)*0.72,rows:2.9*0.72};
+  }
+  const ans=p.ansText+(p.remText?" あまり "+p.remText:"");
+  const emW=t=>Array.from(String(t)).reduce((s2,c)=>s2+(c===" "?0.35:c==="."?0.3:/[0-9]/.test(c)?0.58:1),0);
+  return {cols:(emW(p.aText)+0.75+emW(p.bText)+1+emW(ans)+1.4)*0.72,rows:2.3*0.72};
+}
+/* 問題1つ分のHTML。cell=正方形マスの一辺(mm)、数字は cell×0.72 */
+function problemHTML(p,idx,showAns,cell,editable){
+  const fontMm=cell*0.72;
+  const numSize=Math.min(6,Math.max(4.2,cell*0.55));
+  let inner="";
+  if(p.kind==="v"){
+    const {aT,bT,ansT}=alignedTexts(p);
+    const layout=columnsFor([aT,bT,ansT]);
+    const gridW=layout.cols.reduce((s2,c)=>s2+colWidth(c,cell),0);
+    const opW=cell*0.7;
+    const wrap=(rowHtml,opChar)=>`<div style="display:flex;justify-content:flex-end;align-items:stretch">
+      <span class="cell opcell" style="width:${opW}mm;height:${cell}mm">${opChar?esc(opChar):""}</span>${rowHtml}</div>`;
+    let memo="";
+    if(state.memo && (p.op==="+"||p.op==="-"||p.op==="×")){
+      const mh=cell*0.38;
+      const cells=layout.cols.map(col=>
+        col.type==="dot"
+          ?`<span class="cell opcell dotcell" style="width:${colWidth(col,cell)}mm;height:${mh}mm"></span>`
+          :`<span class="cell memocell" style="width:${cell}mm;height:${mh}mm"></span>`).join("");
+      memo=`<div style="display:flex;justify-content:flex-end">
+        <span class="cell opcell" style="width:${opW}mm;height:${mh}mm"></span>
+        <div class="cellrow">${cells}</div></div>`;
+    }
+    const rule=`<div class="vrule" style="width:${opW+gridW}mm;margin:${cell*0.03}mm 0 ${cell*0.03}mm auto"></div>`;
+    let partial="";
+    const pr=state.steps?partialRows(p):0;
+    if(pr>0){
+      const empty=new Array(layout.cols.length).fill("");
+      for(let i=0;i<pr;i++) partial+=wrap(cellRowHTML(empty,layout,cell),"");
+      partial+=rule;
+    }
+    inner=`<div class="vcalc" style="font-size:${fontMm}mm">
+      ${memo}
+      ${wrap(cellRowHTML(placeInColumns(aT,layout),layout,cell),"")}
+      ${wrap(cellRowHTML(placeInColumns(bT,layout),layout,cell),p.op)}
+      ${rule}
+      ${partial}
+      ${wrap(cellRowHTML(showAns?placeInColumns(ansT,layout):new Array(layout.cols.length).fill(""),layout,cell,"anscell"),"")}
+    </div>`;
+  }else if(p.kind==="div"){
+    const aT=padDecimal(p.aText,p.sa||0);
+    const bT=padDecimal(p.bText,p.sb||0);
+    const layout=columnsFor([aT]);
+    const quotT=padDecimal(p.ansText,p.sans||0);
+    /* 商は、わられる数の位にそろえて右寄せ（小数点があれば位置を合わせる） */
+    const qCells=new Array(layout.cols.length).fill("");
+    if(showAns){
+      const placed=placeInColumns(quotT,columnsFor([aT,quotT]));
+      for(let i=0;i<Math.min(placed.length,qCells.length);i++)
+        qCells[qCells.length-1-i]=placed[placed.length-1-i];
+    }
+    /* あまりは商の左の空き（わる数の上）に赤で。左端で切れないよう左寄せし、
+       空きマス分まで使える幅に合わせて文字を縮める（マス自体は小さくならない） */
+    const remText=showAns&&p.remText?padDecimal(p.remText,p.srem||0):"";
+    const remUnits=3.3+0.55*remText.replace(".","").length+(remText.includes(".")?0.3:0);
+    let leadEmpty=0; while(leadEmpty<qCells.length&&qCells[leadEmpty]==="") leadEmpty++;
+    const remAvail=divisorUnits(bT)*cell+leadEmpty*cell;
+    const remFont=remText?Math.min(cell*0.44,remAvail/remUnits):0;
+    const remHtml=remText
+      ?`<span style="font-size:${remFont}mm;color:#c0392b;font-weight:700;white-space:nowrap;flex:none;position:relative;z-index:3">あまり ${esc(remText)}</span>`:"";
+    const empty=new Array(layout.cols.length).fill("");
+    let work="";
+    for(let i=0;i<workRowCount(p);i++) work+=cellRowHTML(empty,layout,cell);
+    const divW=divisorUnits(bT)*cell;
+    const divisorHtml=Array.from(bT).map(c=>
+      `<span style="display:inline-flex;align-items:center;justify-content:center;width:${c==="."?cell*0.3:cell*0.55}mm;height:${cell}mm">${esc(c)}</span>`).join("");
+    inner=`<div class="div-wrap" style="font-size:${fontMm}mm">
+      <div style="display:flex;align-items:center">
+        <span style="display:inline-flex;align-items:center;justify-content:flex-start;width:${divW}mm;height:${cell}mm;overflow:visible">${remHtml}</span>
+        <div>${cellRowHTML(qCells,layout,cell,"anscell")}</div>
+      </div>
+      <div class="div-main">
+        <span class="div-divisor" style="display:inline-flex;width:${divW}mm;height:${cell}mm;padding:0">${divisorHtml}</span>
+        <span class="div-dividend" style="padding:0;border:none">${cellRowHTML(placeInColumns(aT,layout),layout,cell)}</span>
+      </div>
+      <div style="display:flex">
+        <span style="display:inline-block;width:${divW}mm"></span>
+        <div>${work}</div>
+      </div>
+    </div>`;
+  }else if(p.kind==="frac"){
+    inner=`<div class="hcalc" style="font-size:${fontMm}mm">
+      ${fracHTML(p.aFrac)}<span>${esc(p.op)}</span>${fracHTML(p.bFrac)}<span>＝</span>
+      ${showAns?fracHTML(p.ansFrac,"ans"):`<span style="display:inline-block;width:${fontMm*1.6}mm"></span>`}
+    </div>`;
+  }else{ /* h: 横式 */
+    const ans=p.ansText+(p.remText?" あまり "+p.remText:"");
+    inner=`<div class="hcalc" style="font-size:${fontMm}mm;max-width:100%">
+      <span>${esc(p.aText)}</span><span>${esc(p.op)}</span><span>${esc(p.bText)}</span><span>＝</span>
+      ${showAns?`<span class="ans" style="white-space:nowrap">${esc(ans)}</span>`:`<span style="display:inline-block;width:${fontMm*1.8}mm"></span>`}
+    </div>`;
+  }
+  const edit=editable?`<button class="edit-btn" data-edit="${idx}" title="この問題を直す" aria-label="${idx+1}番の問題を直す">直す</button>`:"";
+  return `<div class="prob${editable?" editable":""}" data-idx="${idx}"${editable?` role="button" tabindex="0" title="タップするとこの問題を直せます"`:""}>
+    <span class="prob-num" style="width:${numSize}mm;height:${numSize}mm;font-size:${numSize*0.62}mm">${idx+1}</span>
+    ${edit}${inner}</div>`;
+}
+function sheetHTML(showAns,editable){
+  const land=state.orient==="landscape";
+  const pw=land?297:210, ph=land?210:297;
+  const margin=8;
+  const preset=currentPreset();
+  const title=state.title.trim()||(`${preset.grade}年　${preset.unit}　${preset.label}`);
+  const headH=state.fields?12.5:9.5, noteH=6.5;
+  const gridW=pw-margin*2, gridH=ph-margin*2-headH-noteH;
+  const gap=1.5;
+  /* 必要な列数×行数（正方形セル単位）の最大値から、配置ごとにセル一辺を計算し最大の配置を選ぶ */
+  const needCols=Math.max(...state.problems.map(p=>problemMetrics(p).cols));
+  const needRows=Math.max(...state.problems.map(p=>problemMetrics(p).rows));
+  /* マスなし（横式・分数）だけのときは、文字が大きくなりすぎないよう上限を下げる */
+  const cellCap=state.problems.some(p=>p.kind==="v"||p.kind==="div")?12.5:9.5;
+  let best=null;
+  for(const {cols,rows} of gridCandidates()){
+    const cardW=(gridW-gap*(cols-1))/cols, cardH=(gridH-gap*(rows-1))/rows;
+    /* カード内の余白：左右・上下とも合計2mm（番号・直すボタンは空き角に重ねる） */
+    const cell=Math.min(cellCap,(cardW-2)/needCols,(cardH-2)/needRows);
+    /* 同じ大きさなら、用紙の縦横比に近い配置を優先 */
+    const balance=-Math.abs(Math.log((cols/rows)/(gridW/gridH)));
+    if(!best||cell>best.cell+0.01||(Math.abs(cell-best.cell)<=0.01&&balance>best.balance))
+      best={cols,rows,cardW,cardH,cell,balance};
+  }
+  const {cols,rows,cardH}=best;
+  const cell=Math.max(4,best.cell);
+  const fields=state.fields?`<div class="sheet-fields">
+      <span>名前<span class="field" style="display:inline-block"></span></span>
+      <span>月　日<span class="field" style="display:inline-block;min-width:14mm"></span></span>
+      <span><span class="field score" style="display:inline-block"></span>点</span>
+    </div>`:"";
+  const probs=state.problems.map((p,i)=>problemHTML(p,i,showAns,cell,editable)).join("");
+  const titleText=title+(showAns?"　（答え）":"");
+  const titleAvail=gridW-(state.fields?84:0);
+  const titleFont=Math.max(3.6,Math.min(7,titleAvail/(Array.from(titleText).length*0.98)));
+  return `<div class="sheet-inner${state.grid?"":" no-grid"}" data-cell-mm="${cell.toFixed(2)}" data-cols="${cols}" data-rows="${rows}" style="padding:${margin}mm">
+    <div class="sheet-head" style="height:${headH}mm">
+      <div class="sheet-title" style="font-size:${titleFont}mm;white-space:nowrap">${esc(titleText)}</div>
+      ${fields}
+    </div>
+    <div class="sheet-note" style="height:${noteH}mm;font-size:3.8mm">${esc(preset.note||"")}</div>
+    <div class="grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},${cardH}mm);gap:${gap}mm;height:${gridH}mm">
+      ${probs}
+    </div>
+  </div>`;
+}
+function pageSize(){ return state.orient==="landscape"?{pw:297,ph:210}:{pw:210,ph:297}; }
+function render(){
+  ensureProblems();
+  const {pw,ph}=pageSize();
+  const sheet=$("sheet");
+  sheet.style.width=(pw*MM)+"px";
+  sheet.style.height=(ph*MM-2)+"px";
+  sheet.innerHTML=sheetHTML(state.showAns,true);
+  $("page-style").textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;
+  fitPreview(); requestAnimationFrame(fitPreview);
+  /* 問題カード全体がタップ領域（縮小表示でも押せる）。ボタンは目印 */
+  sheet.querySelectorAll(".prob.editable").forEach(el=>{
+    el.addEventListener("click",()=>editProblem(Number(el.dataset.idx)));
+    el.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); editProblem(Number(el.dataset.idx)); }
+    });
+  });
+}
+function fitPreview(){
+  const {pw,ph}=pageSize();
+  const frame=$("preview-frame");
+  const pad=parseFloat(getComputedStyle(frame).paddingLeft)||18;
+  const avail=Math.max(200,frame.clientWidth-pad*2);
+  const scale=Math.min(1,avail/(pw*MM));
+  const wrap=$("sheet-scale");
+  wrap.style.width=(pw*MM*scale)+"px";
+  wrap.style.height=(ph*MM*scale)+"px";
+  $("sheet").style.transform=`scale(${scale})`;
+}
+
+/* ---- 手入力で差し替え（アプリ内モーダル。prompt/alertは使わない） ---- */
+let editingIdx=null;
+function editProblem(idx){
+  editingIdx=idx;
+  const cur=state.problems[idx];
+  $("edit-title").textContent=`${idx+1}番の問題を直す`;
+  $("edit-input").value=`${cur.aText}${cur.op}${cur.bText}`;
+  $("edit-error").style.display="none";
+  $("edit-modal").classList.add("open");
+  setTimeout(()=>{ const i=$("edit-input"); i.focus(); i.select(); },30);
+}
+function closeEdit(){
+  editingIdx=null;
+  $("edit-modal").classList.remove("open");
+}
+function editError(msg){
+  const e=$("edit-error");
+  e.textContent=msg; e.style.display="block";
+  $("edit-input").focus(); $("edit-input").select();
+}
+function saveEdit(){
+  if(editingIdx==null) return;
+  const input=$("edit-input").value;
+  const m=input.replace(/\s/g,"").match(/^(\d+(?:\.\d+)?)([+\-×xX*÷\/])(\d+(?:\.\d+)?)$/);
+  if(!m){ editError("読み取れませんでした。「34+56」のように書いてください。"); return; }
+  const A=parseScaled(m[1]), B=parseScaled(m[3]);
+  let op=m[2];
+  if("xX*".includes(op)) op="×";
+  if(op==="/") op="÷";
+  let p;
+  if(op==="÷"){
+    if(B.v===0){ editError("0でわる問題は作れません。"); return; }
+    /* 商とあまりを整数演算で求める。整数どうしは商も整数（あまりは整数） */
+    const S=Math.max(A.s,B.s)+2;
+    const aS=A.v*Math.pow(10,S-A.s), bS=B.v*Math.pow(10,S-B.s);
+    const qV=(A.s===0&&B.s===0)
+      ? Math.floor(A.v/B.v)*100
+      : Math.floor(aS/bS*100); /* 小数は商を小数第2位まで切り捨て */
+    const remV=aS*100-bS*qV; /* あまり×10^(S+2) */
+    const remText=remV>0?fmtScaled(remV,S+2):null;
+    p={kind:"div",op,a:A.v,sa:A.s,b:B.v,sb:B.s,ans:qV,sans:2,
+      rem:remV,srem:S+2,aText:fmtScaled(A.v,A.s),bText:fmtScaled(B.v,B.s),
+      ansText:fmtScaled(qV,2),remText};
+    if(!verifyArithmetic(p)){
+      editError("このわり算は、答えがきれいに決まりませんでした。別の数で試してください。");
+      return;
+    }
+  }else{
+    p=makeV(op,A.v,A.s,B.v,B.s);
+    if(op==="-"&&p.ans<0){ editError("答えがマイナスになるひき算は、小学校では扱いません。"); return; }
+    if(!verifyArithmetic(p)){ editError("検算に合いませんでした。別の数で試してください。"); return; }
+  }
+  state.problems[editingIdx]=p;
+  closeEdit();
+  save(); render();
+}
+$("edit-save").addEventListener("click",saveEdit);
+$("edit-cancel").addEventListener("click",closeEdit);
+$("edit-modal").addEventListener("click",e=>{ if(e.target===$("edit-modal")) closeEdit(); });
+$("edit-input").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){ e.preventDefault(); saveEdit(); }
+  if(e.key==="Escape") closeEdit();
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&$("edit-modal").classList.contains("open")) closeEdit();
+});
+
+/* ================= 出力 ================= */
+function fillPrintRoot(withAnswers){
+  ensureProblems();
+  const {pw,ph}=pageSize();
+  const mk=showAns=>`<div class="sheet" style="width:${pw}mm;height:${ph-1}mm">${sheetHTML(showAns,false)}</div>`;
+  $("print-root").innerHTML=mk(false)+(withAnswers?mk(true):"");
+}
+function printSheet(withAnswers){
+  fillPrintRoot(withAnswers);
+  window.print();
+}
+window.addEventListener("beforeprint",()=>{
+  if(!$("print-root").innerHTML) fillPrintRoot(true);
+});
+window.addEventListener("afterprint",()=>{ $("print-root").innerHTML=""; });
+
+async function exportPNG(showAns){
+  ensureProblems();
+  if(typeof html2canvas==="undefined"){
+    alert("画像の作成に失敗しました。印刷・PDFをお試しください。");
+    return;
+  }
+  const {pw,ph}=pageSize();
+  const holder=document.createElement("div");
+  holder.style.cssText=`position:fixed;left:-10000px;top:0;width:${pw*MM}px;height:${ph*MM}px;background:#fff`;
+  holder.innerHTML=`<div class="sheet" style="position:relative;width:${pw*MM}px;height:${ph*MM}px;box-shadow:none">${sheetHTML(showAns,false)}</div>`;
+  document.body.appendChild(holder);
+  try{
+    const canvas=await html2canvas(holder.firstChild,{scale:2.5,backgroundColor:"#ffffff",logging:false});
+    const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
+    const file=new File([blob],showAns?"hissan-kotae.png":"hissan.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file]}); return; }
+      catch(e){ if(e&&e.name==="AbortError") return; }
+    }
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }finally{ holder.remove(); }
+}
+
+/* ================= UI配線 ================= */
+function buildGrades(){
+  $("grades").innerHTML=[2,3,4,5].map(g=>
+    `<button data-grade="${g}" aria-pressed="${g===state.grade}">${g}年</button>`).join("");
+  $("grades").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    state.grade=Number(b.dataset.grade);
+    const first=PRESETS.find(p=>p.grade===state.grade);
+    if(first && currentPreset().grade!==state.grade){
+      state.presetId=first.id; state.problems=null;
+    }
+    update();
+  }));
+}
+function buildPresets(){
+  const list=PRESETS.filter(p=>p.grade===state.grade);
+  let html="",lastUnit="";
+  for(const p of list){
+    if(p.unit!==lastUnit){ html+=`<div class="unit-label">${esc(p.unit)}</div>`; lastUnit=p.unit; }
+    html+=`<button data-preset="${p.id}" aria-pressed="${p.id===state.presetId}">${esc(p.label)}<small>${esc(p.sub)}</small></button>`;
+  }
+  $("presets").innerHTML=html;
+  $("presets").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    if(state.presetId!==b.dataset.preset){
+      state.presetId=b.dataset.preset; state.problems=null;
+    }
+    update();
+  }));
+  const preset=currentPreset();
+  $("preset-hint").textContent=`${preset.grade}年「${preset.unit}」の${preset.label}です。授業の進み具合に合わせて選んでください。`;
+}
+function syncUI(){
+  buildGrades(); buildPresets();
+  document.querySelectorAll("#counts button").forEach(b=>
+    b.setAttribute("aria-pressed",String(Number(b.dataset.count)===state.count)));
+  document.querySelectorAll("#orient button").forEach(b=>
+    b.setAttribute("aria-pressed",String(b.dataset.orient===state.orient)));
+  document.querySelectorAll("#memo button").forEach(b=>
+    b.setAttribute("aria-pressed",String((b.dataset.memo==="on")===state.memo)));
+  document.querySelectorAll("#grid button").forEach(b=>
+    b.setAttribute("aria-pressed",String((b.dataset.grid==="on")===state.grid)));
+  document.querySelectorAll("#steps button").forEach(b=>
+    b.setAttribute("aria-pressed",String((b.dataset.steps==="on")===state.steps)));
+  document.querySelectorAll("#fields button").forEach(b=>
+    b.setAttribute("aria-pressed",String((b.dataset.fields==="on")===state.fields)));
+  document.querySelectorAll("#showans button").forEach(b=>
+    b.setAttribute("aria-pressed",String((b.dataset.showans==="on")===state.showAns)));
+  if($("title-text").value!==state.title) $("title-text").value=state.title;
+}
+function update(){ save(); syncUI(); render(); }
+document.querySelectorAll("#counts button").forEach(b=>b.addEventListener("click",()=>{
+  state.count=Number(b.dataset.count); state.problems=null; update();
+}));
+document.querySelectorAll("#orient button").forEach(b=>b.addEventListener("click",()=>{
+  state.orient=b.dataset.orient; update();
+}));
+document.querySelectorAll("#memo button").forEach(b=>b.addEventListener("click",()=>{
+  state.memo=b.dataset.memo==="on"; update();
+}));
+document.querySelectorAll("#grid button").forEach(b=>b.addEventListener("click",()=>{
+  state.grid=b.dataset.grid==="on"; update();
+}));
+document.querySelectorAll("#steps button").forEach(b=>b.addEventListener("click",()=>{
+  state.steps=b.dataset.steps==="on"; update();
+}));
+document.querySelectorAll("#fields button").forEach(b=>b.addEventListener("click",()=>{
+  state.fields=b.dataset.fields==="on"; update();
+}));
+document.querySelectorAll("#showans button").forEach(b=>b.addEventListener("click",()=>{
+  state.showAns=b.dataset.showans==="on"; update();
+}));
+$("title-text").addEventListener("input",e=>{state.title=e.target.value;save();render();});
+$("regen-btn").addEventListener("click",()=>{
+  state.problems=generateProblems(state.presetId,state.count);
+  save(); render();
+});
+const menu=$("export-menu"),exportBtn=$("export-btn");
+exportBtn.addEventListener("click",e=>{
+  e.stopPropagation();
+  const open=menu.classList.toggle("open");
+  exportBtn.setAttribute("aria-expanded",String(open));
+});
+document.addEventListener("click",e=>{
+  if(!menu.contains(e.target)){ menu.classList.remove("open"); exportBtn.setAttribute("aria-expanded","false"); }
+});
+$("export-print-both").addEventListener("click",()=>{menu.classList.remove("open");printSheet(true);});
+$("export-print-prob").addEventListener("click",()=>{menu.classList.remove("open");printSheet(false);});
+$("export-png-prob").addEventListener("click",()=>{menu.classList.remove("open");exportPNG(false);});
+$("export-png-ans").addEventListener("click",()=>{menu.classList.remove("open");exportPNG(true);});
+window.addEventListener("resize",fitPreview);
+
+syncUI(); render();
+/* 検証用（画面には出ない） */
+window.__hissan={PRESETS,generateProblems,verifyArithmetic,problemKey,
+  setState:s=>{Object.assign(state,s);state.problems=null;update();}};
+</script>
+</body>
+</html>
