@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>ローマ字練習プリント｜無料で作成・印刷｜センセイボックス</title>
+<meta name="description" content="3年生のローマ字練習プリントを無料で作成・印刷。新しいきまり（本表・ヘボン式）と前の書き方（訓令式）の切替、パソコン入力モード、自分の言葉を打ち込むとローマ字問題に自動変換。答え付き、家庭学習にも。登録不要、データは端末の中だけ。">
+<meta name="keywords" content="ローマ字,ローマ字 練習,ローマ字 プリント,ローマ字プリント 無料,ローマ字表 印刷,小学3年生 国語 プリント,ヘボン式,訓令式,ローマ字入力 練習,家庭学習 国語,答え付き">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/romaji/">
+<meta property="og:title" content="ローマ字練習プリント｜センセイボックス">
+<meta property="og:description" content="言葉を選ぶだけ、打ち込むだけ。答え付きローマ字プリントを無料で作成・印刷。登録不要。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/romaji/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ローマ字練習プリント","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<style>
+  :root{
+    --paper:#faf7f0; --card:#fffdf8; --indigo:#2b4570; --indigo-dark:#1d3152;
+    --indigo-soft:#e8eef6; --indigo-border:#b8c7dc; --ink:#232a35; --muted:#5f6b7a;
+    --accent:#c2571b; --shadow:0 6px 24px rgba(43,69,112,.10); --radius:14px;
+    --font:"Hiragino Maru Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;
+  }
+  /* ローマ字表示用フォント Mali（SIL Open Font License 1.1、ライセンス全文は lib/OFL-Mali.txt）
+     Copyright 2018 The Mali Project Authors。a・gが丸と縦棒の手書き形で、小学校の指導字形に近い。
+     英字と長音記号だけをサブセットして埋め込み（外部読み込みなし）。 */
+  @font-face{font-family:"MaliRomaji";font-weight:400;font-display:block;src:url(data:font/woff2;base64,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) format("woff2")}
+  @font-face{font-family:"MaliRomaji";font-weight:700;font-display:block;src:url(data:font/woff2;base64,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) format("woff2")}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .app-header{background:var(--indigo);color:#fff;padding:16px 20px;border-bottom:4px solid var(--indigo-dark)}
+  .app-header-inner{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:.03em}
+  .brand p{margin:4px 0 0;font-size:.85rem;color:#dbe6f5}
+  .brand-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+  .back-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;text-decoration:none;flex-shrink:0}
+  .back-link:hover{background:rgba(255,255,255,.16)}
+  button{font-family:var(--font);font-size:.92rem;font-weight:700;padding:11px 16px;min-height:44px;border-radius:10px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;background:#fff;color:var(--indigo)}
+  button:active{transform:scale(.98)}
+  .export-wrap{position:relative}
+  .export-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:2px solid var(--indigo-border);border-radius:12px;box-shadow:var(--shadow);padding:8px;min-width:260px;z-index:50;display:none}
+  .export-menu.open{display:block}
+  .export-menu button{display:flex;width:100%;justify-content:flex-start;color:var(--ink);border:none;padding:12px}
+  .export-menu button:hover{background:var(--indigo-soft)}
+  .export-menu small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+  main{max-width:1400px;margin:0 auto;padding:18px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  main>*{min-width:0}
+  .panel{background:var(--card);border:1px solid #e7dfcf;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .panel h2{font-size:1rem;margin:18px 0 10px;color:var(--indigo)}
+  .panel h2:first-child{margin-top:0}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{border:2px solid var(--indigo-border);color:var(--ink);flex:1;flex-direction:column;gap:2px;padding:10px 6px;min-width:64px}
+  .seg button small{font-weight:400;color:var(--muted);font-size:.76rem}
+  .seg button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .preset-list{display:flex;flex-direction:column;gap:6px}
+  .preset-list button{justify-content:center;align-items:flex-start;flex-direction:column;gap:1px;text-align:left;border:2px solid #e3ddcf;color:var(--ink);font-weight:600;padding:10px 12px;min-height:44px}
+  .preset-list button small{display:block;font-weight:400;color:var(--muted);font-size:.76rem;margin-top:1px}
+  .preset-list button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  input[type="text"],textarea{width:100%;font-family:var(--font);font-size:1rem;padding:12px;border:2px solid var(--indigo-border);border-radius:10px;background:#fff;color:var(--ink)}
+  textarea{line-height:1.7;resize:vertical}
+  .hint{font-size:.82rem;color:var(--muted);line-height:1.6;margin:6px 0 0}
+  .big-btn{width:100%;background:var(--accent);color:#fff;font-size:1rem;padding:14px}
+  .sub-btn{width:100%;border:2px solid var(--indigo-border);color:var(--indigo);margin-top:8px}
+  #custom-preview{font-size:.85rem;line-height:1.8;color:var(--ink);background:var(--indigo-soft);border-radius:10px;padding:10px 12px;margin-top:8px;display:none;word-break:break-all}
+  .preview-col{position:sticky;top:18px}
+  @media (max-width:1250px){.preview-col{position:static}}
+  .preview-frame{background:#e9e2d2;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);overflow:hidden}
+  .sheet-scale{margin:0 auto;position:relative}
+  .sheet{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);position:absolute;left:0;top:0;transform-origin:top left;color:#232a35;will-change:transform}
+  .privacy,.about{max-width:1400px;margin:0 auto 18px;padding:0 18px;color:var(--muted);font-size:.88rem;line-height:1.8}
+  .about h2{font-size:1rem;color:var(--indigo)}
+  #print-root{display:none}
+  /* ---- プリント本体（mm実寸） ---- */
+  .sheet-inner{position:absolute;inset:0}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm}
+  .sheet-title{font-weight:800;color:#232a35;line-height:1.25}
+  .sheet-fields{display:flex;gap:3.5mm;font-size:3.4mm;flex:none;color:#232a35;white-space:nowrap}
+  .sheet-fields .field{border-bottom:0.35mm solid #888;padding:0 1.5mm 0.6mm;min-width:21mm}
+  .sheet-fields .field.score{min-width:13mm;text-align:right}
+  .sheet-note{color:#444;line-height:1.4}
+  .grid{display:grid}
+  .prob{position:relative;border:0.3mm solid #d8d2c2;border-radius:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:1mm}
+  .prob-num{position:absolute;left:1.4mm;top:1.2mm;border:0.35mm solid #999;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#555;font-weight:700;background:rgba(255,255,255,.92);z-index:2}
+  .prompt{font-weight:700;color:#232a35;line-height:1.25;text-align:center;white-space:nowrap}
+  .cellrow{display:flex;justify-content:center}
+  .cell{flex:none;display:flex;align-items:center;justify-content:center;border:0.25mm solid #c3d2e4;margin-left:-0.25mm;margin-top:-0.25mm;background:#fff;line-height:1;font-family:"Comic Sans MS","Segoe Print","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+  .cell:first-child{margin-left:0}
+  .cell.anscell{color:#c0392b;font-weight:700}
+  .cell.tracecell{color:#b9c6d8}
+  .ruled{display:block;flex:none}
+  .ruled text{font-family:"MaliRomaji","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+  .variants{font-family:"MaliRomaji",var(--font);color:#c0392b;text-align:center;line-height:1.35;word-break:break-all;max-width:96%}
+  .compare-ans{font-family:"MaliRomaji",var(--font);color:#c0392b;font-weight:700;text-align:center;line-height:1.4;white-space:nowrap}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    .preview-col{order:-1;position:static}
+    .preview-frame{padding:10px}
+    .export-menu{left:0;right:auto}
+  }
+  @media print{
+    body{background:#fff}
+    .app-header,main,.privacy,.about{display:none !important}
+    #print-root{display:block}
+    #print-root .sheet{position:relative;box-shadow:none;page-break-after:always;overflow:hidden}
+    #print-root .sheet:last-child{page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body>
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand-wrap">
+      <a href="../" class="back-link" title="トップへ戻る" aria-label="トップへ戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+    <div class="brand">
+      <h1>ローマ字練習プリント</h1>
+      <p>言葉を選ぶだけ、打ち込むだけ。答え付きプリントがすぐできます</p>
+    </div>
+    </div>
+    <div class="export-wrap">
+      <button id="export-btn" aria-haspopup="true" aria-expanded="false">出力する ▾</button>
+      <div class="export-menu" id="export-menu" role="menu">
+        <button id="export-print-both">印刷・PDF（問題と答え）<small>2ページで出ます。答え合わせ用にどうぞ</small></button>
+        <button id="export-print-prob">印刷・PDF（問題だけ）<small>配る用はこちら</small></button>
+        <button id="export-png-prob">画像（問題）<small>iPhone・iPadは「画像を保存」で写真へ</small></button>
+        <button id="export-png-ans">画像（答え）<small>答えのページを画像で保存します</small></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="設定">
+    <h2>書き方</h2>
+    <div class="seg" id="style">
+      <button data-style="hon" aria-pressed="true">新しいきまり<small>本表 shi・chi・tsu</small></button>
+      <button data-style="kunrei" aria-pressed="false">前の書き方<small>訓令式 si・ti・tu</small></button>
+    </div>
+    <div class="seg" id="style2" style="margin-top:8px">
+      <button data-style="compare" aria-pressed="false">ならべて比べる<small>答えに両方出ます</small></button>
+      <button data-style="pc" aria-pressed="false">パソコン入力<small>打つときの書き方</small></button>
+    </div>
+    <p class="hint">2025年12月の内閣告示で、ヘボン式に準ずる「本表」が基準になりました。教科書が前の書き方の学校は切り替えてください。</p>
+
+    <h2>のばす音（長音）</h2>
+    <div class="seg" id="long">
+      <button data-long="double" aria-pressed="true">重ねて書く<small>ou・aa・ei</small></button>
+      <button data-long="macron" aria-pressed="false">上に線を引く<small>ō・ā（eiはそのまま）</small></button>
+    </div>
+
+    <h2>練習の種類</h2>
+    <div class="preset-list" id="presets"></div>
+
+    <h2>自分の言葉で作る</h2>
+    <textarea id="custom" rows="5" placeholder="1行に1つ、ひらがなかカタカナで書いてください。例：&#10;しんじゅく&#10;がっこう&#10;せんせい"></textarea>
+    <button class="sub-btn" id="custom-btn">この言葉で問題を作る</button>
+    <div id="custom-preview"></div>
+    <p class="hint">打ち込むと、ローマ字に自動で直して問題にします。漢字は読み方で書いてください。</p>
+
+    <h2>出し方</h2>
+    <div class="seg" id="direction">
+      <button data-direction="kana2roma" aria-pressed="true">かな→ローマ字<small>書く練習</small></button>
+      <button data-direction="roma2kana" aria-pressed="false">ローマ字→かな<small>読む練習</small></button>
+      <button data-direction="trace" aria-pressed="false">なぞり書き<small>薄字をなぞる</small></button>
+    </div>
+
+    <h2>問題の数</h2>
+    <div class="seg" id="counts">
+      <button data-count="6" aria-pressed="false">6問<small>大きく</small></button>
+      <button data-count="9" aria-pressed="false">9問</button>
+      <button data-count="12" aria-pressed="true">12問<small>ふつう</small></button>
+      <button data-count="18" aria-pressed="false">18問<small>たくさん</small></button>
+    </div>
+
+    <h2>用紙の向き</h2>
+    <div class="seg" id="orient">
+      <button data-orient="portrait" aria-pressed="true">たて<small>A4</small></button>
+      <button data-orient="landscape" aria-pressed="false">よこ<small>A4</small></button>
+    </div>
+
+    <h2>書きこみ欄</h2>
+    <div class="seg" id="fields">
+      <button data-fields="on" aria-pressed="true">名前・日付・点数あり</button>
+      <button data-fields="off" aria-pressed="false">なし</button>
+    </div>
+    <div class="seg" id="capital" style="margin-top:8px">
+      <button data-capital="off" aria-pressed="true">小文字で書く</button>
+      <button data-capital="on" aria-pressed="false">頭を大文字に<small>名前・地名用</small></button>
+    </div>
+
+    <h2>答え</h2>
+    <div class="seg" id="showans">
+      <button data-showans="off" aria-pressed="true">かくす</button>
+      <button data-showans="on" aria-pressed="false">表示する<small>画面で確認用</small></button>
+    </div>
+
+    <h2>プリントの題名</h2>
+    <input type="text" id="title-text" maxlength="40">
+    <p class="hint">空にすると、練習の名前がそのまま題名になります。</p>
+
+    <h2>問題を作り直す</h2>
+    <button class="big-btn" id="regen-btn">新しい問題を作る</button>
+    <p class="hint">設定と問題は、この端末の中に自動保存されます。</p>
+  </section>
+
+  <section class="preview-col" aria-label="仕上がり">
+    <div class="preview-frame" id="preview-frame">
+      <div class="sheet-scale" id="sheet-scale">
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="about">
+  <h2>使い方</h2>
+  <p>練習の種類を選ぶか、自分の言葉を打ち込むだけで、答え付きのローマ字プリントができます。3年生の国語のローマ字単元や、パソコン入力の練習、おうちでの家庭学習にどうぞ。答えには、代表の書き方を大きく、ほかの書き方も小さく出ます。</p>
+  <h2>書き方のきまりについて</h2>
+  <p>新しいきまり（本表）では、し＝shi、ち＝chi、つ＝tsu、ふ＝fu、じ＝ji、しゃ＝sha、ちゃ＝cha、じゃ＝jaと書きます。「ん」はいつもn（shinbun）、つまる音は子音を重ねます（maccha、nicchoku）。のばす音は省略せず、重ねて書くか（ou・aa）、上に線を引いて書きます（ō・ā）。助詞の「は・へ・を」はwa・e・oです。駅名やパスポートの表記（Tokyo、Shimbashiなど）は従来の慣行で、間違いではありません。</p>
+</section>
+<p class="privacy">🔒 入力した言葉や設定は、この端末の中だけで使われます。インターネットに送られることはありません。登録もいりません。</p>
+<div id="print-root"></div>
+
+<script src="lib/html2canvas.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const MM=96/25.4;
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ================= ローマ字変換 =================
+   各かなに [新しいきまり（本表）, 前の書き方（訓令式）, パソコン入力] を持つ */
+const MORA_TEXT=`
+あ a a a|い i i i|う u u u|え e e e|お o o o
+か ka ka ka|き ki ki ki|く ku ku ku|け ke ke ke|こ ko ko ko
+さ sa sa sa|し shi si shi|す su su su|せ se se se|そ so so so
+た ta ta ta|ち chi ti chi|つ tsu tu tsu|て te te te|と to to to
+な na na na|に ni ni ni|ぬ nu nu nu|ね ne ne ne|の no no no
+は ha ha ha|ひ hi hi hi|ふ fu hu fu|へ he he he|ほ ho ho ho
+ま ma ma ma|み mi mi mi|む mu mu mu|め me me me|も mo mo mo
+や ya ya ya|ゆ yu yu yu|よ yo yo yo
+ら ra ra ra|り ri ri ri|る ru ru ru|れ re re re|ろ ro ro ro
+わ wa wa wa|を o wo wo|ゐ wi wi wi|ゑ we we we
+が ga ga ga|ぎ gi gi gi|ぐ gu gu gu|げ ge ge ge|ご go go go
+ざ za za za|じ ji zi ji|ず zu zu zu|ぜ ze ze ze|ぞ zo zo zo
+だ da da da|ぢ ji di di|づ zu du du|で de de de|ど do do do
+ば ba ba ba|び bi bi bi|ぶ bu bu bu|べ be be be|ぼ bo bo bo
+ぱ pa pa pa|ぴ pi pi pi|ぷ pu pu pu|ぺ pe pe pe|ぽ po po po
+きゃ kya kya kya|きゅ kyu kyu kyu|きょ kyo kyo kyo
+しゃ sha sya sha|しゅ shu syu shu|しょ sho syo sho
+ちゃ cha tya cha|ちゅ chu tyu chu|ちょ cho tyo cho
+にゃ nya nya nya|にゅ nyu nyu nyu|にょ nyo nyo nyo
+ひゃ hya hya hya|ひゅ hyu hyu hyu|ひょ hyo hyo hyo
+みゃ mya mya mya|みゅ myu myu myu|みょ myo myo myo
+りゃ rya rya rya|りゅ ryu ryu ryu|りょ ryo ryo ryo
+ぎゃ gya gya gya|ぎゅ gyu gyu gyu|ぎょ gyo gyo gyo
+じゃ ja zya ja|じゅ ju zyu ju|じょ jo zyo jo
+ぢゃ ja dya dya|ぢゅ ju dyu dyu|ぢょ jo dyo dyo
+びゃ bya bya bya|びゅ byu byu byu|びょ byo byo byo
+ぴゃ pya pya pya|ぴゅ pyu pyu pyu|ぴょ pyo pyo pyo
+ふぁ fa fa fa|ふぃ fi fi fi|ふぇ fe fe fe|ふぉ fo fo fo|ふゅ fyu fyu fyu
+うぃ wi wi wi|うぇ we we we|うぉ wo wo wo
+ゔぁ va va va|ゔぃ vi vi vi|ゔ vu vu vu|ゔぇ ve ve ve|ゔぉ vo vo vo|ゔゅ vyu vyu vyu
+てぃ ti ti thi|でぃ di di dhi|とぅ tu tu twu|どぅ du du dwu
+しぇ she sye she|ちぇ che tye che|じぇ je zye je
+つぁ tsa tsa tsa|つぃ tsi tsi tsi|つぇ tse tse tse|つぉ tso tso tso
+くぁ kwa kwa kwa|くぃ kwi kwi kwi|くぇ kwe kwe kwe|くぉ kwo kwo kwo|ぐぁ gwa gwa gwa
+すぃ si si swi|ずぃ zi zi zwi|てゅ tyu tyu tyu|でゅ dyu dyu dyu
+ぁ a a xa|ぃ i i xi|ぅ u u xu|ぇ e e xe|ぉ o o xo|ゃ ya ya xya|ゅ yu yu xyu|ょ yo yo xyo|ゎ wa wa xwa
+`;
+const MORA={};
+for(const part of MORA_TEXT.split(/[|\n]/)){
+  const t=part.trim(); if(!t) continue;
+  const [kana,hon,kun,pc]=t.split(/\s+/);
+  MORA[kana]={hon,kunrei:kun,pc};
+}
+const VOWEL_KANA={あ:"a",い:"i",う:"u",え:"e",お:"o"};
+const MACRON={a:"ā",i:"ī",u:"ū",e:"ē",o:"ō"};
+
+function toHiragana(s){
+  return String(s).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))
+    .replace(/ヰ/g,"ゐ").replace(/ヱ/g,"ゑ").replace(/ヲ/g,"を");
+}
+/* かな文字列をモーラ列に分ける。未知の文字はそのまま1単位 */
+function tokenize(input){
+  const s=toHiragana(String(input)).replace(/[\s　]/g,"");
+  const chars=Array.from(s);
+  const tokens=[];
+  for(let i=0;i<chars.length;i++){
+    const two=chars[i]+(chars[i+1]||"");
+    if(MORA[two]){ tokens.push({kana:two}); i++; continue; }
+    const c=chars[i];
+    if(c==="っ") tokens.push({kana:"っ",sokuon:true});
+    else if(c==="ん") tokens.push({kana:"ん",n:true});
+    else if(c==="ー") tokens.push({kana:"ー",choon:true});
+    else if(MORA[c]) tokens.push({kana:c});
+    else tokens.push({kana:c,raw:true});
+  }
+  /* 助詞：語末の「は」「へ」は wa / e（2文字以上のとき） */
+  if(tokens.length>=2){
+    const last=tokens[tokens.length-1];
+    if(last.kana==="は") last.particle="wa";
+    if(last.kana==="へ") last.particle="e";
+  }
+  return tokens;
+}
+function moraRomaji(tok,style){
+  if(tok.raw) return tok.kana;
+  if(tok.particle){
+    if(style==="pc") return tok.kana==="は"?"ha":"he";
+    return tok.particle;
+  }
+  return MORA[tok.kana][style];
+}
+function vowelOf(romaji){
+  const m=romaji.match(/[aiueo](?![aiueo])/);
+  return m?m[0]:null;
+}
+/* style: hon / kunrei / pc、longMode: double / macron */
+function convert(input,style,longMode){
+  const tokens=tokenize(input);
+  const parts=[]; /* {text, vowel, kana} */
+  for(let i=0;i<tokens.length;i++){
+    const tok=tokens[i];
+    if(tok.sokuon){
+      const next=tokens[i+1];
+      if(style==="pc"&&!next){ parts.push({text:"xtu",vowel:"u",kana:"っ"}); continue; }
+      if(!next){ parts.push({text:"'",vowel:null,kana:"っ"}); continue; }
+      const nr=next.n?"n":moraRomaji(next,style);
+      let head=nr[0];
+      if(nr.startsWith("ch")) head="c"; /* maccha / nicchoku */
+      if(/[aiueo]/.test(head)){ parts.push({text:"'",vowel:null,kana:"っ"}); continue; }
+      parts.push({text:head,vowel:null,kana:"っ",sokuonHead:true});
+      continue;
+    }
+    if(tok.n){
+      const next=tokens[i+1];
+      if(style==="pc"){ parts.push({text:"nn",vowel:null,kana:"ん"}); continue; }
+      const nr=next?moraRomaji(next,style):"";
+      const needApos=next&&(/^[aiueoy]/.test(nr)||next.n);
+      parts.push({text:needApos?"n'":"n",vowel:null,kana:"ん"});
+      continue;
+    }
+    if(tok.choon){
+      const prev=parts[parts.length-1];
+      if(style==="pc"){ parts.push({text:"-",vowel:null,kana:"ー"}); continue; }
+      if(prev&&prev.vowel){
+        if(longMode==="macron"){
+          prev.text=prev.text.slice(0,-1)+MACRON[prev.vowel];
+        }else{
+          parts.push({text:prev.vowel,vowel:prev.vowel,kana:"ー",longVowel:true});
+        }
+      }
+      continue;
+    }
+    const r=moraRomaji(tok,style);
+    /* 長音の母音かな（あいうえお単独）で前の母音をのばす場合 */
+    const isVowelKana=tok.kana.length===1&&VOWEL_KANA[tok.kana]&&!tok.particle;
+    if(isVowelKana&&style!=="pc"&&parts.length){
+      const prev=parts[parts.length-1];
+      const pv=prev.vowel, v=VOWEL_KANA[tok.kana];
+      const isLong=(pv===v)||(pv==="o"&&v==="u");
+      if(isLong&&longMode==="macron"){
+        prev.text=prev.text.slice(0,-1)+MACRON[pv];
+        prev.long=true;
+        continue;
+      }
+      if(isLong){ parts.push({text:r,vowel:v,kana:tok.kana,longVowel:true}); continue; }
+    }
+    parts.push({text:r,vowel:vowelOf(r),kana:tok.kana});
+  }
+  return parts.map(p=>p.text).join("");
+}
+/* パソコン入力の許容形（打ち方の組み合わせ） */
+const PC_ALT={
+  "し":["si"],"ち":["ti"],"つ":["tu"],"ふ":["hu"],"じ":["zi"],
+  "しゃ":["sya"],"しゅ":["syu"],"しょ":["syo"],
+  "ちゃ":["tya"],"ちゅ":["tyu"],"ちょ":["tyo"],
+  "じゃ":["zya","jya"],"じゅ":["zyu","jyu"],"じょ":["zyo","jyo"],
+  "しぇ":["sye"],"ちぇ":["tye"],"じぇ":["zye","jye"],
+  "てぃ":["ti"],"でぃ":["di"],"とぅ":["tu"],"どぅ":["du"],
+  "すぃ":["si"],"ずぃ":["zi"]
+};
+function pcVariants(input,rep){
+  const tokens=tokenize(input);
+  /* 各トークンの選択肢（代表＋別表記）を作り、組み合わせを列挙 */
+  const choices=tokens.map((tok,i)=>{
+    if(tok.sokuon){
+      const next=tokens[i+1];
+      if(!next) return ["xtu","ltu"];
+      const nr=next.n?"n":moraRomaji(next,"pc");
+      let head=nr.startsWith("ch")?"c":nr[0];
+      const alts=[head];
+      if(nr.startsWith("ch")) alts.push("t"); /* matcha式の打ち方もIMEでは通る */
+      alts.push("xtu","ltu");
+      return alts;
+    }
+    if(tok.n){
+      const next=tokens[i+1];
+      const nr=next?moraRomaji(next,"pc"):"";
+      /* 母音・y・な行の前は nn が必要。それ以外は n でも打てる */
+      if(next&&(/^[aiueoy]/.test(nr)||next.n)) return ["nn","n'"];
+      return ["nn","n"];
+    }
+    if(tok.choon) return ["-"];
+    if(tok.particle) return [moraRomaji(tok,"pc")];
+    const base=moraRomaji(tok,"pc");
+    const alts=[base,...(PC_ALT[tok.kana]||[])];
+    /* 長音の母音かな：ou⇔oo、ei⇔ee の打ち替え */
+    if(tok.kana.length===1&&VOWEL_KANA[tok.kana]&&i>0){
+      const prev=tokens[i-1];
+      if(!prev.sokuon&&!prev.n&&!prev.choon&&!prev.raw){
+        const pv=vowelOf(moraRomaji(prev,"pc")), v=VOWEL_KANA[tok.kana];
+        if(pv==="o"&&v==="u") alts.push("o","-");
+        if(pv==="e"&&v==="i") alts.push("e","-");
+        if(pv===v) alts.push("-");
+      }
+    }
+    return [...new Set(alts)];
+  });
+  let combos=[{text:"",score:0}];
+  for(const ch of choices){
+    const next=[];
+    for(const c of combos) ch.forEach((a,ai)=>{
+      const w=ai===0?0:(a==="xtu"||a==="ltu"?3:1);
+      next.push({text:c.text+a,score:c.score+w});
+    });
+    combos=next.slice(0,2000);
+  }
+  const seen=new Map();
+  for(const c of combos){
+    if(c.text===rep) continue;
+    if(!seen.has(c.text)||seen.get(c.text)>c.score) seen.set(c.text,c.score);
+  }
+  /* 訓令式寄りの打ち方（sinnzyuku等）は学校でよく見るので優先して出す */
+  const pref=convert(input,"kunrei","double").replace(/n'(?=[aiueoy])/g,"nn").replace(/n(?![aiueoy']|$)/g,"nn").replace(/n$/,"nn");
+  return [...seen.entries()].sort((a,b)=>
+      (a[1]-(a[0]===pref?2:0))-(b[1]-(b[0]===pref?2:0))||a[0].length-b[0].length||a[0].localeCompare(b[0]))
+    .slice(0,5).map(e=>e[0]);
+}
+function answerFor(word,style,longMode,capital){
+  const cap=s=>capital&&s?s[0].toUpperCase()+s.slice(1):s;
+  if(style==="compare"){
+    return {main:cap(convert(word,"hon",longMode)),
+      compare:{hon:cap(convert(word,"hon",longMode)),kunrei:cap(convert(word,"kunrei",longMode))},
+      variants:[]};
+  }
+  const main=cap(convert(word,style,longMode));
+  let variants=[];
+  if(style==="pc"){
+    variants=pcVariants(word,convert(word,"pc",longMode)).map(cap);
+  }else{
+    const other=style==="hon"?"kunrei":"hon";
+    const ov=cap(convert(word,other,longMode));
+    if(ov!==main) variants=[ov];
+  }
+  return {main,variants};
+}
+
+/* ================= プリセット ================= */
+const PRESETS=[
+  {id:"seion",label:"清音",sub:"さくら・すし・つきなど",note:"ローマ字で書きましょう。",
+   words:["さくら","すし","つき","ふね","はな","ゆき","そら","うみ","ほし","ねこ","いぬ","とり","やま","かわ","あめ","くも","もり","かぜ","しか","たこ"]},
+  {id:"daku",label:"濁音・半濁音",sub:"かぎ・ちず・ぱんなど",note:"ローマ字で書きましょう。",
+   words:["かぎ","ちず","ふじ","ぱん","ぶた","ごはん","だいこん","ばす","ぺん","じかん","ずぼん","でんき","かばん","ぼうし","ぴあの","たまご","うさぎ","かえる","でんわ","ばなな"]},
+  {id:"youon",label:"拗音（きゃ・しゃ・ちゃ）",sub:"きょう・しゃしん・ちゃわんなど",note:"小さい「ゃ・ゅ・ょ」に気をつけて書きましょう。",
+   words:["きょう","しゃしん","ちゃわん","じゃがいも","りゅう","きゃべつ","しゅくだい","ちょうちょ","じゅんび","りょこう","ひゃく","ぎゅうにゅう","びょういん","にほん","きゅうり","しゃぼん","ちゃいろ","じゅうす","りゅっく","ひょう"]},
+  {id:"sokuon",label:"促音・撥音（っ・ん）",sub:"がっこう・しんぶん・ほんやなど",note:"つまる音とはねる音に気をつけて書きましょう。",
+   words:["がっこう","きっぷ","ざっし","てっぱん","まっちゃ","にっちょく","しんぶん","かんぱい","ほんや","てんき","でんしゃ","さんぽ","りんご","かんじ","しんじゅく","きって","ずっと","ほん","せんせい","でんわ"]},
+  {id:"long",label:"長音（のばす音）",sub:"おかあさん・とうきょうなど",note:"のばす音を省略せずに書きましょう。",
+   words:["おかあさん","おとうさん","せんせい","とうきょう","おおきい","えいご","くうき","りゅう","びょういん","ぎゅうにゅう","こうえん","おねえさん","おにいさん","すうじ","けーき","らーめん","おばあさん","きょうしつ","でんしゃ","こうちょう"]},
+  {id:"words",label:"言葉まとめ",sub:"身のまわりの言葉いろいろ",note:"ローマ字で書きましょう。",
+   words:["がっこう","せんせい","ともだち","しゃしん","でんしゃ","きょうしつ","しゅくだい","りょこう","びょういん","しんぶん","ちゃわん","じゃがいも","とうきょう","おかあさん","きっぷ","ほんや","まっちゃ","ぎゅうにゅう","ちょうちょ","かんぱい"]},
+  {id:"name",label:"名前・地名（頭は大文字）",sub:"Ginza・Shinjukuなど",note:"頭の文字を大文字にして書きましょう。",capital:true,
+   words:["ぎんざ","しんじゅく","おおさか","きょうと","なごや","ふくおか","さっぽろ","ひろしま","せんだい","よこはま","かながわ","しずおか","にいがた","かごしま","おきなわ","あおもり","いわて","みやぎ","ふくしま","とちぎ"]},
+  {id:"pcwords",label:"パソコン入力の言葉",sub:"打つときの書き方で",note:"パソコンで打ち込む場合で書きましょう。",style:"pc",
+   words:["しんじゅく","がっこう","きょう","せんせい","でんしゃ","ちょっと","りゅう","ふじさん","ちゃわん","じゃがいも","ほんや","つづく","はなぢ","しゃしん","ちょうちょ","じゅんび","まっちゃ","きっぷ","とうきょう","おかあさん"]}
+];
+function currentPreset(){ return PRESETS.find(p=>p.id===state.presetId)||PRESETS[0]; }
+
+/* ================= 状態 ================= */
+const LS_KEY="senseibox_romaji_v1";
+const defaults={style:"hon",longMode:"double",presetId:"seion",customText:"",useCustom:false,
+  direction:"kana2roma",count:12,orient:"portrait",fields:true,capital:false,showAns:false,
+  title:"",words:null};
+let state={...defaults};
+try{
+  const saved=JSON.parse(localStorage.getItem(LS_KEY)||"null");
+  if(saved&&typeof saved==="object") state={...defaults,...saved};
+}catch(e){ state={...defaults}; }
+if(!PRESETS.some(p=>p.id===state.presetId)) state.presetId="seion";
+function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} }
+function shuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+function ensureWords(){
+  if(state.useCustom){
+    const lines=state.customText.split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,18);
+    state.words=lines.length?lines:["しんじゅく"];
+    return;
+  }
+  if(!Array.isArray(state.words)||!state.words.length)
+    state.words=shuffle(currentPreset().words).slice(0,state.count);
+}
+function effectiveCapital(){ return state.capital||!!currentPreset().capital&&!state.useCustom; }
+
+/* ================= シート描画 ================= */
+function problemData(word){
+  const capital=effectiveCapital();
+  const ans=answerFor(word,state.style,state.longMode,capital);
+  const kana=toHiragana(word);
+  return {word,kana,ans};
+}
+function gridCandidates(n){
+  const out=[];
+  for(let cols=1;cols<=n;cols++){
+    const rows=Math.ceil(n/cols);
+    if(cols*rows<n+cols) out.push({cols,rows});
+  }
+  return out;
+}
+function cellsHTML(text,cell,cls){
+  const chars=Array.from(text);
+  return `<div class="cellrow">${chars.map(c=>
+    `<span class="cell ${cls||""}" style="width:${cell}mm;height:${cell}mm;font-size:${cell*0.62}mm">${esc(c)}</span>`).join("")}</div>`;
+}
+function emptyCellsHTML(n,cell){
+  return `<div class="cellrow">${Array.from({length:n},()=>
+    `<span class="cell" style="width:${cell}mm;height:${cell}mm"></span>`).join("")}</div>`;
+}
+/* 4本線（上線・中上線・基準線・下線、等間隔）。基準線は赤い太線。
+   文字は同梱フォント Mali の字形のまま、伸縮なしで基準線に乗せる。
+   大きさは1つだけ決める：b・dの頭がほぼ上線に届く font-size = 帯1つ分(u)×2.20。
+   このとき小文字は中上線を少し超え、大文字・kは上線の少し下、tとi・jの点はその間、
+   g・j・p・q・yの下がりは下線の手前まで、という自然な字形の比率になる。 */
+const RULE_U=0.52;        /* 1帯の高さ = cell*RULE_U、帯全体はその3倍 */
+const RULE_CHAR_W=0.88;   /* 1文字分の幅 = cell*RULE_CHAR_W */
+const RULE_FONT=2.20;     /* フォントサイズ = u*RULE_FONT（全文字共通、伸縮なし） */
+function ruledHTML(text,cell,cls){
+  const chars=Array.from(text||"");
+  const u=cell*RULE_U, bandH=u*3, charW=cell*RULE_CHAR_W, pad=u*0.35;
+  const W=Math.max(charW,chars.length*charW)+pad*2, base=u*2;
+  const fill=cls==="anscell"?"#c0392b":cls==="tracecell"?"#b9c6d8":"#232a35";
+  const weight=cls==="anscell"?' font-weight="700"':"";
+  let s=`<svg class="ruled" width="${W.toFixed(2)}mm" height="${bandH.toFixed(2)}mm" viewBox="0 0 ${W.toFixed(2)} ${bandH.toFixed(2)}" aria-hidden="true">`;
+  for(let i=0;i<=chars.length;i++)
+    s+=`<line x1="${(pad+i*charW).toFixed(2)}" y1="0" x2="${(pad+i*charW).toFixed(2)}" y2="${bandH.toFixed(2)}" stroke="#dde7f2" stroke-width="0.18"/>`;
+  s+=`<line x1="0" y1="0.11" x2="${W.toFixed(2)}" y2="0.11" stroke="#8fb0d1" stroke-width="0.22"/>`;
+  s+=`<line x1="0" y1="${u.toFixed(2)}" x2="${W.toFixed(2)}" y2="${u.toFixed(2)}" stroke="#8fb0d1" stroke-width="0.22" stroke-dasharray="0.9 0.7"/>`;
+  s+=`<line x1="0" y1="${base.toFixed(2)}" x2="${W.toFixed(2)}" y2="${base.toFixed(2)}" stroke="#d43a2f" stroke-width="0.5"/>`;
+  s+=`<line x1="0" y1="${(bandH-0.11).toFixed(2)}" x2="${W.toFixed(2)}" y2="${(bandH-0.11).toFixed(2)}" stroke="#8fb0d1" stroke-width="0.22"/>`;
+  chars.forEach((c,i)=>{
+    if(c===" ") return;
+    const cx=pad+(i+0.5)*charW;
+    s+=`<text x="${cx.toFixed(2)}" y="${base.toFixed(2)}" text-anchor="middle" font-size="${(u*RULE_FONT).toFixed(2)}" fill="${fill}"${weight}>${esc(c)}</text>`;
+  });
+  return s+"</svg>";
+}
+function emptyRuledHTML(n,cell){ return ruledHTML(" ".repeat(Math.max(1,n)),cell,""); }
+function problemHTML(p,idx,showAns,cell){
+  const numSize=Math.max(4.5,Math.min(6,cell*0.62));
+  const promptFont=Math.max(4,Math.min(12,cell*0.78));
+  let inner="";
+  if(state.direction==="roma2kana"){
+    const prompt=state.style==="compare"?p.ans.compare.hon:p.ans.main;
+    const kanaChars=Array.from(p.kana);
+    inner=ruledHTML(prompt,cell,"")+
+      (showAns?cellsHTML(p.kana,cell,"anscell"):emptyCellsHTML(kanaChars.length,cell));
+  }else if(state.direction==="trace"){
+    const main=state.style==="compare"?p.ans.compare.hon:p.ans.main;
+    inner=`<div class="prompt" style="font-size:${promptFont}mm">${esc(p.kana)}</div>`+
+      ruledHTML(main,cell,"tracecell")+
+      (showAns?ruledHTML(main,cell,"anscell"):emptyRuledHTML(Array.from(main).length,cell));
+  }else{
+    const main=state.style==="compare"?p.ans.compare.hon:p.ans.main;
+    inner=`<div class="prompt" style="font-size:${promptFont}mm">${esc(p.kana)}</div>`+
+      (showAns?ruledHTML(main,cell,"anscell"):emptyRuledHTML(Array.from(main).length,cell));
+    if(showAns&&state.style==="compare"){
+      inner+=`<div class="compare-ans" style="font-size:${Math.max(3,cell*0.4)}mm">新しいきまり ${esc(p.ans.compare.hon)}<br>前の書き方 ${esc(p.ans.compare.kunrei)}</div>`;
+    }else if(showAns&&p.ans.variants.length){
+      const label=state.style==="pc"?"ほかの打ち方も正解":"ほかの書き方";
+      inner+=`<div class="variants" style="font-size:${Math.max(2.7,cell*0.34)}mm">${label}：${p.ans.variants.map(esc).join(" / ")}</div>`;
+    }
+  }
+  return `<div class="prob">
+    <span class="prob-num" style="width:${numSize}mm;height:${numSize}mm;font-size:${numSize*0.62}mm">${idx+1}</span>
+    ${inner}</div>`;
+}
+function sheetHTML(showAns){
+  ensureWords();
+  const land=state.orient==="landscape";
+  const pw=land?297:210, ph=land?210:297;
+  const margin=7;
+  const preset=currentPreset();
+  const styleLabel={hon:"新しいきまり",kunrei:"前の書き方",compare:"ならべて比べる",pc:"パソコン入力"}[state.style];
+  const baseTitle=state.useCustom?"ローマ字の練習":preset.label;
+  const title=(state.title.trim()||baseTitle)+(showAns?"　（答え）":"");
+  const note=state.direction==="roma2kana"?"ローマ字を読んで、ひらがなで書きましょう。"
+    :state.direction==="trace"?"薄い字をなぞって、下の4本線にも書いてみましょう。赤い線が基準線です。"
+    :(state.style==="pc"?"パソコンで打ち込む場合で書きましょう。"
+      :state.style==="compare"?"新しいきまりで書きましょう。答えには前の書き方も出ます。"
+      :(state.useCustom?"ローマ字で書きましょう。":(preset.note||"ローマ字で書きましょう。")));
+  const headH=state.fields?11:8.5, noteH=5.5;
+  const gridW=pw-margin*2, gridH=ph-margin*2-headH-noteH;
+  const gap=1.5;
+  const probs=state.words.map(problemData);
+  const needCols=Math.max(...probs.map(p=>{
+    if(state.direction==="roma2kana") return Math.max(Array.from(p.kana).length,Array.from(p.ans.main).length*RULE_CHAR_W+0.4);
+    const main=state.style==="compare"?p.ans.compare.hon:p.ans.main;
+    return Math.max(Array.from(main).length*RULE_CHAR_W+0.4,Array.from(p.kana).length*0.9);
+  }));
+  /* 4本線の帯は cell*1.56。問題文＋帯＋（答えの併記）分 */
+  const needRows=state.direction==="trace"?4.15:(state.style==="compare"?3.7:(probs.some(p=>p.ans.variants.length)?3.35:2.6));
+  let best=null;
+  for(const {cols,rows} of gridCandidates(probs.length)){
+    const cardW=(gridW-gap*(cols-1))/cols, cardH=(gridH-gap*(rows-1))/rows;
+    const cell=Math.min(18,(cardW-2.5)/needCols,(cardH-2.5)/needRows);
+    const balance=-Math.abs(Math.log((cols/rows)/(gridW/gridH)));
+    if(!best||cell>best.cell+0.01||(Math.abs(cell-best.cell)<=0.01&&balance>best.balance))
+      best={cols,rows,cardW,cardH,cell,balance};
+  }
+  const {cols,rows,cardH}=best;
+  const cell=Math.max(3.5,best.cell);
+  const fields=state.fields?`<div class="sheet-fields">
+      <span>名前<span class="field" style="display:inline-block"></span></span>
+      <span>月　日<span class="field" style="display:inline-block;min-width:14mm"></span></span>
+      <span><span class="field score" style="display:inline-block"></span>点</span>
+    </div>`:"";
+  const titleAvail=gridW-(state.fields?84:0);
+  const titleFont=Math.max(3.6,Math.min(7,titleAvail/(Array.from(title).length*0.98)));
+  const body=probs.map((p,i)=>problemHTML(p,i,showAns,cell)).join("");
+  return `<div class="sheet-inner" data-cell-mm="${cell.toFixed(2)}" data-cols="${cols}" data-rows="${rows}" style="padding:${margin}mm">
+    <div class="sheet-head" style="height:${headH}mm">
+      <div class="sheet-title" style="font-size:${titleFont}mm;white-space:nowrap">${esc(title)}</div>
+      ${fields}
+    </div>
+    <div class="sheet-note" style="height:${noteH}mm;font-size:3.8mm">${esc(note)}（${esc(styleLabel)}）</div>
+    <div class="grid" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},${cardH}mm);gap:${gap}mm;height:${gridH}mm">
+      ${body}
+    </div>
+  </div>`;
+}
+function pageSize(){ return state.orient==="landscape"?{pw:297,ph:210}:{pw:210,ph:297}; }
+function render(){
+  ensureWords();
+  const {pw,ph}=pageSize();
+  const sheet=$("sheet");
+  sheet.style.width=(pw*MM)+"px";
+  sheet.style.height=(ph*MM-2)+"px";
+  sheet.innerHTML=sheetHTML(state.showAns);
+  $("page-style").textContent=`@page{size:${pw}mm ${ph}mm;margin:0}`;
+  fitPreview(); requestAnimationFrame(fitPreview);
+  updateCustomPreview();
+}
+function fitPreview(){
+  const {pw,ph}=pageSize();
+  const frame=$("preview-frame");
+  const pad=parseFloat(getComputedStyle(frame).paddingLeft)||18;
+  const avail=Math.max(200,frame.clientWidth-pad*2);
+  const scale=Math.min(1,avail/(pw*MM));
+  const wrap=$("sheet-scale");
+  wrap.style.width=(pw*MM*scale)+"px";
+  wrap.style.height=(ph*MM*scale)+"px";
+  $("sheet").style.transform=`scale(${scale})`;
+}
+function updateCustomPreview(){
+  const box=$("custom-preview");
+  const lines=state.customText.split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,18);
+  if(!lines.length){ box.style.display="none"; box.innerHTML=""; return; }
+  box.style.display="block";
+  box.innerHTML="<b>変換の確認</b><br>"+lines.map(w=>{
+    const a=answerFor(w,state.style,state.longMode,effectiveCapital());
+    const main=state.style==="compare"?`${a.compare.hon}（前の書き方 ${a.compare.kunrei}）`:a.main;
+    const v=a.variants.length?` <span style="color:#5f6b7a">/ ${a.variants.map(esc).join(" / ")}</span>`:"";
+    return `${esc(toHiragana(w))} → ${esc(main)}${v}`;
+  }).join("<br>");
+}
+
+/* ================= 出力 ================= */
+function fillPrintRoot(withAnswers){
+  ensureWords();
+  const {pw,ph}=pageSize();
+  const mk=showAns=>`<div class="sheet" style="width:${pw}mm;height:${ph-1}mm">${sheetHTML(showAns)}</div>`;
+  $("print-root").innerHTML=mk(false)+(withAnswers?mk(true):"");
+}
+function printSheet(withAnswers){ fillPrintRoot(withAnswers); window.print(); }
+window.addEventListener("beforeprint",()=>{ if(!$("print-root").innerHTML) fillPrintRoot(true); });
+window.addEventListener("afterprint",()=>{ $("print-root").innerHTML=""; });
+async function exportPNG(showAns){
+  ensureWords();
+  if(typeof html2canvas==="undefined"){ alert("画像の作成に失敗しました。印刷・PDFをお試しください。"); return; }
+  const {pw,ph}=pageSize();
+  const holder=document.createElement("div");
+  holder.style.cssText=`position:fixed;left:-10000px;top:0;width:${pw*MM}px;height:${ph*MM}px;background:#fff`;
+  holder.innerHTML=`<div class="sheet" style="position:relative;width:${pw*MM}px;height:${ph*MM}px;box-shadow:none">${sheetHTML(showAns)}</div>`;
+  document.body.appendChild(holder);
+  try{
+    const canvas=await html2canvas(holder.firstChild,{scale:2.5,backgroundColor:"#ffffff",logging:false});
+    const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
+    const file=new File([blob],showAns?"romaji-kotae.png":"romaji.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file]}); return; }
+      catch(e){ if(e&&e.name==="AbortError") return; }
+    }
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }finally{ holder.remove(); }
+}
+
+/* ================= UI配線 ================= */
+function segWire(id,attr,fn){
+  document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>fn(b.dataset[attr])));
+}
+function syncUI(){
+  $("presets").innerHTML=PRESETS.map(p=>
+    `<button data-preset="${p.id}" aria-pressed="${!state.useCustom&&p.id===state.presetId}">${esc(p.label)}<small>${esc(p.sub)}</small></button>`).join("");
+  $("presets").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    const p=PRESETS.find(x=>x.id===b.dataset.preset);
+    state.presetId=p.id; state.useCustom=false; state.words=null;
+    if(p.style) state.style=p.style;
+    update();
+  }));
+  const mark=(sel,val)=>document.querySelectorAll(sel).forEach(b=>
+    b.setAttribute("aria-pressed",String(Object.values(b.dataset)[0]===val)));
+  mark("#style button, #style2 button",state.style);
+  mark("#long button",state.longMode);
+  mark("#direction button",state.direction);
+  mark("#counts button",String(state.count));
+  mark("#orient button",state.orient);
+  mark("#fields button",state.fields?"on":"off");
+  mark("#capital button",state.capital?"on":"off");
+  mark("#showans button",state.showAns?"on":"off");
+  if($("title-text").value!==state.title) $("title-text").value=state.title;
+  if($("custom").value!==state.customText) $("custom").value=state.customText;
+}
+function update(){ save(); syncUI(); render(); }
+segWire("style","style",v=>{state.style=v;update();});
+segWire("style2","style",v=>{state.style=v;update();});
+segWire("long","long",v=>{state.longMode=v;update();});
+segWire("direction","direction",v=>{state.direction=v;update();});
+segWire("counts","count",v=>{state.count=Number(v);if(!state.useCustom)state.words=null;update();});
+segWire("orient","orient",v=>{state.orient=v;update();});
+segWire("fields","fields",v=>{state.fields=v==="on";update();});
+segWire("capital","capital",v=>{state.capital=v==="on";update();});
+segWire("showans","showans",v=>{state.showAns=v==="on";update();});
+$("title-text").addEventListener("input",e=>{state.title=e.target.value;save();render();});
+$("custom").addEventListener("input",e=>{state.customText=e.target.value;save();updateCustomPreview();});
+$("custom-btn").addEventListener("click",()=>{
+  state.customText=$("custom").value;
+  state.useCustom=true; state.words=null; update();
+});
+$("regen-btn").addEventListener("click",()=>{
+  if(state.useCustom){ state.words=null; }
+  else state.words=shuffle(currentPreset().words).slice(0,state.count);
+  update();
+});
+const menu=$("export-menu"),exportBtn=$("export-btn");
+exportBtn.addEventListener("click",e=>{
+  e.stopPropagation();
+  const open=menu.classList.toggle("open");
+  exportBtn.setAttribute("aria-expanded",String(open));
+});
+document.addEventListener("click",e=>{
+  if(!menu.contains(e.target)){ menu.classList.remove("open"); exportBtn.setAttribute("aria-expanded","false"); }
+});
+$("export-print-both").addEventListener("click",()=>{menu.classList.remove("open");printSheet(true);});
+$("export-print-prob").addEventListener("click",()=>{menu.classList.remove("open");printSheet(false);});
+$("export-png-prob").addEventListener("click",()=>{menu.classList.remove("open");exportPNG(false);});
+$("export-png-ans").addEventListener("click",()=>{menu.classList.remove("open");exportPNG(true);});
+window.addEventListener("resize",fitPreview);
+
+syncUI(); render();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>render());
+/* 検証用（画面には出ない） */
+window.__romaji={convert,answerFor,pcVariants,PRESETS,
+  setState:s=>{Object.assign(state,s);state.words=null;update();}};
+</script>
+</body>
+</html>
