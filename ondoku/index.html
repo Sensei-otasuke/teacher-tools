@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>音読カードメーカー｜1か月分を無料で作成・印刷｜センセイボックス</title>
+<meta name="description" content="低学年用の2週間カードから、1か月分の音読カードまで。学年に合わせた形を選ぶだけで、日付・読んだところ・回数・ふりかえり・おうちの人のサイン欄がそろった音読カードを無料で作成して印刷できます。列の名前は学校のカードに合わせて変えられます。登録不要、データは端末の中だけ。">
+<meta name="keywords" content="音読カード,音読カード テンプレート,音読カード 印刷,音読カード 無料,音読表,音読 記録表,おんどくカード,家庭学習 音読,宿題 音読カード">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/ondoku/">
+<meta property="og:title" content="音読カードメーカー｜センセイボックス">
+<meta property="og:description" content="学年に合わせた形を選ぶだけ。1か月分の音読カードを無料で作成・印刷。登録不要。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/ondoku/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"音読カードメーカー","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<style>
+  :root{
+    --paper:#faf7f0; --card:#fffdf8; --indigo:#2b4570; --indigo-dark:#1d3152;
+    --indigo-soft:#e8eef6; --indigo-border:#b8c7dc; --ink:#232a35; --muted:#5f6b7a;
+    --accent:#c2571b; --shadow:0 6px 24px rgba(43,69,112,.10); --radius:14px;
+    --font:"Hiragino Maru Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .app-header{background:var(--indigo);color:#fff;padding:16px 20px;border-bottom:4px solid var(--indigo-dark)}
+  .app-header-inner{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:.03em}
+  .brand p{margin:4px 0 0;font-size:.85rem;color:#dbe6f5}
+  .brand-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+  .back-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;text-decoration:none;flex-shrink:0}
+  .back-link:hover{background:rgba(255,255,255,.16)}
+  button{font-family:var(--font);font-size:.92rem;font-weight:700;padding:11px 16px;min-height:44px;border-radius:10px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;background:#fff;color:var(--indigo)}
+  button:active{transform:scale(.98)}
+  .export-wrap{position:relative}
+  .export-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:2px solid var(--indigo-border);border-radius:12px;box-shadow:var(--shadow);padding:8px;min-width:260px;z-index:50;display:none}
+  .export-menu.open{display:block}
+  .export-menu button{display:flex;width:100%;justify-content:flex-start;color:var(--ink);border:none;padding:12px}
+  .export-menu button:hover{background:var(--indigo-soft)}
+  .export-menu small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+  main{max-width:1400px;margin:0 auto;padding:18px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  main>*{min-width:0}
+  .panel{background:var(--card);border:1px solid #e7dfcf;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .panel h2{font-size:1rem;margin:18px 0 10px;color:var(--indigo)}
+  .panel h2:first-child{margin-top:0}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{border:2px solid var(--indigo-border);color:var(--ink);flex:1;flex-direction:column;gap:2px;padding:10px 6px;min-width:64px}
+  .seg button small{font-weight:400;color:var(--muted);font-size:.76rem}
+  .seg button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .seg.grid2{display:grid;grid-template-columns:1fr 1fr}
+  .seg button:disabled{opacity:.4;cursor:default}
+  input[type="text"],input[type="date"]{width:100%;font-family:var(--font);font-size:1rem;padding:12px;border:2px solid var(--indigo-border);border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+  .hint{font-size:.82rem;color:var(--muted);line-height:1.6;margin:6px 0 0}
+  .hint.warn{color:#b3540e;font-weight:700}
+  .field-row{display:grid;grid-template-columns:1fr 84px 84px;gap:8px}
+  .field-row label{font-size:.8rem;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #e7dfcf}
+  .toggle-row:last-child{border-bottom:none}
+  .toggle-row .t-label{font-weight:700;font-size:.92rem}
+  .toggle-row .t-label small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:1px}
+  .toggle-btn{flex:none;min-width:84px;border:2px solid var(--indigo-border);color:var(--muted)}
+  .toggle-btn[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo);color:var(--indigo)}
+  .col-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .col-row input{flex:1;min-width:0;padding:10px 12px}
+  .col-row .toggle-btn{min-width:76px}
+  .col-row .fixed-tag{flex:none;min-width:76px;text-align:center;font-size:.78rem;color:var(--muted);font-weight:700}
+  .col-row.off input{opacity:.45}
+  .preview-col{position:sticky;top:18px}
+  @media (max-width:1250px){.preview-col{position:static}}
+  .preview-frame{background:#e9e2d2;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);overflow:hidden}
+  .sheet-scale{margin:0 auto;position:relative}
+  .sheet{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);position:absolute;left:0;top:0;transform-origin:top left;color:#232a35;will-change:transform}
+  .privacy,.about{max-width:1400px;margin:0 auto 18px;padding:0 18px;color:var(--muted);font-size:.88rem;line-height:1.8}
+  .about h2{font-size:1rem;color:var(--indigo)}
+  #print-root{display:none}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:var(--indigo-dark);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;font-size:.92rem;opacity:0;pointer-events:none;transition:.25s;z-index:200;max-width:calc(100vw - 32px);text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---- カード本体（mm実寸。用紙いっぱいに広げる） ---- */
+  .sheet-inner{position:absolute;inset:0}
+  .cards{display:flex;width:100%;height:100%}
+  .cards.stack{flex-direction:column}
+  .card-box{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+  .cut-line{flex:none;position:relative;border-top:0.35mm dashed #999}
+  .cut-line.v{border-top:none;border-left:0.35mm dashed #999}
+  .cut-line .scissors{position:absolute;left:2mm;top:-2.6mm;font-size:4mm;color:#777;background:#fff;padding:0 1mm;line-height:1}
+  .cut-line.v .scissors{left:-2.8mm;top:2mm}
+  .card-head{display:flex;align-items:flex-end;justify-content:space-between;gap:4mm;flex:none}
+  .card-title{font-weight:800;line-height:1.15;white-space:nowrap;color:#2b4570}
+  .card-fields{display:flex;gap:3mm;align-items:flex-end;white-space:nowrap;color:#232a35;flex:none}
+  .card-fields .f-line{display:inline-block;border-bottom:0.35mm solid #888;text-align:center;padding:0 1mm 0.4mm}
+  .meate{display:flex;align-items:flex-end;gap:2mm;flex:none;color:#232a35;padding-bottom:2mm}
+  .meate .m-label{font-weight:800;white-space:nowrap;color:#2b4570}
+  .meate .m-line{flex:1;border-bottom:0.35mm solid #888;min-height:1.2em;padding:0 1mm 0.3mm}
+  .tables{display:flex;flex:1;min-height:0}
+  .otable{display:grid;min-width:0}
+  .ocell{border-right:0.3mm solid #9db2cc;border-bottom:0.3mm solid #9db2cc;display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center;line-height:1.25;color:#232a35;background:#fff}
+  .ocell.first-col{border-left:0.45mm solid #5b7aa6}
+  .ocell.head{background:#e8eef6;font-weight:800;color:#1d3152;border-top:0.45mm solid #5b7aa6;border-bottom:0.45mm solid #5b7aa6;padding:0 0.6mm}
+  .ocell.last-row{border-bottom:0.45mm solid #5b7aa6}
+  .ocell.stripe{background:#f7f9fc}
+  .ocell.sat{background:#eaf2fd}
+  .ocell.sun{background:#fdeeee}
+  .ocell.date-cell{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  .ocell.date-cell.sat{color:#1d5fc4}
+  .ocell.date-cell.sun{color:#c0392b}
+  .ocell.date-cell.blank{color:#c3ccd8;font-weight:400}
+  .ocell .marks{color:#aebacd;letter-spacing:0.04em;white-space:nowrap}
+  .circles{display:flex;align-items:center;justify-content:center}
+  .circles .c{border:0.35mm solid #7d93b5;border-radius:50%;background:#fff;flex:none}
+  .card-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:4mm;color:#444}
+  .meter{display:flex;align-items:center;gap:1.2mm;flex:none;color:#444}
+  .meter .m-label2{font-weight:800;color:#2b4570;white-space:nowrap}
+  .meter .star{color:#e08a1e;line-height:1}
+  /* かわいいデザイン（白黒印刷でも読める濃さ） */
+  .design-cute .card-title{color:#b03a6b}
+  .design-cute .meate .m-label,.design-cute .meter .m-label2{color:#b03a6b}
+  .design-cute .ocell{border-color:#d9a7b8}
+  .design-cute .ocell.first-col{border-left-color:#c27a97}
+  .design-cute .ocell.head{background:#fdeef2;color:#6e2442;border-top-color:#c27a97;border-bottom-color:#c27a97}
+  .design-cute .ocell.last-row{border-bottom-color:#c27a97}
+  .design-cute .ocell.stripe{background:#fdf7f9}
+  .design-cute .ocell.sat{background:#e6f4f1}
+  .design-cute .ocell.sun{background:#fdeeee}
+  .design-cute .circles .c{border-color:#c27a97}
+  .design-cute .ocell .marks{color:#d3a9bb}
+
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    .preview-col{order:-1;position:static}
+    .preview-frame{padding:10px}
+    .export-menu{left:auto;right:0;min-width:min(260px,calc(100vw - 40px))}
+  }
+  @media print{
+    body{background:#fff}
+    .app-header,main,.privacy,.about,#toast{display:none !important}
+    #print-root{display:block}
+    #print-root .sheet{position:relative;box-shadow:none;page-break-after:always;overflow:hidden}
+    #print-root .sheet:last-child{page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body>
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand-wrap">
+      <a href="../" class="back-link" title="トップへ戻る" aria-label="トップへ戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+    <div class="brand">
+      <h1>音読カードメーカー</h1>
+      <p>1か月分がすぐできます</p>
+    </div>
+    </div>
+    <div class="export-wrap">
+      <button id="export-btn" aria-haspopup="true" aria-expanded="false">出力する ▾</button>
+      <div class="export-menu" id="export-menu" role="menu">
+        <button id="export-print">印刷・PDF<small>A4・1ページで出ます。配る用はこちら</small></button>
+        <button id="export-png">画像<small>iPhone・iPadは「画像を保存」で写真へ</small></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="設定">
+    <h2>学年に合わせた形</h2>
+    <div class="seg grid2" id="presets">
+      <button data-preset="low" aria-pressed="false">低学年用<small>2週間・ひらがな</small></button>
+      <button data-preset="mid" aria-pressed="true">中学年用<small>1か月・ふりかえり3つ</small></button>
+      <button data-preset="high" aria-pressed="false">高学年用<small>1か月・ページ記入</small></button>
+      <button data-preset="weekly" aria-pressed="false">1週間用<small>ひとこと欄・先生欄つき</small></button>
+    </div>
+    <p class="hint">選ぶと完成形が入ります。あとは学校のカードに合わせて直すだけです。</p>
+
+    <h2>期間</h2>
+    <div class="seg" id="rows">
+      <button data-rows="7" aria-pressed="false">1週間<small>7日分</small></button>
+      <button data-rows="14" aria-pressed="false">2週間<small>14日分</small></button>
+      <button data-rows="20" aria-pressed="false">20日分</button>
+      <button data-rows="31" aria-pressed="true">1か月<small>31日分</small></button>
+    </div>
+
+    <h2>はじめの日（入れると日付が自動で入ります）</h2>
+    <input type="date" id="start-date">
+    <div class="toggle-row">
+      <span class="t-label">土日の色分け<small>土曜は青、日曜は赤で表示します</small></span>
+      <button class="toggle-btn" id="weekend-color" aria-pressed="true">する</button>
+    </div>
+    <div class="toggle-row">
+      <span class="t-label">土日をとばす<small>平日だけの日付にします</small></span>
+      <button class="toggle-btn" id="skip-weekend" aria-pressed="false">しない</button>
+    </div>
+    <p class="hint">空のままなら、日付は手書き欄になります。祝日の色分けはしません。</p>
+
+    <h2>用紙</h2>
+    <div class="seg" id="orient">
+      <button data-orient="landscape" aria-pressed="true">よこ<small>A4・1か月分におすすめ</small></button>
+      <button data-orient="portrait" aria-pressed="false">たて<small>A4</small></button>
+    </div>
+    <div class="seg" id="copies" style="margin-top:8px">
+      <button data-copies="1" aria-pressed="true">1枚に1人分</button>
+      <button data-copies="2" aria-pressed="false">1枚に2人分<small>切り取って使えます</small></button>
+    </div>
+    <div class="seg" id="design" style="margin-top:8px">
+      <button data-design="simple" aria-pressed="true">シンプル</button>
+      <button data-design="cute" aria-pressed="false">かわいい</button>
+    </div>
+    <p class="hint" id="size-hint"></p>
+    <p class="hint warn" id="copies-warn" style="display:none">1か月分を2人分にすると、字やスタンプ欄が小さくなります。1か月分は1人分がおすすめです。</p>
+
+    <h2>題名・月・名前</h2>
+    <div class="field-row">
+      <div><label for="title-text">題名</label><input type="text" id="title-text" maxlength="20"></div>
+      <div><label for="month-text">月</label><input type="text" id="month-text" maxlength="2" inputmode="numeric" placeholder="空欄可"></div>
+      <div><label for="name-text">名前</label><input type="text" id="name-text" maxlength="12" placeholder="空欄可"></div>
+    </div>
+    <p class="hint">月と名前は、空なら手書き欄になります。名前を入れた場合も、この端末の中だけに保存されます。</p>
+
+    <h2>めあて欄</h2>
+    <div class="toggle-row">
+      <span class="t-label">めあて欄<small>表の上に「今月のめあて」を出します</small></span>
+      <button class="toggle-btn" id="meate-on" aria-pressed="true">出す</button>
+    </div>
+    <input type="text" id="meate-text" maxlength="40" placeholder="めあての文（空なら手書き欄）" style="margin-top:8px">
+
+    <h2>回数の書き方</h2>
+    <div class="seg" id="count-mode">
+      <button data-mode="circles" aria-pressed="true">○をぬる<small>低学年におすすめ</small></button>
+      <button data-mode="number" aria-pressed="false">数字を書く</button>
+    </div>
+    <div class="seg" id="circles" style="margin-top:8px">
+      <button data-circles="1" aria-pressed="false">○1つ</button>
+      <button data-circles="2" aria-pressed="false">○2つ</button>
+      <button data-circles="3" aria-pressed="true">○3つ</button>
+      <button data-circles="4" aria-pressed="false">○4つ</button>
+      <button data-circles="5" aria-pressed="false">○5つ</button>
+    </div>
+
+    <h2>列の名前と表示</h2>
+    <p class="hint" style="margin:0 0 10px">学校で使っているカードの言葉に変えられます。いらない列は「かくす」にしてください。</p>
+    <div id="col-settings"></div>
+
+    <h2>がんばりメーター</h2>
+    <div class="toggle-row">
+      <span class="t-label">☆の色ぬり欄<small>表の下に☆を10こ出します</small></span>
+      <button class="toggle-btn" id="meter-on" aria-pressed="false">出さない</button>
+    </div>
+    <p class="hint">設定は、この端末の中に自動保存されます。</p>
+  </section>
+
+  <section class="preview-col" aria-label="仕上がり">
+    <div class="preview-frame" id="preview-frame">
+      <div class="sheet-scale" id="sheet-scale">
+        <div class="sheet" id="sheet"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="about">
+  <h2>使い方</h2>
+  <p>学年に合わせた形を選ぶだけです。低学年用は2週間分で見出しがひらがな、回数は○をぬる形です。中学年用・高学年用は1か月分で、よこ向きの用紙に左右2列で並ぶので、スタンプ欄も大きく取れます。はじめの日を入れると日付と曜日が自動で入り、土日をとばすこともできます。列の名前は全部変えられるので、今学校で使っているカードの言葉にそのまま合わせられます。ふりかえりの欄には薄く◎○△が入っているので、子どもが選んで丸をつけられます。おうちでの音読や、宿題の記録にどうぞ。</p>
+  <h2>スタンプ欄の大きさについて</h2>
+  <p>サイン欄は、用紙いっぱいに広げてできるだけ大きくしています。いまの大きさは設定画面に表示しています。1か月分をたて向きや2人分にすると欄は小さくなるので、スタンプを押す場合はよこ向き・1人分がおすすめです。</p>
+</section>
+<p class="privacy">🔒 入力した名前や設定は、この端末の中だけで使われます。インターネットに送られることはありません。登録もいりません。</p>
+<div id="print-root"></div>
+<div id="toast" role="status"></div>
+
+<script src="lib/html2canvas.min.js"></script>
+<script>
+"use strict";
+const MM = 96/25.4;
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* 列の定義: min=これ以下にしない幅(mm) / want=ほしい幅 / cap=これ以上広げない幅 */
+const COL_DEFS = [
+  {key:"date",    fixed:true,  min:14.5, want:18,   cap:20},
+  {key:"title",   fixed:true,  min:25,   want:60,   cap:95, flex:3},
+  {key:"count",   min:13,   want:16.5, cap:21},
+  {key:"r1",      min:9,    want:11,   cap:13.5, review:true},
+  {key:"r2",      min:9,    want:11,   cap:13.5, review:true},
+  {key:"r3",      min:9,    want:11,   cap:13.5, review:true},
+  {key:"r4",      min:9,    want:11,   cap:13.5, review:true},
+  {key:"sign",    min:15,   want:20,   cap:24, flex:2},
+  {key:"teacher", min:10.5, want:14,   cap:16},
+  {key:"comment", min:18,   want:34,   cap:46, flex:2},
+];
+const COL_LABELS = {date:"日付の列",title:"読んだところの列",count:"回数の列",r1:"ふりかえり1",r2:"ふりかえり2",r3:"ふりかえり3",r4:"ふりかえり4",sign:"サインの列",teacher:"先生の列",comment:"ひとことの列"};
+
+function presetState(id){
+  const base = {
+    preset:id, copies:1, design:"simple", month:"", name:"", meate:"",
+    startDate:"", skipWeekend:false, weekendColor:true, meter:false,
+    countMode:"circles", circles:3, meateOn:true,
+  };
+  if(id==="low") return Object.assign(base,{
+    rows:14, orient:"portrait", title:"おんどくカード", meter:true,
+    cols:{date:{on:true,name:"ひづけ"},title:{on:true,name:"よんだところ"},count:{on:true,name:"かいすう"},
+      r1:{on:true,name:"こえのおおきさ"},r2:{on:true,name:"すらすら"},r3:{on:true,name:"きもちをこめて"},r4:{on:false,name:"はやさ"},
+      sign:{on:true,name:"おうちのひとのサイン"},teacher:{on:false,name:"せんせい"},comment:{on:false,name:"おうちのひとのひとこと"}}});
+  if(id==="high") return Object.assign(base,{
+    rows:31, orient:"landscape", title:"音読カード", countMode:"number",
+    cols:{date:{on:true,name:"日付"},title:{on:true,name:"読んだところ（題名・ページ）"},count:{on:true,name:"回数"},
+      r1:{on:true,name:"正しく"},r2:{on:true,name:"速さ"},r3:{on:true,name:"気持ちをこめて"},r4:{on:false,name:"姿勢"},
+      sign:{on:true,name:"おうちの人のサイン"},teacher:{on:false,name:"先生"},comment:{on:false,name:"おうちの人のひとこと"}}});
+  if(id==="weekly") return Object.assign(base,{
+    rows:7, orient:"portrait", title:"音読カード",
+    cols:{date:{on:true,name:"日付"},title:{on:true,name:"読んだところ"},count:{on:true,name:"回数"},
+      r1:{on:true,name:"声の大きさ"},r2:{on:true,name:"すらすら"},r3:{on:true,name:"気持ちをこめて"},r4:{on:false,name:"速さ"},
+      sign:{on:true,name:"おうちの人のサイン"},teacher:{on:true,name:"先生"},comment:{on:true,name:"おうちの人のひとこと"}}});
+  return Object.assign(base,{
+    rows:31, orient:"landscape", title:"音読カード",
+    cols:{date:{on:true,name:"日付"},title:{on:true,name:"読んだところ"},count:{on:true,name:"回数"},
+      r1:{on:true,name:"声の大きさ"},r2:{on:true,name:"正しく"},r3:{on:true,name:"気持ちをこめて"},r4:{on:false,name:"速さ"},
+      sign:{on:true,name:"おうちの人のサイン"},teacher:{on:false,name:"先生"},comment:{on:false,name:"おうちの人のひとこと"}}});
+}
+
+let state = presetState("mid");
+try{
+  const saved = JSON.parse(localStorage.getItem("ondoku-v1")||"null");
+  if(saved && saved.cols && saved.rows) state = Object.assign(presetState(saved.preset||"mid"), saved);
+}catch(e){}
+function save(){ try{ localStorage.setItem("ondoku-v1", JSON.stringify(state)); }catch(e){} }
+
+function activeCols(){
+  return COL_DEFS.filter(d => d.fixed || (state.cols[d.key] && state.cols[d.key].on))
+    .map(d => Object.assign({}, d, {name:(state.cols[d.key]||{}).name || ""}));
+}
+function countMinWidth(){
+  if(state.countMode!=="circles") return 11;
+  return Math.max(13, state.circles*3.7 + 2);
+}
+/* 列幅の配分: まず最小幅、余りはほしい幅まで重み付きで配る。用紙いっぱいに広げる */
+function allocateWidths(cols, panelW){
+  const items = cols.map(c=>{
+    const min = c.key==="count" ? countMinWidth() : c.min;
+    return {key:c.key, min, want:Math.max(min,c.want), cap:Math.max(min,c.cap), flex:c.flex||1, w:min};
+  });
+  let rest = panelW - items.reduce((a,i)=>a+i.w,0);
+  if(rest < 0){ /* 最小幅でも入らないときは比例で縮める（はみ出させない） */
+    const sum = items.reduce((a,i)=>a+i.w,0);
+    items.forEach(i=> i.w = i.w*panelW/sum);
+    return items;
+  }
+  for(let pass=0; pass<3 && rest>0.01; pass++){
+    const targets = items.filter(i=> i.w < (pass<2 ? i.want : i.cap) - 0.01);
+    if(!targets.length) break;
+    const totalFlex = targets.reduce((a,i)=>a+i.flex,0);
+    let used = 0;
+    targets.forEach(i=>{
+      const limit = pass<2 ? i.want : i.cap;
+      const add = Math.min(limit - i.w, rest * i.flex/totalFlex);
+      i.w += add; used += add;
+    });
+    rest -= used;
+    if(used < 0.01) break;
+  }
+  if(rest > 0.01){ /* まだ余れば読んだところ（なければ最後の列）へ */
+    const t = items.find(i=>i.key==="title") || items[items.length-1];
+    t.w += rest;
+  }
+  return items;
+}
+
+function pageSize(){ return state.orient==="landscape" ? {pw:297,ph:210} : {pw:210,ph:297}; }
+
+/* 日付の並びを作る（はじめの日が空なら手書き欄） */
+function buildDates(){
+  const out = [];
+  if(!state.startDate){ for(let i=0;i<state.rows;i++) out.push(null); return out; }
+  const [y,m,d] = state.startDate.split("-").map(Number);
+  if(!y||!m||!d){ for(let i=0;i<state.rows;i++) out.push(null); return out; }
+  let cur = new Date(y, m-1, d);
+  while(out.length < state.rows){
+    const dow = cur.getDay();
+    if(!(state.skipWeekend && (dow===0 || dow===6))){
+      out.push({m:cur.getMonth()+1, d:cur.getDate(), dow});
+    }
+    cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()+1);
+  }
+  return out;
+}
+const DOW = ["日","月","火","水","木","金","土"];
+
+/* レイアウト計算: 31日は左右2列に分けて1行を高くし、スタンプ欄を最大化する */
+function computeLayout(){
+  const {pw,ph} = pageSize();
+  const margin = 5;
+  const cutGap = 6;
+  let cardW, cardH;
+  if(state.copies===2){
+    if(state.orient==="landscape"){ cardW=(pw-margin*2-cutGap)/2; cardH=ph-margin*2; }
+    else { cardW=pw-margin*2; cardH=(ph-margin*2-cutGap)/2; }
+  }else{ cardW=pw-margin*2; cardH=ph-margin*2; }
+
+  const cols = activeCols();
+  const hasReview = cols.some(c=>c.review);
+  const headH = 9.5;                       /* 題名・年組名前の行 */
+  const meateH = state.meateOn ? 7 : 0;
+  const footH = (hasReview?5:0) + (state.meter?8.5:0);
+  const tableH = cardH - headH - meateH - footH;
+  const headRowH = 11;
+
+  const minPanelW = cols.reduce((a,c)=> a + (c.key==="count"?countMinWidth():c.min), 0);
+  const panelGap = 4;
+  let panels = 1;
+  const singleRowH = (tableH - headRowH) / state.rows;
+  if(state.rows>=12 && singleRowH<11){
+    const twoPanelW = (cardW - panelGap)/2;
+    if(twoPanelW >= minPanelW) panels = 2;
+  }
+  const panelW = panels===2 ? (cardW-panelGap)/2 : cardW;
+  const rowsPerPanel = Math.ceil(state.rows/panels);
+  const rowH = (tableH - headRowH) / rowsPerPanel;
+  const widths = allocateWidths(cols, panelW);
+  const signItem = widths.find(w=>w.key==="sign");
+  return {pw,ph,margin,cutGap,cardW,cardH,cols,hasReview,headH,meateH,footH,tableH,headRowH,
+          panels,panelGap,panelW,rowsPerPanel,rowH,widths,
+          signW: signItem?signItem.w:0, signH: signItem?rowH:0};
+}
+
+function cellHTML(col, date, rowIdx, L, isHead){
+  const w = L.widths.find(x=>x.key===col.key).w;
+  const cls = ["ocell"];
+  const colIdx = L.cols.indexOf(col);
+  if(colIdx===0) cls.push("first-col");
+  if(isHead) cls.push("head");
+  const isSat = date && date.dow===6, isSun = date && date.dow===0;
+  if(!isHead){
+    if(state.weekendColor && isSat) cls.push("sat");
+    else if(state.weekendColor && isSun) cls.push("sun");
+    else if(rowIdx%2===1) cls.push("stripe");
+    if(rowIdx===L.rowsPerPanel-1) cls.push("last-row");
+  }
+  if(isHead){
+    /* 列名が何行になっても見切れないよう、幅と行数から文字の大きさを決める */
+    const effLen = Array.from(col.name).reduce((a,ch)=>a+(/[\x00-\x7F]/.test(ch)?0.55:1),0) || 1;
+    let headFont = 2.1;
+    for(let f=3.6; f>=2.1; f-=0.1){
+      const perLine = Math.max(1, Math.floor((w-1.4)/f));
+      const lines = Math.ceil(effLen/perLine);
+      if(lines*f*1.3 <= L.headRowH-0.8){ headFont = f; break; }
+    }
+    return `<div class="${cls.join(" ")}" style="font-size:${headFont.toFixed(1)}mm">${esc(col.name)}</div>`;
+  }
+  if(col.key==="date"){
+    cls.push("date-cell");
+    const font = Math.max(2.6, Math.min(3.9, L.rowH*0.38, w/5.4));
+    if(!date) return `<div class="${cls.join(" ")} blank" style="font-size:${font}mm">　/　（　）</div>`;
+    return `<div class="${cls.join(" ")}" style="font-size:${font}mm">${date.m}/${date.d}（${DOW[date.dow]}）</div>`;
+  }
+  if(col.key==="count" && state.countMode==="circles"){
+    const dia = Math.max(2.8, Math.min(9, L.rowH*0.45, L.rowH-2.5, (w-3)/state.circles - 1.2));
+    const gap = Math.max(0.8, Math.min(2, (w - dia*state.circles)/(state.circles+1)));
+    const circles = Array.from({length:state.circles},()=>
+      `<span class="c" style="width:${dia}mm;height:${dia}mm"></span>`).join("");
+    return `<div class="${cls.join(" ")}"><span class="circles" style="gap:${gap}mm">${circles}</span></div>`;
+  }
+  if(col.review){
+    const font = Math.max(2.2, Math.min(5, (w-1)/3.1, L.rowH*0.3));
+    return `<div class="${cls.join(" ")}"><span class="marks" style="font-size:${font}mm">◎○△</span></div>`;
+  }
+  return `<div class="${cls.join(" ")}"></div>`;
+}
+
+function cardHTML(L, dates){
+  const titleFont = Math.max(4.2, Math.min(7, L.cardW*0.032));
+  const fieldFont = Math.max(3, Math.min(3.8, L.cardW*0.016));
+  const month = state.month || (dates.find(d=>d) ? String(dates.find(d=>d).m) : "");
+  const fields = `<div class="card-fields" style="font-size:${fieldFont}mm">
+      <span><span class="f-line" style="min-width:9mm">${esc(month)}</span>月</span>
+      <span><span class="f-line" style="min-width:9mm"></span>年<span class="f-line" style="min-width:9mm"></span>組</span>
+      <span>名前<span class="f-line" style="min-width:${Math.max(24,Math.min(42,L.cardW*0.2))}mm">${esc(state.name)}</span></span>
+    </div>`;
+  const meateLabel = state.rows<=7 ? "今週のめあて" : "今月のめあて";
+  const meate = state.meateOn ? `<div class="meate" style="height:${L.meateH}mm;font-size:${fieldFont}mm">
+      <span class="m-label">${meateLabel}</span><span class="m-line">${esc(state.meate)}</span>
+    </div>` : "";
+
+  const gridCols = L.widths.map(w=>w.w.toFixed(2)+"mm").join(" ");
+  let tables = "";
+  for(let p=0;p<L.panels;p++){
+    const start = p*L.rowsPerPanel;
+    const panelDates = dates.slice(start, start+L.rowsPerPanel);
+    let cells = L.cols.map(c=>cellHTML(c,null,0,L,true)).join("");
+    panelDates.forEach((date,i)=>{
+      cells += L.cols.map(c=>cellHTML(c,date,i,L,false)).join("");
+    });
+    /* 2列目の行数が少ないときは空行で高さをそろえる */
+    for(let i=panelDates.length;i<L.rowsPerPanel;i++){
+      cells += L.cols.map(c=>cellHTML(c,null,i,L,false)).join("");
+    }
+    tables += `<div class="otable" style="width:${L.panelW}mm;grid-template-columns:${gridCols};grid-template-rows:${L.headRowH}mm repeat(${L.rowsPerPanel},${L.rowH.toFixed(3)}mm)">${cells}</div>`;
+  }
+  const hiragana = state.preset==="low";
+  const legend = L.hasReview
+    ? `<span>◎${hiragana?"とてもよくできた":"とてもよくできた"}　○できた　△${hiragana?"もうすこし":"もう少し"}</span>` : "<span></span>";
+  const meter = state.meter
+    ? `<span class="meter"><span class="m-label2">がんばりメーター</span>${'<span class="star" style="font-size:6.5mm">☆</span>'.repeat(10)}</span>` : "";
+  const foot = L.footH>0 ? `<div class="card-foot" style="height:${L.footH}mm;font-size:3.4mm;flex-wrap:wrap">
+      ${legend}${meter}</div>` : "";
+
+  return `<div class="card-box" style="width:${L.cardW}mm;height:${L.cardH}mm">
+    <div class="card-head" style="height:${L.headH}mm">
+      <div class="card-title" style="font-size:${titleFont}mm">${esc(state.title||"音読カード")}</div>
+      ${fields}
+    </div>
+    ${meate}
+    <div class="tables" style="gap:${L.panelGap}mm">${tables}</div>
+    ${foot}
+  </div>`;
+}
+
+function sheetHTML(){
+  const L = computeLayout();
+  const dates = buildDates();
+  const card = cardHTML(L, dates);
+  let inner;
+  if(state.copies===2){
+    const vertical = state.orient==="landscape";
+    const cut = `<div class="cut-line${vertical?" v":""}" style="${vertical?`width:${L.cutGap}mm`:`height:${L.cutGap}mm`}"><span class="scissors">✂</span></div>`;
+    inner = `<div class="cards${vertical?"":" stack"}">${card}${cut}${card}</div>`;
+  }else{
+    inner = `<div class="cards">${card}</div>`;
+  }
+  return {L, html:`<div class="sheet-inner design-${state.design}" data-panels="${L.panels}" data-row-mm="${L.rowH.toFixed(2)}" data-sign-w="${L.signW.toFixed(1)}" data-sign-h="${L.signH.toFixed(1)}" style="padding:${L.margin}mm">${inner}</div>`};
+}
+
+function render(){
+  const {pw,ph} = pageSize();
+  const {L, html} = sheetHTML();
+  const sheet = $("sheet");
+  sheet.style.width = (pw*MM)+"px";
+  sheet.style.height = (ph*MM-2)+"px";
+  sheet.innerHTML = html;
+  $("page-style").textContent = `@page{size:${pw}mm ${ph}mm;margin:0}`;
+  const hint = $("size-hint");
+  if(L.signW>0){
+    hint.textContent = `いまのサイン欄は約${L.signW.toFixed(0)}×${L.signH.toFixed(1)}mmです（1行の高さ${L.rowH.toFixed(1)}mm）。` +
+      (L.signH>=12 ? "12mmのスタンプが押せます。" : L.signH>=10 ? "10mmくらいのスタンプが押せます。" : "スタンプよりサイン向きの大きさです。");
+  }else{
+    hint.textContent = `1行の高さは${L.rowH.toFixed(1)}mmです。`;
+  }
+  $("copies-warn").style.display = (state.copies===2 && state.rows>=31) ? "block" : "none";
+  if(L.rowH<8) hint.textContent += " 1行が低くなっています。列を減らすか、期間を短くすると書きやすくなります。";
+  fitPreview(); requestAnimationFrame(fitPreview);
+}
+function fitPreview(){
+  const {pw,ph} = pageSize();
+  const frame = $("preview-frame");
+  const pad = parseFloat(getComputedStyle(frame).paddingLeft)||18;
+  const avail = Math.max(200, frame.clientWidth - pad*2);
+  const scale = Math.min(1, avail/(pw*MM));
+  const wrap = $("sheet-scale");
+  wrap.style.width = (pw*MM*scale)+"px";
+  wrap.style.height = (ph*MM*scale)+"px";
+  $("sheet").style.transform = `scale(${scale})`;
+}
+
+/* ================= 出力 ================= */
+function fillPrintRoot(){
+  const {pw,ph} = pageSize();
+  const {html} = sheetHTML();
+  $("print-root").innerHTML = `<div class="sheet" style="width:${pw}mm;height:${ph-1}mm">${html}</div>`;
+}
+function printSheet(){ fillPrintRoot(); window.print(); }
+window.addEventListener("beforeprint",()=>{ if(!$("print-root").innerHTML) fillPrintRoot(); });
+window.addEventListener("afterprint",()=>{ $("print-root").innerHTML=""; });
+
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+async function exportPNG(){
+  if(typeof html2canvas==="undefined"){ toast("画像の作成に失敗しました。印刷・PDFをお試しください。"); return; }
+  const {pw,ph} = pageSize();
+  const {html} = sheetHTML();
+  const holder = document.createElement("div");
+  holder.style.cssText = `position:fixed;left:-10000px;top:0;width:${pw*MM}px;height:${ph*MM}px;background:#fff`;
+  holder.innerHTML = `<div class="sheet" style="position:relative;width:${pw*MM}px;height:${ph*MM}px;box-shadow:none">${html}</div>`;
+  document.body.appendChild(holder);
+  try{
+    const canvas = await html2canvas(holder.firstChild,{scale:2.5,backgroundColor:"#ffffff",logging:false});
+    const blob = await new Promise(r=>canvas.toBlob(r,"image/png"));
+    const file = new File([blob],"ondoku-card.png",{type:"image/png"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file]}); return; }
+      catch(e){ if(e && e.name==="AbortError") return; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){
+    toast("画像の作成に失敗しました。印刷・PDFをお試しください。");
+  }finally{ holder.remove(); }
+}
+
+/* ================= UI配線 ================= */
+function buildColSettings(){
+  $("col-settings").innerHTML = COL_DEFS.map(d=>{
+    const c = state.cols[d.key] || {on:false,name:""};
+    const toggle = d.fixed
+      ? `<span class="fixed-tag">いつも出す</span>`
+      : `<button class="toggle-btn" data-col-toggle="${d.key}" aria-pressed="${!!c.on}">${c.on?"出す":"かくす"}</button>`;
+    return `<div class="col-row${(!d.fixed && !c.on)?" off":""}">
+      ${toggle}
+      <input type="text" data-col-name="${d.key}" maxlength="16" value="${esc(c.name)}" aria-label="${COL_LABELS[d.key]}の名前">
+    </div>`;
+  }).join("");
+  $("col-settings").querySelectorAll("[data-col-toggle]").forEach(b=>b.addEventListener("click",()=>{
+    const key = b.dataset.colToggle;
+    state.cols[key].on = !state.cols[key].on;
+    update();
+  }));
+  $("col-settings").querySelectorAll("[data-col-name]").forEach(inp=>inp.addEventListener("input",()=>{
+    state.cols[inp.dataset.colName].name = inp.value;
+    save(); render();
+  }));
+}
+function setToggle(id, on, onText, offText){
+  const b = $(id); b.setAttribute("aria-pressed", String(on)); b.textContent = on?onText:offText;
+}
+function syncUI(){
+  document.querySelectorAll("#presets button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.preset===state.preset)));
+  document.querySelectorAll("#rows button").forEach(b=>
+    b.setAttribute("aria-pressed", String(Number(b.dataset.rows)===state.rows)));
+  document.querySelectorAll("#orient button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.orient===state.orient)));
+  document.querySelectorAll("#copies button").forEach(b=>
+    b.setAttribute("aria-pressed", String(Number(b.dataset.copies)===state.copies)));
+  document.querySelectorAll("#design button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.design===state.design)));
+  document.querySelectorAll("#count-mode button").forEach(b=>
+    b.setAttribute("aria-pressed", String(b.dataset.mode===state.countMode)));
+  document.querySelectorAll("#circles button").forEach(b=>{
+    b.setAttribute("aria-pressed", String(Number(b.dataset.circles)===state.circles));
+    b.disabled = state.countMode!=="circles";
+  });
+  setToggle("weekend-color", state.weekendColor, "する", "しない");
+  setToggle("skip-weekend", state.skipWeekend, "とばす", "しない");
+  setToggle("meate-on", state.meateOn, "出す", "出さない");
+  setToggle("meter-on", state.meter, "出す", "出さない");
+  if($("start-date").value!==state.startDate) $("start-date").value = state.startDate||"";
+  if($("title-text").value!==state.title) $("title-text").value = state.title||"";
+  if($("month-text").value!==state.month) $("month-text").value = state.month||"";
+  if($("name-text").value!==state.name) $("name-text").value = state.name||"";
+  if($("meate-text").value!==state.meate) $("meate-text").value = state.meate||"";
+  buildColSettings();
+}
+function update(){ save(); syncUI(); render(); }
+
+document.querySelectorAll("#presets button").forEach(b=>b.addEventListener("click",()=>{
+  const keep = {month:state.month, name:state.name, startDate:state.startDate, design:state.design};
+  state = Object.assign(presetState(b.dataset.preset), keep);
+  update();
+}));
+document.querySelectorAll("#rows button").forEach(b=>b.addEventListener("click",()=>{
+  state.rows = Number(b.dataset.rows); update();
+}));
+document.querySelectorAll("#orient button").forEach(b=>b.addEventListener("click",()=>{
+  state.orient = b.dataset.orient; update();
+}));
+document.querySelectorAll("#copies button").forEach(b=>b.addEventListener("click",()=>{
+  state.copies = Number(b.dataset.copies); update();
+}));
+document.querySelectorAll("#design button").forEach(b=>b.addEventListener("click",()=>{
+  state.design = b.dataset.design; update();
+}));
+document.querySelectorAll("#count-mode button").forEach(b=>b.addEventListener("click",()=>{
+  state.countMode = b.dataset.mode; update();
+}));
+document.querySelectorAll("#circles button").forEach(b=>b.addEventListener("click",()=>{
+  state.circles = Number(b.dataset.circles); update();
+}));
+$("weekend-color").addEventListener("click",()=>{ state.weekendColor=!state.weekendColor; update(); });
+$("skip-weekend").addEventListener("click",()=>{ state.skipWeekend=!state.skipWeekend; update(); });
+$("meate-on").addEventListener("click",()=>{ state.meateOn=!state.meateOn; update(); });
+$("meter-on").addEventListener("click",()=>{ state.meter=!state.meter; update(); });
+$("start-date").addEventListener("change",e=>{ state.startDate=e.target.value; update(); });
+$("title-text").addEventListener("input",e=>{ state.title=e.target.value; save(); render(); });
+$("month-text").addEventListener("input",e=>{ state.month=e.target.value.replace(/[^0-9]/g,""); save(); render(); });
+$("name-text").addEventListener("input",e=>{ state.name=e.target.value; save(); render(); });
+$("meate-text").addEventListener("input",e=>{ state.meate=e.target.value; save(); render(); });
+
+const menu = $("export-menu"), exportBtn = $("export-btn");
+exportBtn.addEventListener("click",e=>{
+  e.stopPropagation();
+  const open = menu.classList.toggle("open");
+  exportBtn.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click",e=>{
+  if(!menu.contains(e.target)){ menu.classList.remove("open"); exportBtn.setAttribute("aria-expanded","false"); }
+});
+$("export-print").addEventListener("click",()=>{ menu.classList.remove("open"); printSheet(); });
+$("export-png").addEventListener("click",()=>{ menu.classList.remove("open"); exportPNG(); });
+window.addEventListener("resize", fitPreview);
+
+syncUI(); render();
+/* 検証用（画面には出ない） */
+window.__ondoku = {
+  getState:()=>JSON.parse(JSON.stringify(state)),
+  setState:s=>{ state = Object.assign(state, s); if(s.cols) state.cols = s.cols; update(); },
+  layout:()=>{ const L=computeLayout(); return {panels:L.panels,rowH:L.rowH,signW:L.signW,signH:L.signH,panelW:L.panelW,
+    widths:L.widths.map(w=>({key:w.key,w:w.w}))}; },
+  exportPNG, presetState,
+};
+</script>
+</body>
+</html>
