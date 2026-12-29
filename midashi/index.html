@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>掲示見出し文字メーカー｜大きな文字を無料で作成・印刷｜センセイボックス</title>
+<meta name="description" content="学級目標・運動会・学習発表会・係や当番の見出しなど、教室掲示用の大きな文字を無料で作成・印刷。1文字ずつA4いっぱいに大きく配置するので、印刷して切り取ってそのまま貼れます。縦書き・横書き、1ページ1・2・4文字、縁取り・影・色、丸ゴシック・明朝・太ゴシックに対応。登録不要、データは端末の中だけ。">
+<meta name="keywords" content="掲示物 文字 印刷,大きな文字 印刷,学級目標 文字,掲示 見出し 無料,教室掲示 文字,運動会 文字 印刷,学習発表会 見出し,当番表 見出し,文字 ポスター 無料">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://sensei-otasuke.github.io/teacher-tools/midashi/">
+<meta property="og:title" content="掲示見出し文字メーカー｜センセイボックス">
+<meta property="og:description" content="文字を入れるだけ。1文字ずつ大きく印刷して、切り取って貼れる掲示見出しが無料で作れます。登録不要。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sensei-otasuke.github.io/teacher-tools/midashi/">
+<meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
+<link rel="icon" href="../logo.png" type="image/png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"掲示見出し文字メーカー","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+<style>
+  :root{
+    --paper:#faf7f0; --card:#fffdf8; --indigo:#2b4570; --indigo-dark:#1d3152;
+    --indigo-soft:#e8eef6; --indigo-border:#b8c7dc; --ink:#232a35; --muted:#5f6b7a;
+    --accent:#c2571b; --shadow:0 6px 24px rgba(43,69,112,.10); --radius:14px;
+    --font:"Hiragino Maru Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans CJK JP",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .app-header{background:var(--indigo);color:#fff;padding:16px 20px;border-bottom:4px solid var(--indigo-dark)}
+  .app-header-inner{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .brand h1{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:.03em}
+  .brand p{margin:4px 0 0;font-size:.85rem;color:#dbe6f5}
+  .brand-wrap{display:flex;align-items:center;gap:6px;min-width:0}
+  .back-link{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;color:#fff;text-decoration:none;flex-shrink:0}
+  .back-link:hover{background:rgba(255,255,255,.16)}
+  button{font-family:var(--font);font-size:.92rem;font-weight:700;padding:11px 16px;min-height:44px;border-radius:10px;border:2px solid transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation;background:#fff;color:var(--indigo)}
+  button:active{transform:scale(.98)}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #f2b04e;outline-offset:2px}
+  .export-wrap{position:relative;margin-left:auto}
+  .export-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:2px solid var(--indigo-border);border-radius:12px;box-shadow:var(--shadow);padding:8px;min-width:280px;max-width:calc(100vw - 32px);z-index:60;display:none}
+  .export-menu.open{display:block}
+  .export-menu button{display:flex;width:100%;justify-content:flex-start;color:var(--ink);border:none;padding:12px;text-align:left}
+  .export-menu button:hover{background:var(--indigo-soft)}
+  .export-menu small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:2px}
+  main{max-width:1400px;margin:0 auto;padding:18px;display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+  main>*{min-width:0}
+  .panel{background:var(--card);border:1px solid #e7dfcf;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .panel h2{font-size:1rem;margin:20px 0 10px;color:var(--indigo)}
+  .panel h2:first-child{margin-top:0}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{border:2px solid var(--indigo-border);color:var(--ink);flex:1;flex-direction:column;gap:2px;padding:10px 6px;min-width:64px}
+  .seg button small{font-weight:400;color:var(--muted);font-size:.76rem}
+  .seg button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .hint{font-size:.8rem;color:var(--muted);line-height:1.6;margin:8px 0 0}
+  input[type="text"]{width:100%;font-family:var(--font);font-size:1.15rem;font-weight:700;padding:13px 14px;border:2px solid var(--indigo-border);border-radius:10px;background:#fff;color:var(--ink)}
+  .count-line{font-size:.85rem;font-weight:700;color:var(--indigo);margin:8px 0 0}
+  .preset-group{margin-top:12px}
+  .preset-group .g-label{font-size:.8rem;font-weight:800;color:var(--accent);margin:0 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{min-height:44px;padding:8px 12px;border:2px solid #e3ddcf;color:var(--ink);font-weight:600;font-size:.88rem}
+  .chips button:hover{border-color:var(--indigo-border);background:var(--indigo-soft)}
+  .design-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .design-grid button{flex-direction:column;gap:4px;border:2px solid var(--indigo-border);color:var(--ink);padding:10px 6px}
+  .design-grid button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .design-grid .swatch{font-size:1.7rem;line-height:1.15;font-weight:900;padding:2px 14px;border-radius:8px}
+  .design-grid small{font-weight:400;color:var(--muted);font-size:.74rem}
+  .sw-simple{background:#fff;border:2px solid var(--indigo);color:var(--indigo)}
+  .sw-colorful{background:#fff3e0;border:2px solid #e07b39;color:#d35400}
+  .sw-cute{background:#fff8ec;border:2px dashed #d9a05b;color:#8a5a2b}
+  .sw-mincho{background:#fff;border:2px double #333;color:#222;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","MS PMincho","Noto Serif CJK JP",serif}
+  .color-row{display:flex;flex-wrap:wrap;gap:8px}
+  .color-row button{flex-direction:column;gap:3px;border:2px solid var(--indigo-border);color:var(--ink);padding:8px 4px;min-width:52px;flex:1}
+  .color-row button[aria-pressed="true"]{background:var(--indigo-soft);border-color:var(--indigo)}
+  .color-row .dot{width:22px;height:22px;border-radius:50%;border:2px solid rgba(0,0,0,.18)}
+  .color-row small{font-size:.72rem;font-weight:600}
+  .dot-auto{background:conic-gradient(#d35400 0 25%,#1d6fb8 0 50%,#1e8449 0 75%,#7d3c98 0)}
+  .reset-btn{margin-top:20px;width:100%;border:2px solid #e3ddcf;color:var(--muted)}
+  .preview-col{position:sticky;top:18px}
+  @media (max-width:980px){main{grid-template-columns:1fr}.preview-col{position:static;order:-1}}
+  .preview-frame{background:#e9e2d2;border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);overflow:hidden}
+  .preview-note{font-size:.85rem;color:var(--muted);margin:0 0 12px;line-height:1.6}
+  .page-label{font-size:.82rem;font-weight:800;color:var(--indigo);margin:14px 0 6px;text-align:center}
+  .page-label:first-of-type{margin-top:0}
+  .sheet-scale{margin:0 auto;position:relative}
+  .sheet{background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18);position:absolute;left:0;top:0;transform-origin:top left;color:#232a35;overflow:hidden}
+  .privacy,.about{max-width:1400px;margin:0 auto 18px;padding:0 18px;color:var(--muted);font-size:.88rem;line-height:1.8}
+  .about h2{font-size:1rem;color:var(--indigo)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--indigo-dark);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;font-size:.92rem;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:200;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #print-root{display:none}
+
+  /* ---- 掲示シート本体（mm実寸。用紙いっぱいに使う） ---- */
+  .sheet-inner{position:absolute;display:grid}
+  .cell{position:relative;overflow:hidden}
+  .cell .frame{position:absolute;pointer-events:none}
+  .cell .deco{position:absolute;line-height:1;pointer-events:none}
+  .cell .guide-h,.cell .guide-v{position:absolute;pointer-events:none}
+  .cell .guide-h{left:0;right:0;top:50%;border-top:0.3mm dashed rgba(90,100,115,.45)}
+  .cell .guide-v{top:0;bottom:0;left:50%;border-left:0.3mm dashed rgba(90,100,115,.45)}
+  .glyph-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .glyph{position:relative;line-height:1;white-space:nowrap}
+  .glyph .stroke-layer{position:absolute;left:0;top:0;z-index:0}
+  .glyph .fill-layer{position:relative;z-index:1}
+  .empty-note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a94a3;font-weight:700;text-align:center;padding:8mm;line-height:1.7}
+
+  @media print{
+    body{background:#fff}
+    .app-header,main,.privacy,.about,.toast{display:none !important}
+    #print-root{display:block}
+    #print-root .sheet{position:relative;box-shadow:none;page-break-after:always;break-after:page;overflow:hidden}
+    #print-root .sheet:last-child{page-break-after:auto;break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+<style id="page-style"></style>
+</head>
+<body>
+<header class="app-header">
+  <div class="app-header-inner">
+    <div class="brand-wrap">
+      <a href="../" class="back-link" title="トップへ戻る" aria-label="トップへ戻る"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></a>
+      <div class="brand">
+        <h1>掲示見出し文字メーカー</h1>
+        <p>文字を入れるだけ。大きく印刷して、切り取って貼れます</p>
+      </div>
+    </div>
+    <div class="export-wrap">
+      <button id="export-btn" aria-haspopup="true" aria-expanded="false">出力する ▾</button>
+      <div class="export-menu" id="export-menu" role="menu">
+        <button id="export-print">印刷・PDF<small>全ページ出ます。印刷して切り取ってください</small></button>
+        <button id="export-png">画像<small>全ページを画像で保存。iPhone・iPadは「画像を保存」で写真へ</small></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-label="設定">
+    <h2>見出しの文字</h2>
+    <input type="text" id="text-input" maxlength="40" autocomplete="off" placeholder="例：えがおいっぱい" aria-label="見出しの文字">
+    <p class="count-line" id="count-line"></p>
+    <p class="hint">空白を入れると、その場所は空きになります。文字は40文字まで入れられます。</p>
+    <div id="presets"></div>
+
+    <h2>1ページの文字数</h2>
+    <div class="seg" id="per-page">
+      <button data-per="1" aria-pressed="false">1文字<small>最大</small></button>
+      <button data-per="2" aria-pressed="true">2文字<small>ふつう</small></button>
+      <button data-per="4" aria-pressed="false">4文字<small>たくさん</small></button>
+    </div>
+
+    <h2>文字の並び</h2>
+    <div class="seg" id="writing">
+      <button data-writing="horizontal" aria-pressed="true">横書き<small>左から右へ</small></button>
+      <button data-writing="vertical" aria-pressed="false">縦書き<small>上から下へ</small></button>
+    </div>
+
+    <h2>用紙の向き（A4）</h2>
+    <div class="seg" id="orient">
+      <button data-orient="landscape" aria-pressed="true">よこ<small>A4</small></button>
+      <button data-orient="portrait" aria-pressed="false">たて<small>A4</small></button>
+    </div>
+
+    <h2>デザイン</h2>
+    <div class="design-grid" id="design">
+      <button data-design="simple" aria-pressed="false"><span class="swatch sw-simple">あ</span>シンプル<small>すっきり読みやすく</small></button>
+      <button data-design="colorful" aria-pressed="true"><span class="swatch sw-colorful">あ</span>カラフル<small>1文字ずつ色替え</small></button>
+      <button data-design="cute" aria-pressed="false"><span class="swatch sw-cute">あ</span>動物・文具<small>飾りは小さく控えめ</small></button>
+      <button data-design="mincho" aria-pressed="false"><span class="swatch sw-mincho">あ</span>明朝まじめ<small>式や行事に</small></button>
+    </div>
+
+    <h2>文字の形</h2>
+    <div class="seg" id="font">
+      <button data-font="maru" aria-pressed="true">丸ゴシック<small>やわらかく</small></button>
+      <button data-font="gothic" aria-pressed="false">太ゴシック<small>力強く</small></button>
+      <button data-font="mincho" aria-pressed="false">明朝<small>まじめに</small></button>
+    </div>
+    <p class="hint">文字の形は、使っている端末に入っているものを使います。学校のパソコンでは少し形が変わることがありますが、大きさや配置は崩れません。</p>
+
+    <h2>文字の色</h2>
+    <div class="color-row" id="color"></div>
+
+    <h2>縁取り</h2>
+    <div class="seg" id="outline">
+      <button data-outline="none" aria-pressed="false">なし</button>
+      <button data-outline="white" aria-pressed="true">白</button>
+      <button data-outline="black" aria-pressed="false">黒</button>
+    </div>
+
+    <h2>影</h2>
+    <div class="seg" id="shadow">
+      <button data-shadow="none" aria-pressed="false">なし</button>
+      <button data-shadow="soft" aria-pressed="true">うすく</button>
+      <button data-shadow="strong" aria-pressed="false">しっかり</button>
+    </div>
+
+    <h2>切り取り線</h2>
+    <div class="seg" id="cutline">
+      <button data-cut="on" aria-pressed="true">あり<small>点線で切る目印</small></button>
+      <button data-cut="off" aria-pressed="false">なし</button>
+    </div>
+
+    <h2>中心の目印</h2>
+    <div class="seg" id="guide">
+      <button data-guide="on" aria-pressed="false">あり<small>貼るときの中心合わせに</small></button>
+      <button data-guide="off" aria-pressed="true">なし</button>
+    </div>
+
+    <button class="reset-btn" id="reset-btn">はじめの状態にもどす</button>
+    <p class="hint">入力した文字や設定は、この端末の中に自動保存されます。外部へ送信することはありません。</p>
+  </section>
+
+  <section class="preview-col" aria-label="できあがり">
+    <div class="preview-frame" id="preview-frame">
+      <p class="preview-note">できあがり（全ページ）。印刷すると、1文字ずつ切り取って貼れます。</p>
+      <div id="preview-pages"></div>
+    </div>
+  </section>
+</main>
+
+<section class="about">
+  <h2>使い方</h2>
+  <p>1. 見出しの文字を入れます（下の例を押しても入ります）。　2. 1ページの文字数やデザインを選びます。　3. 右上の「出力する」から印刷・PDFか画像を出して、点線で切り取って貼ります。</p>
+  <p>学級目標、運動会・学習発表会などの行事タイトル、係や当番の見出しなど、教室の掲示物づくりにどうぞ。白黒印刷でも読める濃さの色を使っています。</p>
+</section>
+<section class="privacy">
+  <p>なぜ安全なの？　このページは文字を端末の中で組み立てているだけで、入力した内容をどこかへ送ることはありません。登録も不要です。</p>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="print-root"></div>
+
+<script>
+"use strict";
+/* ================= 設定と見本 ================= */
+const PRESETS=[
+  {group:"学級目標",items:["えがおいっぱい","みんななかよく","チャレンジしよう","あきらめない心"]},
+  {group:"行事のタイトル",items:["大運動会","学習発表会","入学式","卒業式","遠足","音楽会"]},
+  {group:"係・当番の見出し",items:["給食当番","そうじ当番","係活動","日直","保健係","図書係"]}
+];
+const FONTS={
+  maru:{family:"'Hiragino Maru Gothic ProN','Yu Gothic UI','Yu Gothic','Meiryo','Noto Sans CJK JP',sans-serif",weight:800},
+  gothic:{family:"'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic UI','Yu Gothic','Meiryo','Noto Sans CJK JP',sans-serif",weight:900},
+  mincho:{family:"'Hiragino Mincho ProN','Hiragino Mincho Pro','Yu Mincho','YuMincho','MS PMincho','Noto Serif CJK JP',serif",weight:700}
+};
+/* 白黒印刷でも読める濃さの色だけを使う */
+const PALETTE=[
+  {ink:"#c0392b",tint:"#fdecea"},{ink:"#1d6fb8",tint:"#e8f2fb"},
+  {ink:"#1e8449",tint:"#e9f6ee"},{ink:"#b9770e",tint:"#fdf3e0"},
+  {ink:"#7d3c98",tint:"#f4ecf8"},{ink:"#0e7c7b",tint:"#e6f4f4"},
+  {ink:"#c2571b",tint:"#fdeee3"},{ink:"#2b4570",tint:"#e8eef6"}
+];
+const COLORS=[
+  {id:"auto",label:"おまかせ",value:null},
+  {id:"indigo",label:"紺",value:"#2b4570"},
+  {id:"black",label:"黒",value:"#222222"},
+  {id:"red",label:"赤",value:"#c0392b"},
+  {id:"blue",label:"青",value:"#1d6fb8"},
+  {id:"green",label:"緑",value:"#1e8449"}
+];
+const DECOS=["🐰","✏️","🐻","📐","🐱","🎨","🦊","📏"];
+const DEFAULTS={text:"えがおいっぱい",perPage:2,writing:"horizontal",orient:"landscape",
+  design:"colorful",font:"maru",color:"auto",outline:"white",shadow:"soft",cut:true,guide:false};
+let state=load();
+function load(){
+  try{
+    const raw=localStorage.getItem("senseibox_midashi_v1");
+    if(!raw) return {...DEFAULTS};
+    const p=JSON.parse(raw);
+    if(!p||typeof p!=="object") return {...DEFAULTS};
+    const s={...DEFAULTS};
+    for(const k of Object.keys(DEFAULTS)) if(typeof p[k]===typeof DEFAULTS[k]) s[k]=p[k];
+    if(![1,2,4].includes(s.perPage)) s.perPage=2;
+    if(!["horizontal","vertical"].includes(s.writing)) s.writing="horizontal";
+    if(!["landscape","portrait"].includes(s.orient)) s.orient="landscape";
+    if(!["simple","colorful","cute","mincho"].includes(s.design)) s.design="colorful";
+    if(!FONTS[s.font]) s.font="maru";
+    if(!COLORS.some(c=>c.id===s.color)) s.color="auto";
+    if(!["none","white","black"].includes(s.outline)) s.outline="white";
+    if(!["none","soft","strong"].includes(s.shadow)) s.shadow="soft";
+    s.text=String(s.text).slice(0,40);
+    return s;
+  }catch(e){ return {...DEFAULTS}; }
+}
+function save(){ try{ localStorage.setItem("senseibox_midashi_v1",JSON.stringify(state)); }catch(e){} }
+const $=id=>document.getElementById(id);
+const MM=96/25.4;
+function esc(s){ return String(s).replace(/[&<>\"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* 文字を1つずつに分ける（絵文字などが途中で割れないように） */
+function splitChars(text){
+  const clean=String(text).replace(/[\r\n\t]/g,"");
+  if(typeof Intl!=="undefined"&&Intl.Segmenter){
+    return Array.from(new Intl.Segmenter("ja",{granularity:"grapheme"}).segment(clean),s=>s.segment);
+  }
+  return Array.from(clean);
+}
+
+/* ================= 用紙と配置の計算（mm実寸） =================
+   印刷はA4実寸固定。余白7mmの内側を用紙いっぱいに使い、
+   1ページの文字数からマスの形を決める。ページ分割は文字数÷1ページ分で機械的に決まるので、
+   長い見出しでも文字がずれたり切れたりしない。 */
+function layout(){
+  const land=state.orient==="landscape";
+  const pw=land?297:210, ph=land?210:297;
+  const margin=7;
+  const innerW=pw-margin*2, innerH=ph-margin*2;
+  let cols,rows;
+  if(state.perPage===1){ cols=1; rows=1; }
+  else if(state.perPage===2){ if(land){cols=2;rows=1;}else{cols=1;rows=2;} }
+  else { cols=2; rows=2; }
+  const cellW=innerW/cols, cellH=innerH/rows;
+  const cellMin=Math.min(cellW,cellH);
+  const frameInset=Math.min(6,Math.max(3.5,cellMin*0.045));
+  const glyph=Math.max(10,(cellMin-frameInset*2)*0.9);
+  return {pw,ph,margin,innerW,innerH,cols,rows,cellW,cellH,cellMin,frameInset,glyph};
+}
+function pages(){
+  const chars=splitChars(state.text);
+  const per=state.perPage;
+  const out=[];
+  for(let i=0;i<chars.length;i+=per) out.push(chars.slice(i,i+per));
+  return out;
+}
+/* マスの位置（左上から右へ数える）→ そのページで何文字目か。
+   縦書きは右の列から上→下、次に左の列、という読み順にする。 */
+function charIndexAt(pos,L){
+  if(state.writing==="horizontal") return pos;
+  const col=pos%L.cols, row=Math.floor(pos/L.cols);
+  return (L.cols-1-col)*L.rows+row;
+}
+function cellStyle(globalIdx){
+  const pal=PALETTE[globalIdx%PALETTE.length];
+  const chosen=COLORS.find(c=>c.id===state.color);
+  let ink,tint,frame;
+  if(state.design==="colorful"){ ink=pal.ink; tint=pal.tint; frame=pal.ink; }
+  else if(state.design==="cute"){ ink="#8a5a2b"; tint="#fff8ec"; frame="#d9a05b"; }
+  else if(state.design==="mincho"){ ink="#222222"; tint="#ffffff"; frame="#333333"; }
+  else { ink="#2b4570"; tint="#ffffff"; frame="#2b4570"; }
+  if(chosen&&chosen.value){ ink=chosen.value; if(state.design==="simple"||state.design==="mincho") frame=chosen.value; }
+  return {ink,tint,frame};
+}
+/* 縦書きのときの約物の置き方。ーや「」は回し、。、はマスの中心へ寄せる。
+   「」は字の形がマスの隅にあるので、回したあと中心へ戻す分だけずらす。 */
+function glyphAdjust(ch,forCanvas){
+  if(state.writing!=="vertical") return {tx:0,ty:0,rot:0};
+  /* 画像側は字の上下を測って中心に合わせるので、縦のずらしは要らない分がある */
+  if(ch==="「"||ch==="『") return {tx:forCanvas?0:0.05,ty:-0.31,rot:90};
+  if(ch==="」"||ch==="』") return {tx:forCanvas?0:0.15,ty:0.31,rot:90};
+  if("ー―…（）".includes(ch)) return {tx:0,ty:0,rot:90};
+  if("。、".includes(ch)) return {tx:0.3,ty:forCanvas?0:-0.3,rot:0};
+  return {tx:0,ty:0,rot:0};
+}
+function glyphTransform(ch){
+  const a=glyphAdjust(ch);
+  if(!a.tx&&!a.ty&&!a.rot) return "";
+  return `translate(${a.tx}em,${a.ty}em)`+(a.rot?` rotate(${a.rot}deg)`:"");
+}
+
+/* ================= シート描画（プレビューと印刷で共通） ================= */
+function sheetHTML(pageChars,pageIdx,L){
+  const font=FONTS[state.font];
+  const frameW=Math.max(0.55,L.glyph*0.009);
+  const radius=state.design==="mincho"?1.2:Math.min(5,L.cellMin*0.05);
+  const strokeW=L.glyph*0.055;
+  const shadowOff=state.shadow==="strong"?L.glyph*0.03:state.shadow==="soft"?L.glyph*0.016:0;
+  const shadowBlur=state.shadow==="strong"?L.glyph*0.02:L.glyph*0.008;
+  const decoSize=L.glyph*0.17;
+  let cells="";
+  for(let pos=0;pos<L.cols*L.rows;pos++){
+    const idxInPage=charIndexAt(pos,L);
+    const ch=pageChars[idxInPage];
+    const globalIdx=pageIdx*state.perPage+idxInPage;
+    const col=pos%L.cols,row=Math.floor(pos/L.cols);
+    const st=cellStyle(globalIdx);
+    const exists=ch!==undefined;
+    const existsAt=p=>p<L.cols*L.rows&&pageChars[charIndexAt(p,L)]!==undefined;
+    const cutBorders=[];
+    if(state.cut&&exists){
+      /* 隣り合うマスで線が二重にならないよう左と上を基本にし、
+         右・下は外周か、隣が空きマスのときだけ引く（最後のページでも切り取れるように） */
+      cutBorders.push("border-left:0.35mm dashed #9aa5b3","border-top:0.35mm dashed #9aa5b3");
+      if(col===L.cols-1||!existsAt(pos+1)) cutBorders.push("border-right:0.35mm dashed #9aa5b3");
+      if(row===L.rows-1||!existsAt(pos+L.cols)) cutBorders.push("border-bottom:0.35mm dashed #9aa5b3");
+    }
+    let inner="";
+    if(ch!==undefined&&ch!==" "&&ch!=="　"){
+      const outlineColor=state.outline==="white"?"#ffffff":state.outline==="black"?"#222222":null;
+      const shadow=shadowOff?`text-shadow:${shadowOff}mm ${shadowOff}mm ${shadowBlur}mm rgba(35,42,53,.35);`:"";
+      const tf=glyphTransform(ch);
+      inner=`<div class="glyph-wrap"><span class="glyph" style="font-family:${font.family};font-weight:${font.weight};font-size:${L.glyph}mm;color:${st.ink};${shadow}${tf?`transform:${tf};`:""}">`+
+        (outlineColor?`<span class="stroke-layer" aria-hidden="true" style="color:${outlineColor};-webkit-text-stroke:${strokeW}mm ${outlineColor}">${esc(ch)}</span>`:"")+
+        `<span class="fill-layer">${esc(ch)}</span></span></div>`;
+    }
+    let deco="";
+    if(state.design==="cute"&&ch!==undefined){
+      const d=DECOS[globalIdx%DECOS.length];
+      const d2=DECOS[(globalIdx+3)%DECOS.length];
+      const off=L.frameInset+2;
+      deco=`<span class="deco" aria-hidden="true" style="left:${off}mm;top:${off}mm;font-size:${decoSize}mm">${d}</span>`+
+           `<span class="deco" aria-hidden="true" style="right:${off}mm;bottom:${off}mm;font-size:${decoSize}mm">${d2}</span>`;
+    }
+    const guide=state.guide&&exists?`<span class="guide-h"></span><span class="guide-v"></span>`:"";
+    const frameStyle=`inset:${L.frameInset}mm;border:${frameW}mm ${state.design==="cute"?"dashed":"solid"} ${st.frame};border-radius:${radius}mm;`+
+      (state.design==="mincho"?`outline:0.35mm solid ${st.frame};outline-offset:1.4mm;`:"");
+    /* 文字数に足りない空きマスは白いまま（空白を入れたマスは枠付きの空きカードになる） */
+    cells+=exists
+      ? `<div class="cell" style="background:${st.tint};${cutBorders.join(";")}">${guide}<div class="frame" style="${frameStyle}"></div>${deco}${inner}</div>`
+      : `<div class="cell" style="background:#ffffff"></div>`;
+  }
+  return `<div class="sheet-inner" style="left:${L.margin}mm;top:${L.margin}mm;width:${L.innerW}mm;height:${L.innerH}mm;grid-template-columns:repeat(${L.cols},1fr);grid-template-rows:repeat(${L.rows},1fr)">${cells}</div>`;
+}
+function emptySheetHTML(L){
+  return `<div class="sheet-inner" style="left:${L.margin}mm;top:${L.margin}mm;width:${L.innerW}mm;height:${L.innerH}mm">`+
+    `<div class="empty-note" style="font-size:${Math.min(9,L.cellMin*0.07)}mm">見出しの文字を入れると、<br>ここに大きく出ます</div></div>`;
+}
+
+function render(){
+  const L=layout();
+  const pgs=pages();
+  const chars=splitChars(state.text);
+  $("count-line").textContent=chars.length
+    ? `${chars.length}文字 ／ ${pgs.length}ページ（1ページに${state.perPage}文字）`
+    : "文字がまだ入っていません";
+  $("page-style").textContent=`@page{size:${L.pw}mm ${L.ph}mm;margin:0}`;
+  const host=$("preview-pages");
+  if(!pgs.length){
+    host.innerHTML=`<div class="page-label">できあがり</div><div class="sheet-scale"><div class="sheet" style="width:${L.pw*MM}px;height:${L.ph*MM}px">${emptySheetHTML(L)}</div></div>`;
+  }else{
+    host.innerHTML=pgs.map((pc,i)=>
+      `<div class="page-label">${i+1} / ${pgs.length} ページ</div>`+
+      `<div class="sheet-scale"><div class="sheet" style="width:${L.pw*MM}px;height:${L.ph*MM}px">${sheetHTML(pc,i,L)}</div></div>`
+    ).join("");
+  }
+  fitPreview(L);
+  requestAnimationFrame(()=>fitPreview(L));
+}
+function fitPreview(L){
+  const frame=$("preview-frame");
+  const pad=parseFloat(getComputedStyle(frame).paddingLeft)||18;
+  const avail=Math.max(200,frame.clientWidth-pad*2);
+  const scale=Math.min(1,avail/(L.pw*MM));
+  document.querySelectorAll("#preview-pages .sheet-scale").forEach(wrap=>{
+    wrap.style.width=(L.pw*MM*scale)+"px";
+    wrap.style.height=(L.ph*MM*scale)+"px";
+    wrap.firstElementChild.style.transform=`scale(${scale})`;
+  });
+}
+window.addEventListener("resize",()=>fitPreview(layout()));
+
+/* ================= 出力 ================= */
+let toastTimer=null;
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
+}
+function requireText(){
+  if(splitChars(state.text).length) return true;
+  toast("見出しの文字を入れてください");
+  $("text-input").focus();
+  return false;
+}
+function fillPrintRoot(){
+  const L=layout();
+  /* 高さを1mm引いて、次ページへのはみ出しを防ぐ（筆算メーカーと同じ決まり） */
+  $("print-root").innerHTML=pages().map((pc,i)=>
+    `<div class="sheet" style="width:${L.pw}mm;height:${L.ph-1}mm">${sheetHTML(pc,i,L)}</div>`).join("");
+}
+function printSheets(){
+  if(!requireText()) return;
+  fillPrintRoot();
+  window.print();
+}
+window.addEventListener("beforeprint",()=>{ if(!$("print-root").innerHTML&&splitChars(state.text).length) fillPrintRoot(); });
+window.addEventListener("afterprint",()=>{ $("print-root").innerHTML=""; });
+
+/* 画像は画面の写しではなく、同じ配置計算で直接描く（縁取り・影が端末によらず同じになる） */
+function drawPageCanvas(pageChars,pageIdx,L){
+  const S=8; /* 1mmあたり8ピクセル（A4で約2400×1700） */
+  const cv=document.createElement("canvas");
+  cv.width=Math.round(L.pw*S); cv.height=Math.round(L.ph*S);
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
+  const font=FONTS[state.font];
+  const frameW=Math.max(0.55,L.glyph*0.009);
+  const radius=state.design==="mincho"?1.2:Math.min(5,L.cellMin*0.05);
+  const strokeW=L.glyph*0.055;
+  const shadowOff=state.shadow==="strong"?L.glyph*0.03:state.shadow==="soft"?L.glyph*0.016:0;
+  const shadowBlur=state.shadow==="strong"?L.glyph*0.02:L.glyph*0.008;
+  const decoSize=L.glyph*0.17;
+  for(let pos=0;pos<L.cols*L.rows;pos++){
+    const idxInPage=charIndexAt(pos,L);
+    const ch=pageChars[idxInPage];
+    const globalIdx=pageIdx*state.perPage+idxInPage;
+    const col=pos%L.cols,row=Math.floor(pos/L.cols);
+    const x=(L.margin+col*L.cellW)*S, y=(L.margin+row*L.cellH)*S;
+    const w=L.cellW*S, h=L.cellH*S;
+    const st=cellStyle(globalIdx);
+    if(ch===undefined) continue; /* 文字数に足りない空きマスは白いまま */
+    ctx.fillStyle=st.tint; ctx.fillRect(x,y,w,h);
+    if(state.guide){
+      ctx.save(); ctx.strokeStyle="rgba(90,100,115,.45)"; ctx.lineWidth=0.3*S;
+      ctx.setLineDash([2.2*S,1.6*S]);
+      ctx.beginPath(); ctx.moveTo(x,y+h/2); ctx.lineTo(x+w,y+h/2);
+      ctx.moveTo(x+w/2,y); ctx.lineTo(x+w/2,y+h); ctx.stroke(); ctx.restore();
+    }
+    /* わく */
+    ctx.save();
+    ctx.strokeStyle=st.frame; ctx.lineWidth=frameW*S;
+    if(state.design==="cute") ctx.setLineDash([3*S,2*S]);
+    const fx=x+L.frameInset*S, fy=y+L.frameInset*S, fw=w-L.frameInset*2*S, fh=h-L.frameInset*2*S;
+    ctx.beginPath(); ctx.roundRect(fx,fy,fw,fh,radius*S); ctx.stroke();
+    if(state.design==="mincho"){
+      ctx.lineWidth=0.35*S;
+      ctx.beginPath(); ctx.roundRect(fx-1.4*S,fy-1.4*S,fw+2.8*S,fh+2.8*S,Math.max(0.5,(radius-1.4))*S); ctx.stroke();
+    }
+    ctx.restore();
+    if(state.design==="cute"&&ch!==undefined){
+      ctx.save();
+      ctx.font=`${decoSize*S}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      ctx.textAlign="left"; ctx.textBaseline="top";
+      const off=(L.frameInset+2)*S;
+      ctx.fillText(DECOS[globalIdx%DECOS.length],x+off,y+off);
+      ctx.textAlign="right"; ctx.textBaseline="bottom";
+      ctx.fillText(DECOS[(globalIdx+3)%DECOS.length],x+w-off,y+h-off);
+      ctx.restore();
+    }
+    if(ch!==undefined&&ch!==" "&&ch!=="　"){
+      ctx.save();
+      const adj=glyphAdjust(ch,true);
+      ctx.translate(x+w/2+adj.tx*L.glyph*S,y+h/2+adj.ty*L.glyph*S);
+      if(adj.rot) ctx.rotate(adj.rot*Math.PI/180);
+      ctx.font=`${font.weight} ${L.glyph*S}px ${font.family}`;
+      ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+      /* 字の実際の上下の真ん中がマスの中心に来るよう、測ってずらす */
+      const met=ctx.measureText(ch);
+      const yOff=(met.actualBoundingBoxAscent-met.actualBoundingBoxDescent)/2;
+      if(shadowOff){
+        ctx.shadowColor="rgba(35,42,53,.35)";
+        ctx.shadowOffsetX=shadowOff*S; ctx.shadowOffsetY=shadowOff*S; ctx.shadowBlur=shadowBlur*S;
+      }
+      const outlineColor=state.outline==="white"?"#ffffff":state.outline==="black"?"#222222":null;
+      if(outlineColor){
+        ctx.strokeStyle=outlineColor; ctx.lineWidth=strokeW*S; /* 見える縁の太さが画面・印刷とそろう */ ctx.lineJoin="round";
+        ctx.strokeText(ch,0,yOff);
+        ctx.shadowColor="transparent"; ctx.shadowOffsetX=0; ctx.shadowOffsetY=0; ctx.shadowBlur=0;
+      }
+      ctx.fillStyle=st.ink;
+      ctx.fillText(ch,0,yOff);
+      ctx.restore();
+    }
+    if(state.cut){
+      const existsAt=p=>p<L.cols*L.rows&&pageChars[charIndexAt(p,L)]!==undefined;
+      ctx.save();
+      ctx.strokeStyle="#9aa5b3"; ctx.lineWidth=0.35*S; ctx.setLineDash([2.6*S,1.8*S]);
+      ctx.beginPath();
+      ctx.moveTo(x,y); ctx.lineTo(x,y+h); ctx.moveTo(x,y); ctx.lineTo(x+w,y);
+      if(col===L.cols-1||!existsAt(pos+1)){ ctx.moveTo(x+w,y); ctx.lineTo(x+w,y+h); }
+      if(row===L.rows-1||!existsAt(pos+L.cols)){ ctx.moveTo(x,y+h); ctx.lineTo(x+w,y+h); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+  return cv;
+}
+async function exportPNG(){
+  if(!requireText()) return;
+  const L=layout();
+  const pgs=pages();
+  try{
+    const files=[];
+    for(let i=0;i<pgs.length;i++){
+      const cv=drawPageCanvas(pgs[i],i,L);
+      const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+      if(!blob) throw new Error("画像を作れませんでした");
+      files.push(new File([blob],pgs.length>1?`midashi-${i+1}.png`:"midashi.png",{type:"image/png"}));
+    }
+    /* iPhone・iPadは共有画面から「画像を保存」で写真（カメラロール）へ */
+    if(navigator.canShare&&navigator.canShare({files})){
+      try{ await navigator.share({files}); return; }
+      catch(e){ if(e&&e.name==="AbortError") return; }
+    }
+    for(const f of files){
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(f); a.download=f.name; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      await new Promise(r=>setTimeout(r,350));
+    }
+    toast(files.length>1?`${files.length}ページ分の画像を保存しました`:"画像を保存しました");
+  }catch(e){
+    toast("画像の作成に失敗しました。印刷・PDFをお試しください");
+  }
+}
+
+/* ================= 画面の配線 ================= */
+function update(){ save(); syncControls(); render(); }
+function segWire(id,attr,apply){
+  $(id).querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{ apply(b.dataset[attr]); update(); }));
+}
+function setPressed(id,attr,value){
+  $(id).querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset[attr]===String(value))));
+}
+function syncControls(){
+  if($("text-input").value!==state.text) $("text-input").value=state.text;
+  setPressed("per-page","per",state.perPage);
+  setPressed("writing","writing",state.writing);
+  setPressed("orient","orient",state.orient);
+  setPressed("design","design",state.design);
+  setPressed("font","font",state.font);
+  setPressed("color","color",state.color);
+  setPressed("outline","outline",state.outline);
+  setPressed("shadow","shadow",state.shadow);
+  setPressed("cutline","cut",state.cut?"on":"off");
+  setPressed("guide","guide",state.guide?"on":"off");
+}
+$("presets").innerHTML=PRESETS.map(g=>
+  `<div class="preset-group"><p class="g-label">${esc(g.group)}</p><div class="chips">`+
+  g.items.map(t=>`<button data-preset-text="${esc(t)}">${esc(t)}</button>`).join("")+"</div></div>").join("");
+$("presets").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  state.text=b.dataset.presetText; update();
+}));
+$("color").innerHTML=COLORS.map(c=>
+  `<button data-color="${c.id}" aria-pressed="false"><span class="dot ${c.id==="auto"?"dot-auto":""}" ${c.value?`style="background:${c.value}"`:""}></span><small>${c.label}</small></button>`).join("");
+$("text-input").addEventListener("input",e=>{
+  state.text=e.target.value.replace(/[\r\n\t]/g,"").slice(0,40);
+  save(); render();
+});
+segWire("per-page","per",v=>state.perPage=Number(v));
+segWire("writing","writing",v=>state.writing=v);
+segWire("orient","orient",v=>state.orient=v);
+segWire("design","design",v=>{ state.design=v; if(v==="mincho") state.font="mincho"; });
+segWire("font","font",v=>state.font=v);
+segWire("color","color",v=>state.color=v);
+segWire("outline","outline",v=>state.outline=v);
+segWire("shadow","shadow",v=>state.shadow=v);
+segWire("cutline","cut",v=>state.cut=v==="on");
+segWire("guide","guide",v=>state.guide=v==="on");
+$("reset-btn").addEventListener("click",()=>{ state={...DEFAULTS}; update(); toast("はじめの状態にもどしました"); });
+
+const menu=$("export-menu"),exportBtn=$("export-btn");
+exportBtn.addEventListener("click",e=>{
+  e.stopPropagation();
+  const open=menu.classList.toggle("open");
+  exportBtn.setAttribute("aria-expanded",String(open));
+});
+document.addEventListener("click",e=>{
+  if(!menu.contains(e.target)){ menu.classList.remove("open"); exportBtn.setAttribute("aria-expanded","false"); }
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ menu.classList.remove("open"); exportBtn.setAttribute("aria-expanded","false"); }
+});
+$("export-print").addEventListener("click",()=>{ menu.classList.remove("open"); printSheets(); });
+$("export-png").addEventListener("click",()=>{ menu.classList.remove("open"); exportPNG(); });
+
+syncControls();
+render();
+</script>
+</body>
+</html>
