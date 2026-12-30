@@ -30,6 +30,10 @@ h1{font-size:clamp(56px,11vw,138px);line-height:.98;font-weight:900;letter-spaci
 .lead{font-weight:800;font-size:clamp(16px,2.4vw,20px);margin-top:16px;line-height:1.8}
 .badges{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.badge{border:3px solid #232a35;border-radius:999px;background:#fff;padding:6px 14px;font-weight:900;font-size:13px}
 .marquee{background:#232a35;color:#fff;font-weight:900;padding:11px 5vw;font-size:17px;white-space:nowrap;overflow:hidden;margin-top:24px}
+.renewal{display:none;margin-top:22px;background:#ffd23f;border:3px solid #232a35;border-radius:18px;box-shadow:5px 5px 0 #232a35;padding:16px 20px;font-weight:900}
+.renewal.show{display:block}
+.renewal strong{font-size:20px}
+.renewal p{margin:4px 0 0;font-weight:700;line-height:1.7}
 .tools{position:sticky;top:0;z-index:20;background:rgba(255,253,245,.96);backdrop-filter:blur(8px);padding:16px 0 12px;border-bottom:3px solid #232a35}
 .toolsin{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 nav{display:flex;gap:8px;flex-wrap:wrap}nav button{border:3px solid #232a35;border-radius:999px;padding:9px 16px;font-weight:900;background:#fff;color:#232a35;min-height:48px;font-size:15px;cursor:pointer}
@@ -80,7 +84,9 @@ footer{padding:30px 0 42px;font-weight:700;line-height:2}footer a{font-weight:90
 <div class="kicker">小学校の先生のための　無料・登録不要</div>
 <h1>センセイ<br><em>ボックス</em>。</h1>
 <p class="lead">明日の授業の準備を、5分で。全19道具、入力は端末の中だけ。</p>
-<div class="badges"><span class="badge">✏️ 現役小学校教員が作成</span><span class="badge">🔒 子どもの名前も端末の中だけ</span><span class="badge">📱 職員室PC・iPad・スマホ対応</span></div>
+<div class="badges"><span class="badge">✏️ 現役小学校教員が作成</span><span class="badge">✅ 登録不要</span><span class="badge">📱 職員室PC・iPad・スマホ対応</span></div>
+<div class="renewal" id="renewal" role="status"><strong>🎉 リニューアルしました！</strong><p>トップページの見た目を新しくしました。道具の使い方はこれまでどおりです。音源カットメーカーも新しく加わって、全19道具になりました。</p></div>
+<script>if(new Date()<=new Date(2027,0,13,23,59,59))document.getElementById('renewal').classList.add('show');</script>
 </header>
 <div class="marquee" aria-hidden="true">プリント ✦ 掲示 ✦ 音源 ✦ 席替え ✦ タイマー ✦ ルビ ✦ 全19道具 ✦</div>
 
