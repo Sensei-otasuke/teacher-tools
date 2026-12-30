@@ -268,6 +268,7 @@ const MORA_TEXT=`
 つぁ tsa tsa tsa|つぃ tsi tsi tsi|つぇ tse tse tse|つぉ tso tso tso
 くぁ kwa kwa kwa|くぃ kwi kwi kwi|くぇ kwe kwe kwe|くぉ kwo kwo kwo|ぐぁ gwa gwa gwa
 すぃ si si swi|ずぃ zi zi zwi|てゅ tyu tyu tyu|でゅ dyu dyu dyu
+いぇ ye ye ye
 ぁ a a xa|ぃ i i xi|ぅ u u xu|ぇ e e xe|ぉ o o xo|ゃ ya ya xya|ゅ yu yu xyu|ょ yo yo xyo|ゎ wa wa xwa
 `;
 const MORA={};
@@ -280,8 +281,13 @@ const VOWEL_KANA={あ:"a",い:"i",う:"u",え:"e",お:"o"};
 const MACRON={a:"ā",i:"ī",u:"ū",e:"ē",o:"ō"};
 
 function toHiragana(s){
-  return String(s).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))
+  return String(s).normalize("NFKC") /* 半角カナ・全角英数もそろえる */
+    .replace(/ヶ/g,"け").replace(/ヵ/g,"か")
+    .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))
     .replace(/ヰ/g,"ゐ").replace(/ヱ/g,"ゑ").replace(/ヲ/g,"を");
+}
+function textWidthUnits(t){
+  return Array.from(String(t)).reduce((s,c)=>s+(c===" "?0.4:/[\x00-\x7F]/.test(c)?0.58:1.02),0);
 }
 /* かな文字列をモーラ列に分ける。未知の文字はそのまま1単位 */
 function tokenize(input){
@@ -298,8 +304,9 @@ function tokenize(input){
     else if(MORA[c]) tokens.push({kana:c});
     else tokens.push({kana:c,raw:true});
   }
-  /* 助詞：語末の「は」「へ」は wa / e（2文字以上のとき） */
-  if(tokens.length>=2){
+  /* 助詞：語末の「は」「へ」は wa / e。ただし2モーラの言葉（はは・なは等）や
+     助詞でない語末（いろは等）はそのまま読む */
+  if(tokens.length>=3&&!["はは","なは","いろは","なのは","ことのは"].includes(s)){
     const last=tokens[tokens.length-1];
     if(last.kana==="は") last.particle="wa";
     if(last.kana==="へ") last.particle="e";
@@ -308,6 +315,9 @@ function tokenize(input){
 }
 function moraRomaji(tok,style){
   if(tok.raw) return tok.kana;
+  if(tok.n) return "n";
+  if(tok.sokuon) return "'";
+  if(tok.choon) return "-";
   if(tok.particle){
     if(style==="pc") return tok.kana==="は"?"ha":"he";
     return tok.particle;
@@ -327,7 +337,9 @@ function convert(input,style,longMode){
     if(tok.sokuon){
       const next=tokens[i+1];
       if(style==="pc"&&!next){ parts.push({text:"xtu",vowel:"u",kana:"っ"}); continue; }
-      if(!next){ parts.push({text:"'",vowel:null,kana:"っ"}); continue; }
+      if(!next||next.choon||next.sokuon){
+        parts.push({text:style==="pc"?"xtu":"'",vowel:style==="pc"?"u":null,kana:"っ"}); continue;
+      }
       const nr=next.n?"n":moraRomaji(next,style);
       let head=nr[0];
       if(nr.startsWith("ch")) head="c"; /* maccha / nicchoku */
@@ -338,8 +350,8 @@ function convert(input,style,longMode){
     if(tok.n){
       const next=tokens[i+1];
       if(style==="pc"){ parts.push({text:"nn",vowel:null,kana:"ん"}); continue; }
-      const nr=next?moraRomaji(next,style):"";
-      const needApos=next&&(/^[aiueoy]/.test(nr)||next.n);
+      const nr=next&&!next.choon&&!next.sokuon&&!next.raw?moraRomaji(next,style):"";
+      const needApos=next&&((/^[aiueoy]/.test(nr))||next.n);
       parts.push({text:needApos?"n'":"n",vowel:null,kana:"ん"});
       continue;
     }
@@ -380,8 +392,8 @@ const PC_ALT={
   "ちゃ":["tya"],"ちゅ":["tyu"],"ちょ":["tyo"],
   "じゃ":["zya","jya"],"じゅ":["zyu","jyu"],"じょ":["zyo","jyo"],
   "しぇ":["sye"],"ちぇ":["tye"],"じぇ":["zye","jye"],
-  "てぃ":["ti"],"でぃ":["di"],"とぅ":["tu"],"どぅ":["du"],
-  "すぃ":["si"],"ずぃ":["zi"]
+  "いぇ":["ixe"]
+  /* てぃ=ti・とぅ=tu・すぃ=si などは打つと別の仮名（ち・つ・し）になるので入れない */
 };
 function pcVariants(input,rep){
   const tokens=tokenize(input);
@@ -389,7 +401,7 @@ function pcVariants(input,rep){
   const choices=tokens.map((tok,i)=>{
     if(tok.sokuon){
       const next=tokens[i+1];
-      if(!next) return ["xtu","ltu"];
+      if(!next||next.choon||next.sokuon) return ["xtu","ltu"];
       const nr=next.n?"n":moraRomaji(next,"pc");
       let head=nr.startsWith("ch")?"c":nr[0];
       const alts=[head];
@@ -399,7 +411,7 @@ function pcVariants(input,rep){
     }
     if(tok.n){
       const next=tokens[i+1];
-      const nr=next?moraRomaji(next,"pc"):"";
+      const nr=next&&!next.choon&&!next.sokuon&&!next.raw?moraRomaji(next,"pc"):"";
       /* 母音・y・な行の前は nn が必要。それ以外は n でも打てる */
       if(next&&(/^[aiueoy]/.test(nr)||next.n)) return ["nn","n'"];
       return ["nn","n"];
@@ -407,18 +419,9 @@ function pcVariants(input,rep){
     if(tok.choon) return ["-"];
     if(tok.particle) return [moraRomaji(tok,"pc")];
     const base=moraRomaji(tok,"pc");
-    const alts=[base,...(PC_ALT[tok.kana]||[])];
-    /* 長音の母音かな：ou⇔oo、ei⇔ee の打ち替え */
-    if(tok.kana.length===1&&VOWEL_KANA[tok.kana]&&i>0){
-      const prev=tokens[i-1];
-      if(!prev.sokuon&&!prev.n&&!prev.choon&&!prev.raw){
-        const pv=vowelOf(moraRomaji(prev,"pc")), v=VOWEL_KANA[tok.kana];
-        if(pv==="o"&&v==="u") alts.push("o","-");
-        if(pv==="e"&&v==="i") alts.push("e","-");
-        if(pv===v) alts.push("-");
-      }
-    }
-    return [...new Set(alts)];
+    /* 長音の oo/ee/- への打ち替えは、打つと別の仮名（がっこお・せんせえ・がっこー）
+       になるので「ほかの打ち方」には入れない */
+    return [...new Set([base,...(PC_ALT[tok.kana]||[])])];
   });
   let combos=[{text:"",score:0}];
   for(const ch of choices){
@@ -488,14 +491,32 @@ const defaults={style:"hon",longMode:"double",presetId:"seion",customText:"",use
 let state={...defaults};
 try{
   const saved=JSON.parse(localStorage.getItem(LS_KEY)||"null");
-  if(saved&&typeof saved==="object") state={...defaults,...saved};
+  if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
+    const s={...defaults};
+    if(["hon","kunrei","compare","pc"].includes(saved.style)) s.style=saved.style;
+    if(["double","macron"].includes(saved.longMode)) s.longMode=saved.longMode;
+    if(PRESETS.some(p=>p.id===saved.presetId)) s.presetId=saved.presetId;
+    if(typeof saved.customText==="string") s.customText=saved.customText.slice(0,2000);
+    if(typeof saved.useCustom==="boolean") s.useCustom=saved.useCustom;
+    if(["kana2roma","roma2kana","trace"].includes(saved.direction)) s.direction=saved.direction;
+    if([6,9,12,18].includes(saved.count)) s.count=saved.count;
+    if(["portrait","landscape"].includes(saved.orient)) s.orient=saved.orient;
+    for(const k of ["fields","capital","showAns"])
+      if(typeof saved[k]==="boolean") s[k]=saved[k];
+    if(typeof saved.title==="string") s.title=saved.title.slice(0,40);
+    if(Array.isArray(saved.words))
+      s.words=saved.words.filter(w=>typeof w==="string"&&w.trim())
+        .map(w=>Array.from(w.trim()).slice(0,24).join("")).slice(0,18);
+    if(s.words&&!s.words.length) s.words=null;
+    state=s;
+  }
 }catch(e){ state={...defaults}; }
-if(!PRESETS.some(p=>p.id===state.presetId)) state.presetId="seion";
 function save(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(state)); }catch(e){} }
 function shuffle(a){ const x=[...a]; for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
 function ensureWords(){
   if(state.useCustom){
-    const lines=state.customText.split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,18);
+    const lines=state.customText.split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,18)
+      .map(s=>Array.from(s).slice(0,24).join("")); /* 1行24文字まで（用紙からはみ出さない） */
     state.words=lines.length?lines:["しんじゅく"];
     return;
   }
@@ -600,8 +621,17 @@ function sheetHTML(showAns){
     :(state.style==="pc"?"パソコンで打ち込む場合で書きましょう。"
       :state.style==="compare"?"新しいきまりで書きましょう。答えには前の書き方も出ます。"
       :(state.useCustom?"ローマ字で書きましょう。":(preset.note||"ローマ字で書きましょう。")));
-  const headH=state.fields?11:8.5, noteH=5.5;
-  const gridW=pw-margin*2, gridH=ph-margin*2-headH-noteH;
+  const gridW=pw-margin*2;
+  const titleAvail=gridW-(state.fields?90:0);
+  const titleUnits=Math.max(1,textWidthUnits(title));
+  let titleFont=Math.min(7,titleAvail/(titleUnits*0.98));
+  let titleWrap=false;
+  if(titleFont<4.6){ /* 長い題名は小さくしすぎず2段にする（欄が用紙外へ出ない） */
+    titleWrap=true;
+    titleFont=Math.min(6,Math.max(3.2,(titleAvail*1.9)/(titleUnits*0.98)));
+  }
+  const headH=(state.fields?11:8.5)+(titleWrap?titleFont*1.3:0), noteH=5.5;
+  const gridH=ph-margin*2-headH-noteH;
   const gap=1.5;
   const probs=state.words.map(problemData);
   const needCols=Math.max(...probs.map(p=>{
@@ -620,18 +650,16 @@ function sheetHTML(showAns){
       best={cols,rows,cardW,cardH,cell,balance};
   }
   const {cols,rows,cardH}=best;
-  const cell=Math.max(3.5,best.cell);
+  const cell=Math.max(2.2,best.cell); /* 下限で止めると用紙からはみ出すので、収まるまで縮める */
   const fields=state.fields?`<div class="sheet-fields">
       <span>名前<span class="field" style="display:inline-block"></span></span>
       <span>月　日<span class="field" style="display:inline-block;min-width:14mm"></span></span>
       <span><span class="field score" style="display:inline-block"></span>点</span>
     </div>`:"";
-  const titleAvail=gridW-(state.fields?84:0);
-  const titleFont=Math.max(3.6,Math.min(7,titleAvail/(Array.from(title).length*0.98)));
   const body=probs.map((p,i)=>problemHTML(p,i,showAns,cell)).join("");
   return `<div class="sheet-inner" data-cell-mm="${cell.toFixed(2)}" data-cols="${cols}" data-rows="${rows}" style="padding:${margin}mm">
     <div class="sheet-head" style="height:${headH}mm">
-      <div class="sheet-title" style="font-size:${titleFont}mm;white-space:nowrap">${esc(title)}</div>
+      <div class="sheet-title" style="font-size:${titleFont}mm;max-width:${titleAvail}mm;white-space:${titleWrap?"normal":"nowrap"};overflow-wrap:anywhere">${esc(title)}</div>
       ${fields}
     </div>
     <div class="sheet-note" style="height:${noteH}mm;font-size:3.8mm">${esc(note)}（${esc(styleLabel)}）</div>
@@ -668,7 +696,14 @@ function updateCustomPreview(){
   const lines=state.customText.split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,18);
   if(!lines.length){ box.style.display="none"; box.innerHTML=""; return; }
   box.style.display="block";
-  box.innerHTML="<b>変換の確認</b><br>"+lines.map(w=>{
+  const warns=[];
+  if(lines.some(w=>!/^[ぁ-んァ-ヶー\s]+$/.test(w)))
+    warns.push("かな以外が入っている行があります。漢字は読み方（ひらがな・カタカナ）で書いてください。");
+  if(lines.some(w=>Array.from(w).length>24))
+    warns.push("1行は24文字までです。超えた分は問題に入りません。");
+  box.innerHTML="<b>変換の確認</b><br>"+
+    (warns.length?`<span style="color:#b3540e;font-weight:700">${warns.map(esc).join("<br>")}</span><br>`:"")+
+    lines.map(w=>{
     const a=answerFor(w,state.style,state.longMode,effectiveCapital());
     const main=state.style==="compare"?`${a.compare.hon}（前の書き方 ${a.compare.kunrei}）`:a.main;
     const v=a.variants.length?` <span style="color:#5f6b7a">/ ${a.variants.map(esc).join(" / ")}</span>`:"";

@@ -97,7 +97,7 @@
   .otable{display:grid;min-width:0}
   .ocell{border-right:0.3mm solid #9db2cc;border-bottom:0.3mm solid #9db2cc;display:flex;align-items:center;justify-content:center;overflow:hidden;text-align:center;line-height:1.25;color:#232a35;background:#fff}
   .ocell.first-col{border-left:0.45mm solid #5b7aa6}
-  .ocell.head{background:#e8eef6;font-weight:800;color:#1d3152;border-top:0.45mm solid #5b7aa6;border-bottom:0.45mm solid #5b7aa6;padding:0 0.6mm}
+  .ocell.head{background:#e8eef6;font-weight:800;color:#1d3152;border-top:0.45mm solid #5b7aa6;border-bottom:0.45mm solid #5b7aa6;padding:0 0.6mm;overflow-wrap:anywhere}
   .ocell.last-row{border-bottom:0.45mm solid #5b7aa6}
   .ocell.stripe{background:#f7f9fc}
   .ocell.sat{background:#eaf2fd}
@@ -322,7 +322,34 @@ function presetState(id){
 let state = presetState("mid");
 try{
   const saved = JSON.parse(localStorage.getItem("ondoku-v1")||"null");
-  if(saved && saved.cols && saved.rows) state = Object.assign(presetState(saved.preset||"mid"), saved);
+  if(saved && typeof saved==="object" && !Array.isArray(saved)){
+    const presetId = ["low","mid","high","weekly"].includes(saved.preset) ? saved.preset : "mid";
+    const s = presetState(presetId);
+    if([7,14,20,31].includes(saved.rows)) s.rows = saved.rows;
+    if(["landscape","portrait"].includes(saved.orient)) s.orient = saved.orient;
+    if([1,2].includes(saved.copies)) s.copies = saved.copies;
+    if(["simple","cute"].includes(saved.design)) s.design = saved.design;
+    if(["circles","number"].includes(saved.countMode)) s.countMode = saved.countMode;
+    if([1,2,3,4,5].includes(saved.circles)) s.circles = saved.circles;
+    for(const k of ["skipWeekend","weekendColor","meter","meateOn"])
+      if(typeof saved[k]==="boolean") s[k] = saved[k];
+    if(typeof saved.title==="string") s.title = saved.title.slice(0,20);
+    if(typeof saved.month==="string") s.month = saved.month.replace(/[^0-9]/g,"").slice(0,2);
+    if(typeof saved.name==="string") s.name = saved.name.slice(0,12);
+    if(typeof saved.meate==="string") s.meate = saved.meate.slice(0,40);
+    if(typeof saved.startDate==="string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.startDate))
+      s.startDate = saved.startDate;
+    if(saved.cols && typeof saved.cols==="object"){
+      for(const d of COL_DEFS){
+        const c = saved.cols[d.key];
+        if(c && typeof c==="object"){
+          if(typeof c.on==="boolean") s.cols[d.key].on = c.on;
+          if(typeof c.name==="string") s.cols[d.key].name = c.name.slice(0,16);
+        }
+      }
+    }
+    state = s;
+  }
 }catch(e){}
 function save(){ try{ localStorage.setItem("ondoku-v1", JSON.stringify(state)); }catch(e){} }
 
@@ -373,8 +400,12 @@ function buildDates(){
   const out = [];
   if(!state.startDate){ for(let i=0;i<state.rows;i++) out.push(null); return out; }
   const [y,m,d] = state.startDate.split("-").map(Number);
-  if(!y||!m||!d){ for(let i=0;i<state.rows;i++) out.push(null); return out; }
   let cur = new Date(y, m-1, d);
+  /* 存在しない日付（2月30日など）は繰り上げず、手書き欄にする */
+  if(!y||y<1900||y>2100||cur.getFullYear()!==y||cur.getMonth()!==m-1||cur.getDate()!==d){
+    for(let i=0;i<state.rows;i++) out.push(null);
+    return out;
+  }
   while(out.length < state.rows){
     const dow = cur.getDay();
     if(!(state.skipWeekend && (dow===0 || dow===6))){
@@ -385,6 +416,27 @@ function buildDates(){
   return out;
 }
 const DOW = ["日","月","火","水","木","金","土"];
+
+/* 題名＋月・年組・名前欄がカード幅に収まる文字の大きさを決める。
+   長い題名は小さくしすぎず2段にし、その分だけ見出し行を高くする */
+function headMetrics(cardW){
+  const units = t => Array.from(String(t||"")).reduce((a,ch)=>a+(/[\x00-\x7F]/.test(ch)?0.55:1.02),0);
+  const fieldFont = Math.max(3, Math.min(3.8, cardW*0.016));
+  const nameLine = Math.max(24, Math.min(48,
+    Math.max(Math.min(42, cardW*0.2), units(state.name)*fieldFont + 2)));
+  const fieldsW = (9+fieldFont) + (18+fieldFont*2) + (fieldFont*2+nameLine) + 6;
+  const titleAvail = Math.max(24, cardW - fieldsW - 4);
+  const titleUnits = Math.max(1, units(state.title||"音読カード"));
+  const baseFont = Math.max(4.2, Math.min(7, cardW*0.032));
+  let titleFont = Math.min(baseFont, titleAvail/titleUnits);
+  let wrap = false;
+  if(titleFont < 4.4){
+    wrap = true;
+    titleFont = Math.min(baseFont, Math.max(3.4, titleAvail*1.9/titleUnits));
+  }
+  return {fieldFont, nameLine, titleAvail, titleFont, wrap,
+          headH: 9.5 + (wrap ? titleFont*1.2 : 0)};
+}
 
 /* レイアウト計算: 31日は左右2列に分けて1行を高くし、スタンプ欄を最大化する */
 function computeLayout(){
@@ -399,7 +451,8 @@ function computeLayout(){
 
   const cols = activeCols();
   const hasReview = cols.some(c=>c.review);
-  const headH = 9.5;                       /* 題名・年組名前の行 */
+  const hm = headMetrics(cardW);
+  const headH = hm.headH;                  /* 題名・年組名前の行（長い題名は2段分） */
   const meateH = state.meateOn ? 7 : 0;
   const footH = (hasReview?5:0) + (state.meter?8.5:0);
   const tableH = cardH - headH - meateH - footH;
@@ -418,7 +471,7 @@ function computeLayout(){
   const rowH = (tableH - headRowH) / rowsPerPanel;
   const widths = allocateWidths(cols, panelW);
   const signItem = widths.find(w=>w.key==="sign");
-  return {pw,ph,margin,cutGap,cardW,cardH,cols,hasReview,headH,meateH,footH,tableH,headRowH,
+  return {pw,ph,margin,cutGap,cardW,cardH,cols,hasReview,headH,hm,meateH,footH,tableH,headRowH,
           panels,panelGap,panelW,rowsPerPanel,rowH,widths,
           signW: signItem?signItem.w:0, signH: signItem?rowH:0};
 }
@@ -439,11 +492,11 @@ function cellHTML(col, date, rowIdx, L, isHead){
   if(isHead){
     /* 列名が何行になっても見切れないよう、幅と行数から文字の大きさを決める */
     const effLen = Array.from(col.name).reduce((a,ch)=>a+(/[\x00-\x7F]/.test(ch)?0.55:1),0) || 1;
-    let headFont = 2.1;
-    for(let f=3.6; f>=2.1; f-=0.1){
-      const perLine = Math.max(1, Math.floor((w-1.4)/f));
+    let headFont = 1.5;
+    for(let f=3.6; f>=1.5; f-=0.1){
+      const perLine = Math.max(1, Math.floor((w-1.55)/f));
       const lines = Math.ceil(effLen/perLine);
-      if(lines*f*1.3 <= L.headRowH-0.8){ headFont = f; break; }
+      if(lines*f*1.32 <= L.headRowH-0.8){ headFont = f; break; }
     }
     return `<div class="${cls.join(" ")}" style="font-size:${headFont.toFixed(1)}mm">${esc(col.name)}</div>`;
   }
@@ -468,17 +521,19 @@ function cellHTML(col, date, rowIdx, L, isHead){
 }
 
 function cardHTML(L, dates){
-  const titleFont = Math.max(4.2, Math.min(7, L.cardW*0.032));
-  const fieldFont = Math.max(3, Math.min(3.8, L.cardW*0.016));
+  const {titleFont, fieldFont, nameLine, titleAvail, wrap} = L.hm;
   const month = state.month || (dates.find(d=>d) ? String(dates.find(d=>d).m) : "");
   const fields = `<div class="card-fields" style="font-size:${fieldFont}mm">
       <span><span class="f-line" style="min-width:9mm">${esc(month)}</span>月</span>
       <span><span class="f-line" style="min-width:9mm"></span>年<span class="f-line" style="min-width:9mm"></span>組</span>
-      <span>名前<span class="f-line" style="min-width:${Math.max(24,Math.min(42,L.cardW*0.2))}mm">${esc(state.name)}</span></span>
+      <span>名前<span class="f-line" style="min-width:${nameLine}mm">${esc(state.name)}</span></span>
     </div>`;
   const meateLabel = state.rows<=7 ? "今週のめあて" : "今月のめあて";
+  const meateUnits = Math.max(1, Array.from(state.meate||"").length);
+  const meateFont = Math.min(fieldFont,
+    Math.max(2.2, (L.cardW - fieldFont*7 - 4) / meateUnits));
   const meate = state.meateOn ? `<div class="meate" style="height:${L.meateH}mm;font-size:${fieldFont}mm">
-      <span class="m-label">${meateLabel}</span><span class="m-line">${esc(state.meate)}</span>
+      <span class="m-label">${meateLabel}</span><span class="m-line" style="font-size:${meateFont}mm;white-space:nowrap;overflow:hidden">${esc(state.meate)}</span>
     </div>` : "";
 
   const gridCols = L.widths.map(w=>w.w.toFixed(2)+"mm").join(" ");
@@ -506,7 +561,7 @@ function cardHTML(L, dates){
 
   return `<div class="card-box" style="width:${L.cardW}mm;height:${L.cardH}mm">
     <div class="card-head" style="height:${L.headH}mm">
-      <div class="card-title" style="font-size:${titleFont}mm">${esc(state.title||"音読カード")}</div>
+      <div class="card-title" style="font-size:${titleFont}mm;max-width:${titleAvail}mm;white-space:${wrap?"normal":"nowrap"};overflow-wrap:anywhere">${esc(state.title||"音読カード")}</div>
       ${fields}
     </div>
     ${meate}
@@ -527,7 +582,7 @@ function sheetHTML(){
   }else{
     inner = `<div class="cards">${card}</div>`;
   }
-  return {L, html:`<div class="sheet-inner design-${state.design}" data-panels="${L.panels}" data-row-mm="${L.rowH.toFixed(2)}" data-sign-w="${L.signW.toFixed(1)}" data-sign-h="${L.signH.toFixed(1)}" style="padding:${L.margin}mm">${inner}</div>`};
+  return {L, html:`<div class="sheet-inner design-${esc(state.design)}" data-panels="${L.panels}" data-row-mm="${L.rowH.toFixed(2)}" data-sign-w="${L.signW.toFixed(1)}" data-sign-h="${L.signH.toFixed(1)}" style="padding:${L.margin}mm">${inner}</div>`};
 }
 
 function render(){
@@ -614,6 +669,7 @@ function buildColSettings(){
   }).join("");
   $("col-settings").querySelectorAll("[data-col-toggle]").forEach(b=>b.addEventListener("click",()=>{
     const key = b.dataset.colToggle;
+    if(!state.cols[key]) state.cols[key] = {on:false,name:""};
     state.cols[key].on = !state.cols[key].on;
     update();
   }));

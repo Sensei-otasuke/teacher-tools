@@ -15,7 +15,14 @@
 <meta property="og:image" content="https://sensei-otasuke.github.io/teacher-tools/logo.png">
 <link rel="icon" href="../logo.png" type="image/png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"でんこうけいじばん","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
-<style>@media print{.setup-screen{display:none !important}}</style>
+<style>
+  .print-note{display:none}
+  @media print{
+    html,body{height:auto !important}
+    .setup-screen,.display-screen{display:none !important}
+    .print-note{display:block;font-family:sans-serif;font-size:14pt;padding:24px}
+  }
+</style>
 <style>
   :root {
     --bg: #f6f8fb;
@@ -103,7 +110,7 @@
     height: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start; /* 左端基準で流す（中央寄せだと右側に空白が出る） */
     overflow: hidden;
   }
   .mini-preview-text {
@@ -442,7 +449,8 @@
     <!-- 文字入力 -->
     <section class="card">
       <h2 class="card-title">1. 流す文字</h2>
-      <textarea class="msg-input" id="msgInput" placeholder="ここに文字を入力（改行・絵文字もOK）"></textarea>
+      <textarea class="msg-input" id="msgInput" maxlength="300" placeholder="ここに文字を入力（改行・絵文字もOK・300文字まで）"></textarea>
+      <p class="foot-note" id="saveNote" style="display:none;color:#b3540e;font-weight:700">保存できませんでした。文字を短くしてみてください。</p>
       <div class="chip-group" id="presetPhrases"></div>
     </section>
 
@@ -528,6 +536,8 @@
       表示中に画面をタップすると、この設定画面に戻ります。
     </p>
   </main>
+
+  <p class="print-note">でんこうけいじばんは、画面に大きく表示するためのツールです。印刷はできません。画面の「表示する」からお使いください。</p>
 
   <!-- ===== 全画面表示画面 ===== -->
   <div class="display-screen" id="displayScreen" role="button" tabindex="0" aria-label="タップして設定画面に戻る">
@@ -616,14 +626,14 @@
       const p = JSON.parse(raw);
       if (!p || typeof p !== 'object') return { ...DEFAULT_STATE };
       return {
-        text: typeof p.text === 'string' ? p.text : DEFAULT_STATE.text,
+        text: typeof p.text === 'string' ? p.text.slice(0, 300) : DEFAULT_STATE.text,
         fg: isValidHex(p.fg) ? p.fg : DEFAULT_STATE.fg,
         bg: isValidHex(p.bg) ? p.bg : DEFAULT_STATE.bg,
         speed: clampNum(p.speed, 1, 10, DEFAULT_STATE.speed),
         size: ['small', 'medium', 'large'].includes(p.size) ? p.size : DEFAULT_STATE.size,
         dir: ['left', 'right', 'none'].includes(p.dir) ? p.dir : DEFAULT_STATE.dir,
-        blink: Boolean(p.blink),
-        led: Boolean(p.led)
+        blink: typeof p.blink === 'boolean' ? p.blink : DEFAULT_STATE.blink,
+        led: typeof p.led === 'boolean' ? p.led : DEFAULT_STATE.led
       };
     } catch {
       return { ...DEFAULT_STATE };
@@ -633,8 +643,11 @@
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const note = document.getElementById('saveNote');
+      if (note) note.style.display = 'none';
     } catch {
-      // ignore storage errors
+      const note = document.getElementById('saveNote');
+      if (note) note.style.display = 'block';
     }
   }
 
@@ -782,7 +795,7 @@
   function fitStaticText(el, stageW, stageH, maxRatio) {
     const padW = stageW * 0.94;
     const padH = stageH * 0.92;
-    let lo = 12;
+    let lo = 6;
     let hi = Math.max(24, Math.floor(stageH * maxRatio));
     let best = lo;
 
@@ -791,7 +804,7 @@
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       el.style.fontSize = `${mid}px`;
-      if (el.scrollHeight <= padH) {
+      if (el.scrollHeight <= padH && el.scrollWidth <= padW + 1) {
         best = mid;
         lo = mid + 1;
       } else {
@@ -812,14 +825,17 @@
     const w = miniPreviewStage.clientWidth || 320;
     const h = miniPreviewStage.clientHeight || 104;
 
+    miniPreviewStage.style.justifyContent = state.dir === 'none' ? 'center' : 'flex-start';
     if (state.dir === 'none') {
       miniPreviewText.textContent = getStaticDisplayText();
       miniPreviewText.style.whiteSpace = 'pre-wrap';
+      miniPreviewText.style.wordBreak = 'break-word';
       miniPreviewText.style.textAlign = 'center';
       miniPreviewText.style.transform = 'none';
       fitStaticText(miniPreviewText, w, h, getSizeRatio());
     } else {
       miniPreviewText.style.whiteSpace = 'nowrap';
+      miniPreviewText.style.wordBreak = 'normal';
       miniPreviewText.style.fontSize = `${Math.max(18, Math.floor(Math.min(h, w * 0.9) * getSizeRatio()))}px`;
       miniWrap = buildScrollingText(miniPreviewText, w);
       if (resetPos) {
@@ -905,6 +921,7 @@
   }
 
   async function requestWakeLock() {
+    if (wakeLock) return; /* 保持中は再取得しない（古いロックを孤児にしない） */
     try {
       if ('wakeLock' in navigator && navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
         wakeLock = await navigator.wakeLock.request('screen');
@@ -953,7 +970,9 @@
   }
 
   function openDisplay() {
+    if (isDisplaying) return;
     isDisplaying = true;
+    if ('inert' in setupScreen) setupScreen.inert = true;
     document.body.classList.add('is-displaying');
     displayScreen.classList.add('active');
     displayHint.classList.remove('hide');
@@ -965,6 +984,7 @@
 
     tryEnterFullscreen();
     requestWakeLock();
+    displayScreen.focus(); /* Enter再発火・Esc不達を防ぐ */
 
     lastTs = 0;
     requestAnimationFrame(() => {
@@ -977,6 +997,7 @@
   function closeDisplay() {
     if (!isDisplaying) return;
     isDisplaying = false;
+    if ('inert' in setupScreen) setupScreen.inert = false;
     document.body.classList.remove('is-displaying');
     displayScreen.classList.remove('active');
     clearTimeout(hintTimer);
@@ -988,6 +1009,7 @@
     releaseWakeLock();
     tryExitFullscreen();
     updateMiniPreview(true);
+    startBtn.focus();
   }
 
   // イベント

@@ -135,7 +135,7 @@
 <main>
   <section class="panel" aria-label="設定">
     <h2>見出しの文字</h2>
-    <input type="text" id="text-input" maxlength="40" autocomplete="off" placeholder="例：えがおいっぱい" aria-label="見出しの文字">
+    <input type="text" id="text-input" autocomplete="off" placeholder="例：えがおいっぱい" aria-label="見出しの文字">
     <p class="count-line" id="count-line"></p>
     <p class="hint">空白を入れると、その場所は空きになります。文字は40文字まで入れられます。</p>
     <div id="presets"></div>
@@ -272,11 +272,11 @@ function load(){
     if(!["horizontal","vertical"].includes(s.writing)) s.writing="horizontal";
     if(!["landscape","portrait"].includes(s.orient)) s.orient="landscape";
     if(!["simple","colorful","cute","mincho"].includes(s.design)) s.design="colorful";
-    if(!FONTS[s.font]) s.font="maru";
+    if(!Object.hasOwn(FONTS,s.font)) s.font="maru";
     if(!COLORS.some(c=>c.id===s.color)) s.color="auto";
     if(!["none","white","black"].includes(s.outline)) s.outline="white";
     if(!["none","soft","strong"].includes(s.shadow)) s.shadow="soft";
-    s.text=String(s.text).slice(0,40);
+    s.text=splitChars(s.text).slice(0,40).join(""); /* 絵文字も1文字として40文字まで */
     return s;
   }catch(e){ return {...DEFAULTS}; }
 }
@@ -357,7 +357,7 @@ function glyphTransform(ch){
 
 /* ================= シート描画（プレビューと印刷で共通） ================= */
 function sheetHTML(pageChars,pageIdx,L){
-  const font=FONTS[state.font];
+  const font=FONTS[state.font]||FONTS.maru;
   const frameW=Math.max(0.55,L.glyph*0.009);
   const radius=state.design==="mincho"?1.2:Math.min(5,L.cellMin*0.05);
   const strokeW=L.glyph*0.055;
@@ -453,8 +453,10 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),3200);
 }
 function requireText(){
-  if(splitChars(state.text).length) return true;
-  toast("見出しの文字を入れてください");
+  if(splitChars(state.text).some(c=>c.trim()!=="")) return true;
+  toast(splitChars(state.text).length
+    ? "空白だけでは白紙になってしまいます。文字を入れてください"
+    : "見出しの文字を入れてください");
   $("text-input").focus();
   return false;
 }
@@ -469,7 +471,7 @@ function printSheets(){
   fillPrintRoot();
   window.print();
 }
-window.addEventListener("beforeprint",()=>{ if(!$("print-root").innerHTML&&splitChars(state.text).length) fillPrintRoot(); });
+window.addEventListener("beforeprint",()=>{ if(!$("print-root").innerHTML&&splitChars(state.text).some(c=>c.trim()!=="")) fillPrintRoot(); });
 window.addEventListener("afterprint",()=>{ $("print-root").innerHTML=""; });
 
 /* 画像は画面の写しではなく、同じ配置計算で直接描く（縁取り・影が端末によらず同じになる） */
@@ -479,7 +481,7 @@ function drawPageCanvas(pageChars,pageIdx,L){
   cv.width=Math.round(L.pw*S); cv.height=Math.round(L.ph*S);
   const ctx=cv.getContext("2d");
   ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cv.width,cv.height);
-  const font=FONTS[state.font];
+  const font=FONTS[state.font]||FONTS.maru;
   const frameW=Math.max(0.55,L.glyph*0.009);
   const radius=state.design==="mincho"?1.2:Math.min(5,L.cellMin*0.05);
   const strokeW=L.glyph*0.055;
@@ -618,8 +620,18 @@ $("presets").querySelectorAll("button").forEach(b=>b.addEventListener("click",()
 }));
 $("color").innerHTML=COLORS.map(c=>
   `<button data-color="${c.id}" aria-pressed="false"><span class="dot ${c.id==="auto"?"dot-auto":""}" ${c.value?`style="background:${c.value}"`:""}></span><small>${c.label}</small></button>`).join("");
+let composing=false;
+$("text-input").addEventListener("compositionstart",()=>{ composing=true; });
+$("text-input").addEventListener("compositionend",e=>{
+  composing=false;
+  state.text=splitChars(e.target.value).slice(0,40).join("");
+  e.target.value=state.text;
+  save(); render();
+});
 $("text-input").addEventListener("input",e=>{
-  state.text=e.target.value.replace(/[\r\n\t]/g,"").slice(0,40);
+  if(composing){ state.text=e.target.value; render(); return; } /* 変換中は切らない */
+  state.text=splitChars(e.target.value).slice(0,40).join("");
+  if(e.target.value!==state.text) e.target.value=state.text;
   save(); render();
 });
 segWire("per-page","per",v=>state.perPage=Number(v));
