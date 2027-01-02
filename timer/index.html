@@ -30,22 +30,18 @@
   </script>
   <link rel="icon" href="../logo.png" type="image/png">
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <script src="../lib/tailwind.js"></script>
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../lib/lucide.min.js"></script>
 
   <style>
     body {
-      font-family: 'M PLUS Rounded 1c', sans-serif;
+      font-family: "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
     .font-mono-tech {
-      font-family: 'Chivo Mono', monospace;
+      font-family: ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
       font-variant-numeric: tabular-nums;
     }
     .tech-bg {
@@ -71,7 +67,7 @@
       
       <!-- 左：戻る ＆ タイトル -->
       <div class="flex items-center gap-2.5">
-        <a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition" title="ポータルへ戻る">
+        <a href="../" class="p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition" title="ポータルへ戻る">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
         <div class="flex items-center gap-2">

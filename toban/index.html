@@ -29,36 +29,60 @@
   }
   </script>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <script src="../lib/tailwind.js"></script>
+  <!-- フォントは端末のシステムフォントを使う（外部取得なし） -->
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../lib/lucide.min.js"></script>
 
   <style>
-    body { font-family: 'M PLUS Rounded 1c', sans-serif; }
-    .font-mono-tech { font-family: 'Chivo Mono', monospace; }
+    body { font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', sans-serif; }
+    .font-mono-tech { font-family: 'Chivo Mono', ui-monospace, 'SF Mono', Consolas, monospace; }
     
     @media print {
-      @page { size: A4 portrait; margin: 10mm; }
-      .no-print { display: none !important; }
-      main { padding: 0 !important; }
-      .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
-      .duty-card-print { break-inside: avoid; border: 1.5px solid #0f172a !important; background: #ffffff !important; color: #000000 !important; }
+      .no-print, header, footer, #settingsPanel, #archiveBanner, .seo-guide, .privacy-note { display: none !important; }
+      main { padding: 0 !important; max-width: none !important; width: 100% !important; }
+      /* 用紙いっぱい：高さはJSがカード数・人数から決めた向き・列数に合わせて設定する */
+      .print-area { width: 100% !important; height: var(--toban-print-h, 277mm); margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; display: flex !important; flex-direction: column; gap: 4mm; }
+      #rosterCardsContainer { flex: 1; min-height: 0; display: grid !important; grid-template-columns: repeat(var(--toban-print-cols, 2), 1fr) !important; grid-template-rows: var(--toban-print-rows, none); grid-auto-rows: var(--toban-print-rowsize, 1fr); gap: 4mm !important; }
+      .duty-card-print { break-inside: avoid; border: 1.5px solid #0f172a !important; background: #ffffff !important; color: #000000 !important; padding: 3mm !important; }
+      .duty-card-print > div { display: flex; flex-direction: column; height: 100%; }
+      .duty-card-print h3 { font-size: 12pt !important; }
+      .duty-badge { white-space: nowrap; flex-shrink: 0; }
+      .duty-card-print > div > div:first-child { padding-bottom: 1.5mm !important; margin-bottom: 1.5mm !important; }
+      .duty-members { flex: 1; justify-content: space-evenly; gap: 1mm !important; }
+      .student-name { flex: 1; display: flex; align-items: center; justify-content: center; padding: 1mm 2mm !important; line-height: 1.25 !important; font-size: var(--toban-print-name, 18pt) !important; }
+      .board-note { grid-column: 1 / -1 !important; }
       body { background: #ffffff !important; }
     }
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-  <style>
-    @media print {
-      #rosterCardsContainer { grid-template-columns: repeat(2, 1fr) !important; }
-      .board-note { grid-column: 1 / -1 !important; }
-      .student-name { font-size: 17px !important; }
+    /* 用紙の向き（高さ）に合わせる。印刷画面で向きを変えた場合も用紙いっぱいに追随する */
+    @media print and (max-height: 220mm) {
+      .print-area[data-print-orientation="portrait"] { height: 190mm !important; }
+      .print-area[data-print-orientation="portrait"] #rosterCardsContainer { grid-template-columns: repeat(calc(var(--toban-print-cols, 2) + 1), 1fr) !important; grid-template-rows: none !important; grid-auto-rows: 1fr !important; }
+      .print-area[data-print-orientation="portrait"] .student-name { font-size: min(var(--toban-print-name, 18pt), 3.8mm) !important; }
+      .print-area[data-print-orientation="portrait"] .duty-card-print h3 { font-size: 11pt !important; }
     }
-    .pdf-clone .student-name { font-size: 17px; }
+    @media print and (min-height: 221mm) {
+      .print-area[data-print-orientation="landscape"] { height: 277mm !important; }
+      .print-area[data-print-orientation="landscape"] #rosterCardsContainer { grid-template-columns: repeat(calc(var(--toban-print-cols, 3) - 1), 1fr) !important; grid-template-rows: none !important; grid-auto-rows: 1fr !important; }
+    }
+  </style>
+  <script src="../lib/html2canvas.min.js"></script>
+  <script src="../lib/jspdf.umd.min.js"></script>
+  <style id="dynamicPrintStyle"></style>
+  <style>
+    /* PDFクローンも印刷と同じ向き・列数・用紙いっぱいの高さで組む（4px=1mm換算のpx変数） */
+    .pdf-clone { display: flex; flex-direction: column; gap: 16px; height: var(--toban-print-h-px, auto); padding: 0 !important; border: none !important; box-shadow: none !important; }
+    .pdf-clone #rosterCardsContainer { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--toban-print-cols, 2), 1fr); grid-template-rows: var(--toban-print-rows, none); grid-auto-rows: var(--toban-print-rowsize, 1fr); gap: 16px; }
+    .pdf-clone .duty-card-print { padding: 12px; }
+    .pdf-clone .duty-card-print > div { display: flex; flex-direction: column; height: 100%; }
+    .pdf-clone .duty-badge { white-space: nowrap; flex-shrink: 0; }
+    .pdf-clone #rosterCardsContainer { margin-bottom: 12px; }
+    .pdf-clone > div:last-child { margin-top: 12px; padding-top: 8px; }
+    .pdf-clone .duty-members { flex: 1; justify-content: space-evenly; gap: 6px; }
+    .pdf-clone .duty-card-print h3 { font-size: 16px; }
+    .pdf-clone .duty-card-print > div > div:first-child { padding-bottom: 6px; margin-bottom: 6px; }
+    .pdf-clone .student-name { flex: 1; display: flex; align-items: center; justify-content: center; padding: 3px 8px; line-height: 1.25; font-size: calc(var(--toban-print-name-px, 24px) * 0.92); }
+    .pdf-clone .board-note { grid-column: 1 / -1; }
     /* PDFクローンは画面表示の複製なので、印刷用CSS（@media print / print:）が効かない。
        クローン内では案内文（.no-print）を隠し、印刷専用フッター（作成日）を表示する */
     .pdf-clone .no-print { display: none !important; }
@@ -72,7 +96,7 @@
   <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition" title="ポータルへ戻る">
+        <a href="../" class="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="ポータルへ戻る">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
         <div class="flex items-center gap-2">
@@ -617,9 +641,9 @@ function migrateData(parsed, presets) {
                 <span class="text-xl sm:text-2xl">${escHtml(c.duty.icon || '📌')}</span>
                 <h3 class="font-black text-slate-800 text-sm sm:text-base">${escHtml(c.duty.name)}</h3>
               </div>
-              <span class="text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">${escHtml(c.badge)}</span>
+              <span class="duty-badge text-[11px] font-bold text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">${escHtml(c.badge)}</span>
             </div>
-            <div class="flex flex-col gap-2">
+            <div class="duty-members flex flex-col gap-2">
               ${c.members.map((m) => `
                 <div class="student-name py-2 px-3 bg-slate-50 border border-slate-200/80 rounded-xl text-center font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
                   ${m.weekday ? `<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black align-middle mr-1.5">${escHtml(m.weekday)}</span>` : ''}${escHtml(m.name)}
@@ -646,6 +670,54 @@ function migrateData(parsed, presets) {
       renderModeUI(groups, flat);
       renderDutiesEditor();
       renderArchiveUI();
+      prepareTobanPrintLayout();
+    }
+
+    // 印刷・PDF保存の向きと列数を、カード数・1カードの人数・名前の長さから決める。
+    // 用紙（A4・余白10mm）いっぱいに広げ、名前が一番大きくなる組み合わせを選ぶ。
+    // どうしても1枚に収まらない最大構成では、文字を潰さず複数ページに分ける。
+    let tobanPrintLayout = { orientation: 'portrait', pageWmm: 190, pageHmm: 277, fits: true };
+    function prepareTobanPrintLayout() {
+      const area = document.querySelector('.print-area');
+      const container = document.getElementById('rosterCardsContainer');
+      if (!area || !container) return tobanPrintLayout;
+      const cards = [...container.querySelectorAll('.duty-card-print')];
+      const noteCount = container.querySelectorAll('.board-note').length;
+      const maxMembers = Math.max(1, ...cards.map(c => c.querySelectorAll('.student-name').length));
+      const longest = Math.max(3, ...[...container.querySelectorAll('.student-name')].map(el => el.textContent.trim().length));
+      const candidates = [];
+      [['portrait', 190, 277, [1, 2, 3, 4]], ['landscape', 277, 190, [2, 3, 4, 5]]].forEach(([orientation, pageW, pageH, colOptions]) => {
+        colOptions.forEach(cols => {
+          if (cards.length && cols > cards.length && cols > 2) return;
+          const rows = Math.max(1, Math.ceil(cards.length / cols));
+          const gridH = pageH - 32; // 見出し＋フッター＋間隔
+          const cellW = (pageW - (cols - 1) * 4) / cols;
+          const cellH = (gridH - (rows - 1) * 4) / rows;
+          const memberH = (cellH - 19 - (maxMembers - 1) * 2) / maxMembers;
+          const fontMm = Math.min(memberH * 0.55, (cellW - 10) / longest * 0.95, 8.5);
+          candidates.push({ orientation, pageW, pageH, cols, rows, memberH, fontMm,
+            score: fontMm * (orientation === 'portrait' ? 1.05 : 1) });
+        });
+      });
+      candidates.sort((a, b) => b.score - a.score);
+      const best = candidates[0] || { orientation: 'portrait', pageW: 190, pageH: 277, cols: 2, rows: 1, memberH: 10, fontMm: 6 };
+      const fits = best.fontMm >= 3.2 && best.memberH >= 6.5;
+      const fontMm = fits ? best.fontMm : Math.max(3.2, Math.min(best.fontMm, 4.5));
+      tobanPrintLayout = { orientation: best.orientation, pageWmm: best.pageW, pageHmm: best.pageH, fits };
+      const rowsTemplate = fits
+        ? `repeat(${best.rows}, 1fr)` + (noteCount ? ' auto' : '')
+        : 'none';
+      area.dataset.printOrientation = best.orientation;
+      area.style.setProperty('--toban-print-cols', String(best.cols));
+      area.style.setProperty('--toban-print-rows', rowsTemplate);
+      area.style.setProperty('--toban-print-rowsize', fits ? '1fr' : 'auto');
+      area.style.setProperty('--toban-print-h', fits ? `${best.pageH}mm` : 'auto');
+      area.style.setProperty('--toban-print-h-px', fits ? `${best.pageH * 4}px` : 'auto');
+      area.style.setProperty('--toban-print-name', `${fontMm.toFixed(1)}mm`);
+      area.style.setProperty('--toban-print-name-px', `${Math.round(fontMm * 4)}px`);
+      const styleEl = document.getElementById('dynamicPrintStyle');
+      if (styleEl) styleEl.textContent = `@page { size: A4 ${best.orientation}; margin: 10mm; }`;
+      return tobanPrintLayout;
     }
 
     // 回し方セレクタの表示更新
@@ -918,10 +990,12 @@ function migrateData(parsed, presets) {
       };
 
       // 印刷
-      document.getElementById('printBtn').onclick = () => {
+      const prepareTobanPrint = () => {
         document.getElementById('printDate').textContent = new Date().toLocaleDateString('ja-JP');
-        window.print();
+        prepareTobanPrintLayout();
       };
+      document.getElementById('printBtn').onclick = () => { prepareTobanPrint(); window.print(); };
+      window.addEventListener('beforeprint', prepareTobanPrint);
 
       // PDFで保存（A4固定レイアウト）
       document.getElementById('pdfBtn').onclick = async () => {
@@ -930,6 +1004,7 @@ function migrateData(parsed, presets) {
           return;
         }
         document.getElementById('printDate').textContent = new Date().toLocaleDateString('ja-JP');
+        prepareTobanPrintLayout();
         const btn = document.getElementById('pdfBtn');
         btn.disabled = true;
         try {
@@ -945,11 +1020,13 @@ function migrateData(parsed, presets) {
     // A4固定幅（794px＝A4幅）の複製を画面外で組み立て、カードの途中で切れないよう
     // 行ごとに改ページ位置を調整してから撮影し、ページ単位でPDF化する
     async function elementToA4Pdf(el, filename) {
-      const PAGE_CSS_H = 1157; // A4縦・余白10mmの印刷可能高さ277mmを、幅190mm=794px換算したpx数
+      const layout = tobanPrintLayout;
+      const PAGE_W_PX = layout.pageWmm * 4; // 4px=1mm換算
+      const PAGE_CSS_H = layout.pageHmm * 4;
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'position:absolute;left:-10000px;top:0;width:794px;';
+      wrap.style.cssText = `position:absolute;left:-10000px;top:0;width:${PAGE_W_PX}px;`;
       const clone = el.cloneNode(true);
-      clone.style.width = '794px';
+      clone.style.width = `${PAGE_W_PX}px`;
       clone.style.position = 'relative';
       clone.classList.add('pdf-clone');
       wrap.appendChild(clone);
@@ -957,7 +1034,6 @@ function migrateData(parsed, presets) {
       try {
         const grid = clone.querySelector('#rosterCardsContainer');
         if (grid) {
-          grid.style.gridTemplateColumns = 'repeat(2, 1fr)';
           // 行（同じ高さに並んだカード群）を測り、ページ境界を跨ぐ行の前に余白を入れる
           const items = [...grid.children].filter((c) => c.classList.contains('duty-card-print') || c.classList.contains('board-note'));
           const rows = [];
@@ -993,7 +1069,7 @@ function migrateData(parsed, presets) {
         const scale = 2;
         const canvas = await html2canvas(clone, { scale, backgroundColor: '#ffffff', logging: false });
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+        const pdf = new jsPDF({ orientation: layout.orientation, unit: 'mm', format: 'a4', compress: true });
         const pageCount = Math.max(1, Math.ceil(totalCssH / PAGE_CSS_H));
         for (let p = 0; p < pageCount; p++) {
           if (p > 0) pdf.addPage();
@@ -1006,7 +1082,7 @@ function migrateData(parsed, presets) {
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, slice.width, slice.height);
           ctx.drawImage(canvas, 0, Math.round(y0 * scale), canvas.width, Math.round(hCss * scale), 0, 0, canvas.width, Math.round(hCss * scale));
-          pdf.addImage(slice.toDataURL('image/png'), 'PNG', 10, 10, 190, hCss * 190 / 794);
+          pdf.addImage(slice.toDataURL('image/png'), 'PNG', 10, 10, layout.pageWmm, hCss / 4);
         }
         pdf.save(filename);
       } finally {

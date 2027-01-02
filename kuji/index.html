@@ -30,22 +30,19 @@
   </script>
   <link rel="icon" href="../logo.png" type="image/png">
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <script src="../lib/tailwind.js"></script>
+  <!-- フォントは端末のシステムフォントを使う（外部取得なし） -->
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../lib/lucide.min.js"></script>
 
   <style>
     body {
-      font-family: 'M PLUS Rounded 1c', sans-serif;
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', sans-serif;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
     .font-mono-tech {
-      font-family: 'Chivo Mono', monospace;
+      font-family: 'Chivo Mono', ui-monospace, 'SF Mono', Consolas, monospace;
       font-variant-numeric: tabular-nums;
     }
     .tech-bg {
@@ -84,20 +81,40 @@
       display: flex !important;
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="../lib/html2canvas.min.js"></script>
+  <script src="../lib/jspdf.umd.min.js"></script>
 <style>
+#printNoResult { display: none; }
 @media print {
   @page { size: A4 portrait; margin: 10mm; }
-  /* 操作系は印刷しない（正式経路はPDF保存。Ctrl+Pでも結果だけが出るように） */
+  /* 操作系・案内文は印刷しない（Ctrl+Pでも結果／グループ表だけが出る） */
   header, #settingsColumn, #presentationExitBar, #groupPdfBtn, #kujiQrModal,
+  #lotteryPlaceholder, #groupPlaceholder, #historyResetNotice,
   .no-print, .privacy-note, .seo-guide { display: none !important; }
   body { background: #ffffff !important; }
   main { display: block !important; max-width: none !important; width: 100% !important; padding: 0 !important; background: none !important; }
-  #stageColumn { width: 100% !important; max-width: 100% !important; }
-  #stageCard { min-height: 0 !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
-  #groupCardsGrid { grid-template-columns: repeat(2, 1fr) !important; }
-  #groupCardsGrid > div, #multiWinnerGrid > div { break-inside: avoid; }
+  #stageColumn { width: 100% !important; max-width: 100% !important; display: block !important; }
+  #stageCard { flex: none !important; min-height: 0 !important; height: var(--kuji-print-h, 277mm); border: none !important; box-shadow: none !important; padding: 0 !important; display: flex !important; flex-direction: column; }
+  #stageHeadingInput { border: none !important; font-size: 22pt !important; padding: 0 0 4mm !important; }
+  #stageCenter { flex: 1; min-height: 0; width: 100%; padding: 0 !important; margin: 0 !important; }
+  #lotteryResultStage, #groupResultStage { height: 100%; }
+  #singleWinnerBox { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #singleWinnerBox.hidden { display: none !important; }
+  #singleWinnerText { font-size: var(--kuji-single-size, 72pt) !important; }
+  #multiWinnerGrid { height: 100%; width: 100%; grid-template-columns: repeat(var(--kuji-multi-cols, 2), 1fr) !important; grid-auto-rows: 1fr; gap: 4mm !important; }
+  #multiWinnerGrid > div { break-inside: avoid; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .multi-winner-name { font-size: var(--kuji-multi-size, 28pt) !important; }
+  #groupCardsGrid { height: 100%; grid-template-columns: repeat(var(--kuji-group-cols, 2), 1fr) !important; grid-template-rows: var(--kuji-group-rows, none); grid-auto-rows: var(--kuji-group-rowsize, 1fr); gap: 4mm !important; }
+  #groupCardsGrid > div { break-inside: avoid; display: flex; flex-direction: column; padding: 2.5mm !important; }
+  .group-members { flex: 1; align-content: space-evenly; gap: 1mm !important; }
+  .group-member-chip { font-size: var(--kuji-group-chip, 14pt) !important; line-height: 1.25 !important; padding: 0.5mm 2mm !important; }
+  body:not(.kuji-has-print-result) #printNoResult { display: block; text-align: center; font-weight: 700; color: #475569; padding: 20mm 0; margin-top: auto; margin-bottom: auto; }
+}
+/* 横向き（用紙の高さが低い）で印刷した場合も用紙いっぱいに合わせる */
+@media print and (max-height: 220mm) {
+  #stageCard { height: 190mm !important; }
+  #groupCardsGrid { grid-template-columns: repeat(calc(var(--kuji-group-cols, 2) + 1), 1fr) !important; grid-template-rows: none !important; grid-auto-rows: 1fr !important; }
+  #multiWinnerGrid { grid-template-columns: repeat(calc(var(--kuji-multi-cols, 2) + 1), 1fr) !important; }
 }
 </style>
 </head>
@@ -109,7 +126,7 @@
       
       <!-- 左：戻る ＆ タイトル -->
       <div class="flex items-center gap-2.5">
-        <a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition" title="ポータルへ戻る">
+        <a href="../" class="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="ポータルへ戻る">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
         <div class="flex items-center gap-2">
@@ -342,7 +359,7 @@
         </div>
 
         <!-- 中央：くじ結果 ＆ グループ分け結果表示エリア -->
-        <div class="my-auto py-6 flex flex-col items-center justify-center w-full">
+        <div id="stageCenter" class="my-auto py-6 flex flex-col items-center justify-center w-full">
           
           <!-- A. くじ引き結果ステージ -->
           <div id="lotteryResultStage" class="w-full flex flex-col items-center justify-center">
@@ -381,6 +398,8 @@
           </div>
 
         </div>
+
+        <div id="printNoResult">まだ結果がありません。くじを引くか、グループ分けをしてから印刷してください。</div>
 
         <!-- 下部：メインアクションボタン -->
         <div class="no-print pt-3 flex flex-col items-center gap-2">
@@ -719,11 +738,12 @@
             card.className = 'p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center shadow-xs animate-pop-in';
             card.innerHTML = `
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-mono-tech font-black text-xs mb-2">${idx + 1}人目</span>
-              <div class="text-2xl sm:text-4xl font-black text-slate-900 break-words">${escapeHtml(formatCandidateText(w))}</div>
+              <div class="multi-winner-name text-2xl sm:text-4xl font-black text-slate-900 break-words">${escapeHtml(formatCandidateText(w))}</div>
             `;
             multiGrid.appendChild(card);
           });
         }
+        syncKujiPrintLayout();
       };
 
       if (speedMode === 'instant') {
@@ -808,6 +828,68 @@
       document.getElementById('groupCardsGrid').classList.add('hidden');
       document.getElementById('groupPdfBtn').classList.add('hidden');
       document.getElementById('groupPlaceholder').classList.remove('hidden');
+      if (typeof updateKujiPrintResultState === 'function') updateKujiPrintResultState();
+    }
+
+    // 印刷（Ctrl+P）で結果だけを用紙いっぱいに出すための列数・文字サイズ計算
+    function computeKujiGroupPrintLayout(groups) {
+      const groupCount = Math.max(1, groups.length);
+      const maxMembers = Math.max(1, ...groups.map(g => g.length));
+      const longest = Math.max(3, ...groups.flat().map(m => formatCandidateText(m).length));
+      let best = null;
+      [2, 3].forEach(cols => {
+        if (groupCount < cols) return;
+        const rows = Math.ceil(groupCount / cols);
+        const cellW = (190 - (cols - 1) * 4) / cols;
+        const cellH = (255 - (rows - 1) * 4) / rows;
+        for (let chipMm = 6; chipMm >= 2.5; chipMm -= 0.25) {
+          const chipW = longest * chipMm + 7;
+          const perRow = Math.max(1, Math.floor((cellW - 8) / chipW));
+          const lines = Math.ceil(maxMembers / perRow);
+          const needH = 10 + lines * (chipMm * 1.7 + 2);
+          if (needH <= cellH) {
+            const cand = { cols, rows, chipMm, fits: true, score: chipMm * (cols === 2 ? 1.05 : 1) };
+            if (!best || cand.score > best.score) best = cand;
+            break;
+          }
+        }
+      });
+      return best || { cols: 3, rows: Math.ceil(groupCount / 3), chipMm: 2.5, fits: false };
+    }
+
+    function syncKujiPrintLayout() {
+      const card = document.getElementById('stageCard');
+      if (!card) return;
+      let fits = true;
+      if (lastGroups && lastGroups.length) {
+        const layout = computeKujiGroupPrintLayout(lastGroups);
+        fits = layout.fits;
+        card.style.setProperty('--kuji-group-cols', String(layout.cols));
+        card.style.setProperty('--kuji-group-rows', layout.fits ? `repeat(${layout.rows}, 1fr)` : 'none');
+        card.style.setProperty('--kuji-group-rowsize', layout.fits ? '1fr' : 'auto');
+        card.style.setProperty('--kuji-group-chip', `${layout.chipMm.toFixed(2)}mm`);
+      }
+      if (lastWinners && lastWinners.length) {
+        const longest = Math.max(2, ...lastWinners.map(w => formatCandidateText(w).length));
+        const singleMm = Math.max(14, Math.min(42, 175 / longest));
+        card.style.setProperty('--kuji-single-size', `${singleMm.toFixed(1)}mm`);
+        const cols = lastWinners.length <= 2 ? Math.max(1, lastWinners.length) : (lastWinners.length <= 4 ? 2 : 3);
+        card.style.setProperty('--kuji-multi-cols', String(cols));
+        const cellW = (190 - (cols - 1) * 4) / cols;
+        const multiMm = Math.max(7, Math.min(16, (cellW - 10) / longest));
+        card.style.setProperty('--kuji-multi-size', `${multiMm.toFixed(1)}mm`);
+      }
+      card.style.setProperty('--kuji-print-h', fits ? '277mm' : 'auto');
+      updateKujiPrintResultState();
+    }
+
+    function updateKujiPrintResultState() {
+      const hasLottery = appMode === 'lottery' && lastWinners && lastWinners.length > 0 &&
+        (!document.getElementById('singleWinnerBox').classList.contains('hidden') ||
+         !document.getElementById('multiWinnerGrid').classList.contains('hidden'));
+      const hasGroup = appMode === 'group' && lastGroups && lastGroups.length > 0 &&
+        !document.getElementById('groupCardsGrid').classList.contains('hidden');
+      document.body.classList.toggle('kuji-has-print-result', Boolean(hasLottery || hasGroup));
     }
 
     // グループ分け結果の描画。プライバシー切替時にも呼び直して、画面・印刷の表示を揃える
@@ -819,6 +901,7 @@
       grid.classList.remove('hidden');
       document.getElementById('groupPdfBtn').classList.remove('hidden');
       grid.innerHTML = '';
+      syncKujiPrintLayout();
 
       const colors = [
         'border-rose-300 bg-rose-50/60',
@@ -841,7 +924,7 @@
         const card = document.createElement('div');
         card.className = `p-4 rounded-2xl border-2 ${colors[gIdx % colors.length]} shadow-2xs animate-pop-in`;
         const memberHtml = members
-          .map(m => `<span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 font-black text-sm sm:text-base text-slate-800 shadow-2xs">${escapeHtml(formatCandidateText(m))}</span>`)
+          .map(m => `<span class="group-member-chip px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 font-black text-sm sm:text-base text-slate-800 shadow-2xs">${escapeHtml(formatCandidateText(m))}</span>`)
           .join('');
 
         card.innerHTML = `
@@ -849,7 +932,7 @@
             <span class="px-3 py-0.5 rounded-full ${badgeColors[gIdx % badgeColors.length]} text-white font-black text-xs sm:text-sm">${gIdx + 1}班（グループ）</span>
             <span class="text-xs font-bold text-slate-500">${members.length}人</span>
           </div>
-          <div class="flex flex-wrap gap-1.5">
+          <div class="group-members flex flex-wrap gap-1.5">
             ${memberHtml}
           </div>
         `;
@@ -904,6 +987,7 @@
         document.getElementById('stageHeadingInput').value = 'グループ（班）発表！';
         document.getElementById('mainActionBtnText').textContent = 'グループ分けを実行！';
       }
+      syncKujiPrintLayout();
     }
 
     function renderStageWinners() {
@@ -921,7 +1005,7 @@
           card.className = 'p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center shadow-xs animate-pop-in';
           card.innerHTML = `
               <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500 text-white font-mono-tech font-black text-xs mb-2">${idx + 1}人目</span>
-              <div class="text-2xl sm:text-4xl font-black text-slate-900 break-words">${escapeHtml(formatCandidateText(w))}</div>
+              <div class="multi-winner-name text-2xl sm:text-4xl font-black text-slate-900 break-words">${escapeHtml(formatCandidateText(w))}</div>
             `;
           multiGrid.appendChild(card);
         });
@@ -951,6 +1035,8 @@
 
     document.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) lucide.createIcons();
+      window.addEventListener('beforeprint', syncKujiPrintLayout);
+      syncKujiPrintLayout();
 
       // 保存済み名簿・カスタムくじの復元
       const savedRoster = storageGet(ROSTER_STORAGE_KEY);
@@ -1115,7 +1201,7 @@
         return new Promise((resolve, reject) => {
           if (typeof window.qrcode === 'function') return resolve();
           const s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+          s.src = '../lib/qrcode.min.js';
           s.onload = resolve;
           s.onerror = reject;
           document.head.appendChild(s);
@@ -1264,6 +1350,7 @@
         document.getElementById('multiWinnerGrid').classList.add('hidden');
         document.getElementById('lotteryPlaceholder').classList.remove('hidden');
         clearGroupResult();
+        syncKujiPrintLayout();
       };
 
       // キーボードショートカット
@@ -1386,16 +1473,17 @@
       let groupsHtml = '';
       lastGroups.forEach((members, gIdx) => {
         const badge = `${gIdx + 1}班（グループ）`;
-        groupsHtml += `<div class="pdf-group-card" style="border:1.5px solid #cbd5e1; border-radius:12px; padding:14px 16px;">
+        groupsHtml += `<div class="pdf-group-card" style="border:1.5px solid #cbd5e1; border-radius:12px; padding:10px 12px; display:flex; flex-direction:column;">
           <div style="font-weight:900; font-size:17px; margin-bottom:8px;">${esc(badge)}<span style="font-size:13px; color:#64748b; margin-left:8px;">${members.length}人</span></div>
-          <ol style="margin:0; padding-left:22px; font-size:15px; line-height:1.9; font-weight:700;">${members.map(m => `<li>${esc(formatCandidateText(m))}</li>`).join('')}</ol>
+          <ol style="margin:0; padding-left:22px; font-size:${Math.round(computeKujiGroupPrintLayout(lastGroups).chipMm * 4)}px; line-height:1.6; font-weight:700; flex:1; display:flex; flex-direction:column; justify-content:space-evenly;">${members.map(m => `<li>${esc(formatCandidateText(m))}</li>`).join('')}</ol>
         </div>`;
       });
       const today = new Date();
       const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+      const layout = computeKujiGroupPrintLayout(lastGroups);
       const sheet = document.createElement('div');
-      sheet.style.cssText = 'position:fixed; left:-10000px; top:0; width:760px; background:#ffffff; padding:32px; color:#1e293b; z-index:-1;';
-      sheet.innerHTML = `<h2 style="font-size:24px; font-weight:900; margin:0 0 4px;">グループ分け結果</h2><p style="font-size:13px; color:#64748b; margin:0 0 18px;">${dateStr}　センセイボックス 教室くじ引き＆グループ分けメーカー</p><div id="pdfGroupGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">${groupsHtml}</div>`;
+      sheet.style.cssText = `position:fixed; left:-10000px; top:0; width:760px; background:#ffffff; padding:32px; color:#1e293b; z-index:-1; display:flex; flex-direction:column; ${layout.fits ? 'height:1108px;' : ''}`;
+      sheet.innerHTML = `<h2 style="font-size:24px; font-weight:900; margin:0 0 4px;">グループ分け結果</h2><p style="font-size:13px; color:#64748b; margin:0 0 18px;">${dateStr}　センセイボックス 教室くじ引き＆グループ分けメーカー</p><div id="pdfGroupGrid" style="display:grid; grid-template-columns:repeat(${layout.cols}, 1fr); ${layout.fits ? `grid-template-rows:repeat(${layout.rows}, 1fr); flex:1; min-height:0;` : ''} gap:12px;">${groupsHtml}</div>`;
       document.body.appendChild(sheet);
       const btn = document.getElementById('groupPdfBtn');
       btn.disabled = true;

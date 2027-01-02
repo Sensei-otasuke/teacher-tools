@@ -30,32 +30,29 @@
   </script>
   <link rel="icon" href="../logo.png" type="image/png">
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Noto+Serif+JP:wght@500;700&family=BIZ+UDGothic:wght@400;700&display=swap" rel="stylesheet">
+  <script src="../lib/tailwind.js"></script>
+  <!-- フォントは端末のシステムフォントを使う（外部取得なし） -->
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../lib/lucide.min.js"></script>
   <!-- JSZip (.docx 直接解析・生成) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="../lib/jszip.min.js"></script>
   <!-- PDF.js (PDF座標解析・プレビュー描画) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="../lib/pdf.min.js"></script>
   <!-- pdf-lib & fontkit (元PDFにルビレイヤー重ね書き出し) -->
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+  <script src="../lib/pdf-lib.min.js"></script>
+  <script src="../lib/fontkit.umd.min.js"></script>
   <!-- Tesseract.js (スクショ・スキャンPDF ブラウザ内OCR) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="../lib/tesseract.min.js"></script>
 
   <style id="dynamicPrintStyle">
     @page { size: A4 portrait; margin: 15mm; }
   </style>
 
   <style>
-    body { font-family: 'M PLUS Rounded 1c', sans-serif; }
-    .font-mono-tech { font-family: 'Chivo Mono', monospace; }
-    .font-mincho { font-family: 'Noto Serif JP', serif; }
-    .font-ud { font-family: 'BIZ UDGothic', 'UD デジタル 教科書体 NK-R', sans-serif; }
+    body { font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', sans-serif; }
+    .font-mono-tech { font-family: 'Chivo Mono', ui-monospace, 'SF Mono', Consolas, monospace; }
+    .font-mincho { font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif; }
+    .font-ud { font-family: 'BIZ UDGothic', 'UD デジタル 教科書体 NK-R', 'Hiragino Sans', 'Yu Gothic', sans-serif; }
 
     :root {
       --ruby-scale: 0.48em;
@@ -160,7 +157,7 @@
   <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-xs">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <a href="../" class="p-1.5 sm:p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="ポータルへ戻る">
+        <a href="../" class="w-11 h-11 flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="ポータルへ戻る">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
         <div class="flex items-center gap-2 min-w-0">
@@ -749,7 +746,7 @@
 
   <script>
     if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '../lib/pdf.worker.min.js';
     }
 
     // ==========================================
@@ -953,6 +950,11 @@
     // ==========================================
     const LOAD_STEP_LABELS = { dict: 'ふりがな辞書', libs: 'PDF・Word・画像読み取りの部品' };
     const loadSteps = { dict: 'loading', libs: 'loading' };
+    // 辞書が読めない／遅いときは手動ルビ（漢字を押して読みを入れる＋マイ辞書）で使えるようにする
+    let dictFailed = false;
+    function defaultConvertLabel() {
+      return (!isWorkerReady && dictFailed) ? '手動でルビを振る' : '一気にルビを振る！';
+    }
     const dictDetail = document.getElementById('dictStatusDetail');
     const dictRetryBtn = document.getElementById('dictRetryBtn');
 
@@ -977,14 +979,15 @@
 
     function showLoadFailure(message) {
       loadSteps.dict = 'failed';
+      dictFailed = true;
       renderLoadStatus();
       dictBanner.className = 'bg-rose-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5';
       dictBanner.classList.remove('hidden');
-      dictText.textContent = message || 'ふりがな辞書の読み込みに失敗しました';
-      dictDetail.textContent = '学校のネットワークで、辞書の配信元サーバーへの接続がブロックされている可能性があります。ネットワークを確認して「再読み込みする」を押してください。辞書が読めない間は、ルビ振りは使えません。';
+      dictText.textContent = '自動でふりがなをつける辞書を読み込めませんでした';
+      dictDetail.textContent = '学校のネットワークで止められているかもしれません。そのままでも、文章やWordを入れて「手動でルビを振る」を押せば、漢字を押して読みを入れたり、マイ辞書に覚えた読みを使ったりできます。自動でつけたいときは、ネットワークを確認して「再読み込みする」を押してください。';
       dictRetryBtn.classList.remove('hidden');
       convertBtn.disabled = false;
-      convertBtnText.textContent = '一気にルビを振る！';
+      convertBtnText.textContent = defaultConvertLabel();
     }
 
     dictRetryBtn.addEventListener('click', () => location.reload());
@@ -995,26 +998,23 @@
         renderLoadStatus();
         dictBanner.className = 'bg-amber-600 text-white text-xs font-bold py-2 px-4 text-center flex flex-col items-center justify-center gap-0.5';
         dictBanner.classList.remove('hidden');
-        dictText.textContent = 'ふりがな辞書の読み込みに時間がかかっています…';
-        dictDetail.textContent = '学校の回線が遅いか、配信元サーバーへの接続がブロックされている可能性があります。しばらく待つか、「再読み込みする」を押してください。';
+        dictFailed = true;
+        dictText.textContent = 'ふりがな辞書の読み込みに時間がかかっています（手動ルビは使えます）';
+        dictDetail.textContent = '学校の回線が遅いか、配信元への接続が止められているかもしれません。待っている間も、文章やWordを入れて「手動でルビを振る」を押せば、漢字を押して読みを入れられます。辞書が届けば自動で使えるようになります。';
         dictRetryBtn.classList.remove('hidden');
+        convertBtn.disabled = false;
+        convertBtnText.textContent = defaultConvertLabel();
       }
     }, 20000);
 
     // ==========================================
     // 3. インライン Web Worker（形態素解析スレッド）
     // ==========================================
+    // kuromoji 本体は同梱（../lib/）。辞書データ（約17MB）だけは配信元から読むため、
+    // 取得できない環境では error を返して手動ルビへ切り替える（未捕捉エラーにしない）。
+    const kuromojiLibUrl = new URL('../lib/kuromoji.js', location.href).href;
     const workerCode = `
-      importScripts("https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js");
       let tokenizer = null;
-      kuromoji.builder({ dicPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/" }).build(function(err, builtTokenizer) {
-        if (err) {
-          self.postMessage({ type: "error", message: err.message || "辞書の読み込みに失敗しました" });
-          return;
-        }
-        tokenizer = builtTokenizer;
-        self.postMessage({ type: "ready" });
-      });
       self.onmessage = function(e) {
         const msg = e.data;
         if (msg.type === "tokenizeBatch") {
@@ -1034,7 +1034,20 @@
           }
         }
       };
-    `;
+      try {
+        importScripts(KUROMOJI_LIB_URL_PLACEHOLDER);
+        kuromoji.builder({ dicPath: "https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/" }).build(function(err, builtTokenizer) {
+          if (err) {
+            self.postMessage({ type: "error", message: "辞書の読み込みに失敗しました" });
+            return;
+          }
+          tokenizer = builtTokenizer;
+          self.postMessage({ type: "ready" });
+        });
+      } catch (err) {
+        self.postMessage({ type: "error", message: "辞書の読み込みに失敗しました" });
+      }
+    `.replace('KUROMOJI_LIB_URL_PLACEHOLDER', JSON.stringify(kuromojiLibUrl));
 
     const workerBlob = new Blob([workerCode], { type: "application/javascript" });
     const rubyWorker = new Worker(URL.createObjectURL(workerBlob));
@@ -1086,8 +1099,8 @@
       fileLoadGeneration++;
       latestRequestId = conversionGeneration;
       pendingConvertTrigger = false;
-      convertBtn.disabled = !isWorkerReady;
-      convertBtnText.textContent = '一気にルビを振る！';
+      convertBtn.disabled = !(isWorkerReady || dictFailed);
+      convertBtnText.textContent = defaultConvertLabel();
     }
 
     function recordManualRubyEdit(scope, text, ruby, all, occurrence) {
@@ -1206,6 +1219,11 @@
       // 古い読み込みの進捗表示で、新しい読み込みの表示を上書きしない
       const progress = (...args) => { if (!isCurrentLoad || isCurrentLoad()) setOcrProgress(...args); };
       progress(true, 'PDFのレイアウトと文字座標を高精度解析中...', 10);
+      if (typeof pdfjsLib === 'undefined') {
+        const err = new Error('PDF部品なし');
+        err.userMessage = 'PDFを読み取る部品を読み込めませんでした。ページを開き直すか、文章を貼り付けてお試しください。';
+        throw err;
+      }
       const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
       const numPages = pdfDoc.numPages;
       const pagesData = [];
@@ -1418,15 +1436,47 @@
     async function extractOcrLinesFromCanvas(canvas, scaleToPt, pageHeightPt, label = '画像を文字認識中', isCurrentLoad = null) {
       const progress = (...args) => { if (!isCurrentLoad || isCurrentLoad()) setOcrProgress(...args); };
       progress(true, `${label}（初回は辞書読込のため数秒かかります）...`, 15);
-      const worker = await Tesseract.createWorker('jpn', 1, {
-        logger: (m) => {
-          if (m.status === 'recognizing text') {
-            progress(true, `${label}...`, 20 + m.progress * 75);
+      let worker = null;
+      let data;
+      try {
+        if (typeof Tesseract === 'undefined') throw new Error('OCR部品なし');
+        // OCRの部品（ワーカー・本体・日本語データ）は配信元から読むため、
+        // 先に届くか確かめる。届かない環境でワーカーを起こすと未捕捉エラーになるため、
+        // ここで止めて平易な案内に切り替える。
+        const ocrParts = [
+          'https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js',
+          'https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/tesseract-core-simd-lstm.wasm.js',
+          'https://cdn.jsdelivr.net/npm/@tesseract.js-data/jpn/4.0.0_best_int/jpn.traineddata.gz'
+        ];
+        for (const partUrl of ocrParts) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 15000);
+          try {
+            const res = await fetch(partUrl, { method: 'HEAD', signal: ctrl.signal });
+            if (!res.ok) throw new Error('OCR部品の取得に失敗');
+          } finally {
+            clearTimeout(timer);
           }
         }
-      });
-      const { data } = await worker.recognize(canvas);
-      await worker.terminate();
+        worker = await Promise.race([
+          Tesseract.createWorker('jpn', 1, {
+            logger: (m) => {
+              if (m.status === 'recognizing text') {
+                progress(true, `${label}...`, 20 + m.progress * 75);
+              }
+            }
+          }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('OCR準備タイムアウト')), 60000))
+        ]);
+        ({ data } = await worker.recognize(canvas));
+      } catch (e) {
+        progress(false);
+        const err = new Error('画像の文字を読み取れませんでした');
+        err.userMessage = '画像の文字を読み取る部品を読み込めませんでした。学校のネットワークで止められているかもしれません。文章を貼り付けるか、Word・文字入りのPDFでお試しください。';
+        throw err;
+      } finally {
+        if (worker) { try { await worker.terminate(); } catch (e) { /* 終了失敗は無視 */ } }
+      }
 
       const lines = [];
       if (data && data.lines) {
@@ -1584,11 +1634,7 @@
         // 変換が終わるまで（失敗したらそのまま）古い結果を出力させない
         markResultStaleIfAny();
       }
-      if (!isWorkerReady && !stripOnly) {
-        if (loadSteps.dict === 'failed') {
-          showToast('ふりがな辞書を読み込めていません。ネットワークを確認して再読み込みしてください');
-          return;
-        }
+      if (!isWorkerReady && !stripOnly && !dictFailed) {
         pendingConvertTrigger = true;
         showToast('辞書の準備が終わるまで数秒お待ちください...');
         return;
@@ -1620,7 +1666,7 @@
 
         convertBtn.disabled = true;
         convertBtnText.textContent = "ルビレイヤーを生成中...";
-        rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
+        requestTokenize(textsToTokenize, latestRequestId);
         return;
       }
 
@@ -1769,12 +1815,12 @@
 
             convertBtn.disabled = true;
           convertBtnText.textContent = "ふりがなをつけています...";
-          rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
+          requestTokenize(textsToTokenize, latestRequestId);
         } catch (err) {
           console.error(err);
           if (generation !== conversionGeneration) return;
-          convertBtn.disabled = !isWorkerReady;
-          convertBtnText.textContent = '一気にルビを振る！';
+          convertBtn.disabled = !(isWorkerReady || dictFailed);
+          convertBtnText.textContent = defaultConvertLabel();
           alert('Wordファイルを読み込めませんでした。ファイルが壊れているか、対応していない形式（.docなど）の可能性があります。.docxで保存し直して、もう一度お試しください。');
         }
         return;
@@ -1810,23 +1856,81 @@
 
       convertBtn.disabled = true;
       convertBtnText.textContent = "ふりがなをつけています...";
-      rubyWorker.postMessage({ type: "tokenizeBatch", texts: textsToTokenize, requestId: latestRequestId });
+      requestTokenize(textsToTokenize, latestRequestId);
     }
 
     // ==========================================
     // 7. Workerからの解析結果受信 ＆ ルビ計算
     // ==========================================
+    // 辞書が読めないときの手動ルビ用分割：マイ辞書の単語を最長一致で切り出し、
+    // 残りは漢字のまとまり／それ以外に分ける。漢字はプレビューで押して読みを入れられる。
+    function manualTokenize(text) {
+      const src = String(text || '');
+      const dictWords = Object.keys(myDictionary).filter(w => w).sort((a, b) => b.length - a.length);
+      const startsDictWord = (pos) => dictWords.find(w => src.startsWith(w, pos)) || null;
+      const tokens = [];
+      let i = 0;
+      while (i < src.length) {
+        const hit = startsDictWord(i);
+        if (hit) {
+          tokens.push({ surface_form: hit, reading: '' });
+          i += hit.length;
+          continue;
+        }
+        const isKanji = kanjiRegex.test(src[i]);
+        let j = i + 1;
+        while (j < src.length && kanjiRegex.test(src[j]) === isKanji && !startsDictWord(j)) j++;
+        tokens.push({ surface_form: src.slice(i, j), reading: '' });
+        i = j;
+      }
+      return tokens;
+    }
+
+    function handleTokenizedBatch(results, requestId) {
+      if (requestId !== latestRequestId) return; // 古い世代の結果では上書きしない
+      try {
+        if (inputMode === 'pdf' || inputMode === 'image') {
+          applyRubyRulesToOverlay(results);
+        } else {
+          applyRubyRulesToTokens(results);
+        }
+        setResultStale(false);
+        if (!isWorkerReady && dictFailed) {
+          showToast('手動ルビの画面です。漢字を押すと読みを入れられます');
+        } else {
+          showToast('ふりがなをつけました！右側の画面で確認してください');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('変換結果の表示に失敗しました。もう一度変換ボタンを押してください');
+      } finally {
+        convertBtn.disabled = false;
+        convertBtnText.textContent = defaultConvertLabel();
+      }
+    }
+
+    function requestTokenize(texts, requestId) {
+      if (isWorkerReady) {
+        rubyWorker.postMessage({ type: 'tokenizeBatch', texts, requestId });
+      } else {
+        // 辞書なし（手動ルビ）：マイ辞書の読みだけ自動で付き、他は漢字を押して入れる
+        const results = texts.map(txt => manualTokenize(txt));
+        setTimeout(() => handleTokenizedBatch(results, requestId), 0);
+      }
+    }
+
     rubyWorker.onmessage = function(e) {
       const data = e.data;
       if (data.type === "ready") {
         isWorkerReady = true;
+        dictFailed = false;
         loadSteps.dict = 'ready';
         renderLoadStatus();
         dictRetryBtn.classList.add('hidden');
         dictBanner.className = "bg-emerald-600 text-white text-xs font-bold py-1.5 px-4 text-center transition-all flex flex-col items-center justify-center gap-0.5";
         dictText.textContent = "✅ 準備できました！いつでもふりがなをつけられます";
         convertBtn.disabled = false;
-        convertBtnText.textContent = "一気にルビを振る！";
+        convertBtnText.textContent = defaultConvertLabel();
         if (loadSteps.libs === 'failed') {
           // PDF・Word・OCRの部品のいずれかが読めていない場合は、バナーを残して知らせる
           dictBanner.className = "bg-amber-600 text-white text-xs font-bold py-2 px-4 text-center transition-all flex flex-col items-center justify-center gap-0.5";
@@ -1841,28 +1945,13 @@
           startConversion(false);
         }
       } else if (data.type === "tokenizedBatch") {
-        if (data.requestId !== latestRequestId) return; // 古い世代の結果では上書きしない
-        try {
-          if (inputMode === 'pdf' || inputMode === 'image') {
-            applyRubyRulesToOverlay(data.results);
-          } else {
-            applyRubyRulesToTokens(data.results);
-          }
-          setResultStale(false);
-          showToast('ふりがなをつけました！右側の画面で確認してください');
-        } catch (err) {
-          console.error(err);
-          showToast('変換結果の表示に失敗しました。もう一度「一気にルビを振る！」を押してください');
-        } finally {
-          convertBtn.disabled = false;
-          convertBtnText.textContent = "一気にルビを振る！";
-        }
+        handleTokenizedBatch(data.results, data.requestId);
       } else if (data.type === "error") {
         if (data.requestId !== undefined && data.requestId !== null) {
           // 変換中のエラー：辞書自体は生きているので、ボタンだけ復旧して再試行できるようにする
           if (data.requestId !== latestRequestId) return;
           convertBtn.disabled = false;
-          convertBtnText.textContent = "一気にルビを振る！";
+          convertBtnText.textContent = defaultConvertLabel();
           showToast('変換に失敗しました。もう一度「一気にルビを振る！」を押してください');
         } else {
           // 辞書の読み込みエラー
@@ -1880,8 +1969,8 @@
       showLoadFailure('ふりがな辞書の読み込みに失敗しました');
     };
     rubyWorker.onmessageerror = function() {
-      convertBtn.disabled = !isWorkerReady;
-      convertBtnText.textContent = '一気にルビを振る！';
+      convertBtn.disabled = !(isWorkerReady || dictFailed);
+      convertBtnText.textContent = defaultConvertLabel();
       showToast('変換に失敗しました。もう一度「一気にルビを振る！」を押してください');
     };
 
@@ -2297,7 +2386,7 @@
       const haloOn = document.getElementById('overlayBgHaloCheck').checked;
       const scriptMode = document.getElementById('rubyScriptMode').value;
       const rubyColor = grayRubyOn ? '#334155' : '#4338ca';
-      const fontFamily = udFontOn ? "'BIZ UDGothic', sans-serif" : "'M PLUS Rounded 1c', sans-serif";
+      const fontFamily = udFontOn ? "'BIZ UDGothic', 'UD デジタル 教科書体 NK-R', 'Hiragino Sans', 'Yu Gothic', sans-serif" : "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', sans-serif";
 
       ctx.textBaseline = 'alphabetic';
 
@@ -2819,10 +2908,15 @@
         }
       } catch (err) {
         if (!isCurrentLoad()) return;
-        console.error(err);
+        if (!(err && err.userMessage)) console.error(err);
         setOcrProgress(false);
-        fileNameLabel.textContent = prevFileNameLabel;
-        showToast('ファイルを読み込めませんでした。前の結果はそのまま残っています');
+        if (err && err.userMessage) {
+          fileNameLabel.textContent = err.userMessage;
+          showToast('読み込めませんでした。下の案内を見てください');
+        } else {
+          fileNameLabel.textContent = prevFileNameLabel;
+          showToast('ファイルを読み込めませんでした。前の結果はそのまま残っています');
+        }
       }
     }
 
@@ -2863,8 +2957,19 @@
       if (cachedJpFontBytes) return cachedJpFontBytes;
       showToast('日本語ルビフォントを読み込み中（初回のみ数秒）...');
       const fontUrl = 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/bizudgothic/BIZUDGothic-Regular.ttf';
-      const res = await fetch(fontUrl);
-      if (!res.ok) throw new Error('フォントの取得に失敗しました');
+      let res;
+      try {
+        res = await fetch(fontUrl);
+      } catch (e) {
+        const err = new Error('フォントの取得に失敗しました');
+        err.userMessage = 'ルビを重ねたPDFを作るための日本語フォントを読み込めませんでした。学校のネットワークで止められているかもしれません。ネットワークを確認して再試行するか、プレビューの印刷（Ctrl+P）をお使いください。画像の場合はPNG保存も使えます。';
+        throw err;
+      }
+      if (!res.ok) {
+        const err = new Error('フォントの取得に失敗しました');
+        err.userMessage = 'ルビを重ねたPDFを作るための日本語フォントを読み込めませんでした。学校のネットワークで止められているかもしれません。ネットワークを確認して再試行するか、プレビューの印刷（Ctrl+P）をお使いください。画像の場合はPNG保存も使えます。';
+        throw err;
+      }
       cachedJpFontBytes = await res.arrayBuffer();
       return cachedJpFontBytes;
     }
@@ -2985,7 +3090,7 @@
         showToast('元のレイアウトそのままにルビを重ねたPDFを保存しました！');
       } catch (err) {
         console.error(err);
-        alert('PDFの書き出し中にエラーが発生しました。もう一度お試しください。何度も失敗する場合は、ページ数の少ないファイルでお試しください。');
+        alert((err && err.userMessage) || 'PDFの書き出し中にエラーが発生しました。もう一度お試しください。何度も失敗する場合は、ページ数の少ないファイルでお試しください。');
       }
     };
 
@@ -3397,7 +3502,7 @@
       const hasData = (inputMode === 'pdf' || inputMode === 'image')
         ? overlayPages.length > 0
         : (inputMode === 'docx' ? Boolean(uploadedDocxBuffer) : Boolean(document.getElementById('sourceText').value.trim()));
-      if (hasData && isWorkerReady) {
+      if (hasData && (isWorkerReady || dictFailed)) {
         startConversion(false);
       }
     }

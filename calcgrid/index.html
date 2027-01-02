@@ -31,25 +31,21 @@
 <link rel="icon" href="../logo.png" type="image/png">
 
 <!-- Tailwind CSS -->
-<script src="https://cdn.tailwindcss.com"></script>
-<!-- Google Fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="../lib/tailwind.js"></script>
 <!-- Lucide Icons -->
-<script src="https://unpkg.com/lucide@latest"></script>
+<script src="../lib/lucide.min.js"></script>
 <!-- docx 生成ライブラリ -->
-<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script src="../lib/docx.umd.js"></script>
 <!-- SheetJS (Excel.xlsx 生成ライブラリ) -->
-<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="../lib/xlsx.full.min.js"></script>
 
 <style id="dynamicPrintPageStyle">
-@page { size: A4 portrait; margin: 12mm;}
+@page { size: A4 portrait; margin: 10mm;}
 </style>
 
 <style>
-body { font-family: 'M PLUS Rounded 1c', sans-serif;}
-.font-num { font-family: 'Chivo Mono', 'M PLUS Rounded 1c', monospace;}
+body { font-family: "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif;}
+.font-num { font-family: ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;}
 
 /* ます計算グリッドの共通スタイル */
 .calc-table {
@@ -92,6 +88,31 @@ box-shadow: inset 0 0 0 2px #ef4444;
 /* 印刷専用スタイル（1ページ目＝問題、2ページ目＝答え） */
 #printOnlySheets {
 display: none;
+}
+.print-table {
+border-collapse: collapse;
+table-layout: fixed;
+margin: 0 auto;
+}
+.print-table th,
+.print-table td {
+border: 1.4pt solid #000000;
+text-align: center;
+vertical-align: middle;
+padding: 0;
+color: #000000;
+}
+.print-table th {
+background-color: #f1f5f9;
+-webkit-print-color-adjust: exact;
+print-color-adjust: exact;
+font-weight: 900;
+}
+.print-table td.print-ans {
+color: #dc2626;
+-webkit-print-color-adjust: exact;
+print-color-adjust: exact;
+font-weight: 800;
 }
 
 @media print {
@@ -147,8 +168,8 @@ font-weight: 800;
 }
 }
 </style>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="../lib/html2canvas.min.js"></script>
+  <script src="../lib/jspdf.umd.min.js"></script>
 <style>@media print{.privacy-note{display:none!important}}</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
@@ -157,7 +178,7 @@ font-weight: 800;
 <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-2xs">
 <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
 <div class="flex items-center gap-2 min-w-0">
-<a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="センセイボックスのトップへ戻る">
+<a href="../" class="p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition shrink-0" title="センセイボックスのトップへ戻る">
 <i data-lucide="arrow-left" class="w-5 h-5"></i>
 </a>
 <div class="flex items-center gap-2.5 min-w-0">
@@ -1016,7 +1037,7 @@ document.getElementById('previewTitleDisplay').textContent = state.printTitle.tr
 
 // 用紙向き：正方形のグリッドは縦向きA4の方が1マスを大きく取れるため、常に縦向き
 document.getElementById('paperOrientationBadge').textContent = 'A4たて印刷';
-document.getElementById('dynamicPrintPageStyle').textContent = '@page { size: A4 portrait; margin: 12mm;}';
+document.getElementById('dynamicPrintPageStyle').textContent = '@page { size: A4 portrait; margin: 10mm;}';
 
 // 答え表示ボタン
 const ansBtn = document.getElementById('toggleAnswerBtn');
@@ -1173,11 +1194,26 @@ const n = state.size;
 const sym = OP_SYMBOLS[state.op];
 const titleText = state.printTitle.trim() || 'ます計算';
 
-// A4縦（余白12mm）の印刷可能領域いっぱいに割り付ける：幅186mm × 高さ273mm（見出しがある場合は高さから18mm差し引く）
-const availWidthMm = 186;
-const availHeightMm = state.showHeader? 255: 273;
-const cellMm = Math.floor(Math.min(availWidthMm / (n + 1), availHeightMm / (n + 1)) * 10) / 10;
-const fontPt = Math.max(8, Math.min(20, Math.floor(cellMm * 1.15)));
+// A4縦（余白10mm）の印刷可能領域いっぱいに割り付ける：幅190mm × 高さ277mm。
+// 正方形にすると幅で頭打ちになり下が大きく空くため、縦は行高を伸ばして用紙いっぱいに広げる
+// （見出しがある場合は見出し実高＋余り分を差し引く）
+const availWidthMm = 190;
+const availHeightMm = state.showHeader? 254: 273; // 見出し実高約21mm＋安全側の余り
+const cellWMm = Math.floor((availWidthMm / (n + 1)) * 10) / 10;
+const cellHMm = Math.floor((availHeightMm / (n + 1)) * 10) / 10;
+// 一番長い数字（答え含む）がマスからはみ出さない文字サイズにする
+let maxLen = 1;
+for (let r = 0; r < n; r++) {
+  maxLen = Math.max(maxLen, String(leftNums[r] ?? '').length);
+  for (let c = 0; c < n; c++) {
+    if (r === 0) maxLen = Math.max(maxLen, String(topNums[c] ?? '').length);
+    maxLen = Math.max(maxLen, evaluateCell(leftNums[r], topNums[c]).answerText.length);
+  }
+}
+const fontPt = Math.max(5, Math.min(26, Math.floor(Math.min(
+  Math.min(cellWMm, cellHMm) * 1.15,
+  (cellWMm * 2.835) / (maxLen * 0.66 + 0.4)
+))));
 
 const makeSheetHtml = (isAnswerPage) => {
 const labelBadge = isAnswerPage? '': '';
@@ -1195,21 +1231,21 @@ const headerHtml = state.showHeader
 `
 : (isAnswerPage? `<div style="text-align:right; font-size: 12pt; font-weight: 900; color:#dc2626; margin-bottom: 2mm;"></div>`: '');
 
-let rowsHtml = `<tr style="height:${cellMm}mm;">`;
-rowsHtml += `<th style="width:${cellMm}mm; font-size:${fontPt}pt;">${sym}</th>`;
+let rowsHtml = `<tr style="height:${cellHMm}mm;">`;
+rowsHtml += `<th style="width:${cellWMm}mm; font-size:${fontPt}pt;">${sym}</th>`;
 for (let c = 0; c < n; c++) {
-rowsHtml += `<th style="width:${cellMm}mm; font-size:${fontPt}pt;">${topNums[c]?? ''}</th>`;
+rowsHtml += `<th style="width:${cellWMm}mm; font-size:${fontPt}pt;">${topNums[c]?? ''}</th>`;
 }
 rowsHtml += `</tr>`;
 
 for (let r = 0; r < n; r++) {
-rowsHtml += `<tr style="height:${cellMm}mm;">`;
-rowsHtml += `<th style="width:${cellMm}mm; font-size:${fontPt}pt;">${leftNums[r]?? ''}</th>`;
+rowsHtml += `<tr style="height:${cellHMm}mm;">`;
+rowsHtml += `<th style="width:${cellWMm}mm; font-size:${fontPt}pt;">${leftNums[r]?? ''}</th>`;
 for (let c = 0; c < n; c++) {
 const ev = evaluateCell(leftNums[r], topNums[c]);
 const cellText = isAnswerPage? escapeHtml(ev.answerText): '';
 const cls = isAnswerPage? ' class="print-ans"': '';
-rowsHtml += `<td${cls} style="width:${cellMm}mm; font-size:${fontPt}pt;">${cellText}</td>`;
+rowsHtml += `<td${cls} style="width:${cellWMm}mm; font-size:${fontPt}pt;">${cellText}</td>`;
 }
 rowsHtml += `</tr>`;
 }
@@ -1217,7 +1253,7 @@ rowsHtml += `</tr>`;
 return `
 <div class="print-sheet ${isAnswerPage? '': 'page-break-after'}">
 ${headerHtml}
-<table class="print-table" style="width:${cellMm * (n + 1)}mm;">
+<table class="print-table" style="width:${cellWMm * (n + 1)}mm;">
 <tbody>${rowsHtml}</tbody>
 </table>
 </div>
@@ -1280,9 +1316,20 @@ const cellBorders = { top: borderSpec, bottom: borderSpec, left: borderSpec, rig
 // ページ幅(dxa: 1mm ≒ 56.7dxa)から均等セル幅を計算
 const totalDxa = 10500; // A4縦・余白680dxa×2 の印刷可能幅いっぱい
 const cellDxa = Math.floor(totalDxa / (n + 1));
-const maxRowDxa = Math.floor((15478 - 1300) / (n + 1)); // 見出し分を差し引いた高さ上限
-const rowHeightDxa = Math.max(300, Math.min(cellDxa, maxRowDxa));
-const fontHalfPt = n <= 5? 32: (n <= 10? 24: 18);
+const maxRowDxa = Math.floor((15478 - (state.showHeader? 1300: 300)) / (n + 1)); // 見出し分を差し引いた高さ
+// 印刷と同じく行高を伸ばして用紙いっぱいに広げる（正方形だと下が空く）
+const rowHeightDxa = Math.max(300, maxRowDxa);
+let maxLenDocx = 1;
+for (let r = 0; r < n; r++) {
+  maxLenDocx = Math.max(maxLenDocx, String(left[r] ?? '').length);
+  for (let c = 0; c < n; c++) {
+    if (r === 0) maxLenDocx = Math.max(maxLenDocx, String(top[c] ?? '').length);
+    maxLenDocx = Math.max(maxLenDocx, evaluateCell(left[r], top[c]).answerText.length);
+  }
+}
+const cellMmDocx = cellDxa / 56.7;
+const fontHalfPt = Math.max(10, Math.min(n <= 5? 40: (n <= 10? 28: 20),
+  Math.floor((cellMmDocx * 2.835 * 2) / (maxLenDocx * 0.66 + 0.4))));
 
 const createGridTable = (isAnswer) => {
 const rows = [];
@@ -1449,17 +1496,18 @@ const wb = XLSX.utils.book_new();
 const wsProblem = XLSX.utils.aoa_to_sheet(buildSheetAoA(false));
 const wsAnswer = XLSX.utils.aoa_to_sheet(buildSheetAoA(true));
 
-// マスの大きさ（A4縦の幅186mmに合わせた1マスの目標mm）から列幅・行高を決める
-const targetMm = Math.min(18, 186 / (n + 1));
+// 列幅はA4縦の幅190mm、行高は高さ（見出し分を除く）いっぱいに割り付ける
+const targetMm = 190 / (n + 1);
+const targetHMm = (state.showHeader? 254: 273) / (n + 1);
 const colW = Math.max(4, Math.round((targetMm / 1.9) * 10) / 10);
-const rowHpt = Math.round(targetMm * 2.83);
+const rowHpt = Math.round(targetHMm * 2.83);
 const colWidths = Array.from({ length: n + 1}, () => ({ wch: colW}));
 const headerRowCount = state.showHeader? 3: 0;
 const rowHeights = Array.from({ length: headerRowCount + n + 1}, (_, i) => i < headerRowCount? { hpt: 15}: { hpt: rowHpt});
 for (const ws of [wsProblem, wsAnswer]) {
 ws['!cols'] = colWidths;
 ws['!rows'] = rowHeights;
-ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToPage: true};
+ws['!pageSetup'] = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1};
 ws['!sheetProperties'] = { pageSetUpPr: { fitToPage: true}};
 ws['!pageMargins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2};
 }
@@ -1678,34 +1726,31 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
         alert('PDF保存の準備ができませんでした。通信環境を確認するか、「印刷する」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
         return;
       }
-      const box = document.getElementById('previewPaperBox');
       const orig = label.textContent;
       btn.disabled = true;
       label.textContent = 'PDFを作成中…';
-      const was = showAnswersOnScreen;
-      const wait = () => new Promise(r => setTimeout(r, 90));
-      // プレビューをそのまま撮影すると狭い画面で右端が切れるため、
-      // 画面外に固定幅クローンを置いて撮影する
-      const captureBox = async () => {
+      // 印刷シート（問題・答え）をそのまま撮影する。画面プレビューを撮ると
+      // 正方形グリッドのまま下が大きく空くため、印刷割付と同一にする
+      renderAll();
+      const sheets = document.querySelectorAll('#printOnlySheets .print-sheet');
+      const captureSheet = async (sheetEl) => {
         const wrap = document.createElement('div');
         wrap.style.cssText = 'position:fixed;left:-10000px;top:0;background:#ffffff;';
-        const clone = box.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.style.width = '794px';
-        clone.style.maxWidth = 'none';
+        const clone = sheetEl.cloneNode(true);
+        clone.classList.remove('page-break-after');
+        clone.style.width = '190mm';
+        clone.style.background = '#ffffff';
         wrap.appendChild(clone);
         document.body.appendChild(wrap);
         try {
-          return await html2canvas(clone, { scale: 3, backgroundColor: '#ffffff', logging: false });
+          return await html2canvas(clone, { scale: 2.5, backgroundColor: '#ffffff', logging: false });
         } finally {
           wrap.remove();
         }
       };
       try {
-        showAnswersOnScreen = false; renderAll(); await wait();
-        const c1 = await captureBox();
-        showAnswersOnScreen = true; renderAll(); await wait();
-        const c2 = await captureBox();
+        const c1 = await captureSheet(sheets[0]);
+        const c2 = await captureSheet(sheets[1]);
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
         [c1, c2].forEach((cv, i) => {
@@ -1719,7 +1764,6 @@ setTimeout(() => toast.classList.add('opacity-0'), 3200);
       } catch (e) {
         alert('PDFの作成に失敗しました。「印刷する」の印刷画面で「PDFに保存」を選んでも同じものが作れます。');
       } finally {
-        showAnswersOnScreen = was; renderAll();
         btn.disabled = false;
         label.textContent = orig;
       }

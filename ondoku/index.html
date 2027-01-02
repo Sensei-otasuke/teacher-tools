@@ -444,10 +444,13 @@ function computeLayout(){
   const margin = 5;
   const cutGap = 6;
   let cardW, cardH;
+  /* 印刷シートは2ページ目へのはみ出し防止で高さ ph-1mm。その1mm分を差し引かないと
+     カード下端が余白へ1mmはみ出すため、カード高さの予算から引く */
+  const phEff = ph - 1;
   if(state.copies===2){
-    if(state.orient==="landscape"){ cardW=(pw-margin*2-cutGap)/2; cardH=ph-margin*2; }
-    else { cardW=pw-margin*2; cardH=(ph-margin*2-cutGap)/2; }
-  }else{ cardW=pw-margin*2; cardH=ph-margin*2; }
+    if(state.orient==="landscape"){ cardW=(pw-margin*2-cutGap)/2; cardH=phEff-margin*2; }
+    else { cardW=pw-margin*2; cardH=(phEff-margin*2-cutGap)/2; }
+  }else{ cardW=pw-margin*2; cardH=phEff-margin*2; }
 
   const cols = activeCols();
   const hasReview = cols.some(c=>c.review);

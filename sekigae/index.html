@@ -29,20 +29,17 @@
   }
   </script>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script src="../lib/tailwind.js"></script>
+  <!-- フォントは端末のシステムフォントを使う（外部取得なし） -->
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../lib/lucide.min.js"></script>
   <!-- 紙吹雪 & Excel出力ライブラリ -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="../lib/confetti.browser.min.js"></script>
+  <script src="../lib/xlsx.full.min.js"></script>
 
   <style>
     body {
-      font-family: 'M PLUS Rounded 1c', sans-serif;
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Noto Sans JP', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
     /* タッチ操作時のブラウザ標準スクロールや長押しメニューを抑制 */
@@ -52,13 +49,24 @@
       user-select: none;
     }
     @media print {
-      .no-print { display: none !important; }
-      main { padding: 0 !important; }
-      .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; min-height: 0 !important; }
-      #printTitleBlock { margin-bottom: 4mm !important; }
-      #podiumTop, #podiumBottom { margin: 4mm 0 !important; }
+      /* モーダル・ボタン・操作系は印刷に出さない（開いたままCtrl+Pでも座席表だけ） */
+      .no-print, header, footer, #goodnotesQrModal, #sekigaeConfirmModal, #toastMessage,
+      .seo-guide, .privacy-note { display: none !important; }
+      html, body { background: #ffffff !important; }
+      main { padding: 0 !important; max-width: none !important; width: 100% !important; }
+      .print-area { width: 100% !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; min-height: 0 !important; justify-content: flex-start !important; }
+      #printTitleBlock { margin: 0 0 3mm !important; }
+      #printTitleBlock h2 { font-size: 20pt !important; line-height: 1.2 !important; }
+      #podiumTop { margin: 0 0 3mm !important; }
+      #podiumBottom { margin: 3mm 0 0 !important; }
+      /* 席の高さは画面の4:3固定を外し、用紙の残り高さいっぱいに広げる（下半分空白の解消） */
+      #gridContainer > div { aspect-ratio: auto !important; height: 100% !important; break-inside: avoid; }
       .seat-print { break-inside: avoid; border: 2px solid #334155 !important; background: #fff !important; color: #000 !important; transform: none !important; }
+      .seat-name { font-size: var(--seat-print-name, 16pt) !important; line-height: 1.25 !important; word-break: break-all; }
     }
+    /* 用紙の向き（高さ）に合わせてグリッドを用紙いっぱいに。印刷画面で向きを変えた場合も追随する */
+    @media print and (max-height: 220mm) { body #gridContainer { width: 277mm !important; height: 156mm !important; } }
+    @media print and (min-height: 221mm) { body #gridContainer { width: 190mm !important; height: 243mm !important; } }
     @keyframes slotAnim { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); filter: brightness(1.2); } }
     .anim-slot { animation: slotAnim 0.12s infinite; }
     @keyframes popIn { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -73,7 +81,7 @@
   <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <a href="../" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition" title="ポータルへ戻る">
+        <a href="../" class="w-11 h-11 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition shrink-0" title="ポータルへ戻る">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
         <div class="flex items-center gap-2">
@@ -950,15 +958,17 @@
       const el = document.getElementById('dynamicPageStyle');
       if (!el) return;
       const landscape = state.cols >= state.rows;
-      // A4・余白10mmの印刷可能域。タイトル＋教卓＋余白で約36mm使う前提で、
-      // 座席グリッド（席は横:縦=4:3、間隔3mm）が1ページに収まる幅を逆算する
+      // A4・余白10mmの印刷可能域いっぱいに座席グリッドを広げる。
+      // タイトル＋教卓＋余白で約28mm使う前提で、残り全部を席の高さに回す。
       const printW = landscape ? 277 : 190;
-      const printH = (landscape ? 190 : 277) - 36;
-      const gap = 3;
-      const maxCellWByH = ((printH - (state.rows - 1) * gap) / state.rows) * (4 / 3);
-      const gridW = Math.min(printW, Math.floor(state.cols * maxCellWByH + (state.cols - 1) * gap));
+      const gridH = (landscape ? 190 : 277) - 34;
+      const gap = (state.cols >= 9 || state.rows >= 9) ? 2 : 3;
+      const cellW = (printW - (state.cols - 1) * gap) / state.cols;
+      const cellH = (gridH - (state.rows - 1) * gap) / state.rows;
+      const longest = Math.max(2, ...state.seats.map(s => (s.studentName || '').length));
+      const nameMm = Math.max(3, Math.min(10, cellH * 0.4, (cellW - 4) / longest));
       el.textContent = `@page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 10mm; }
-        @media print { #gridContainer { width: ${gridW}mm !important; max-width: none !important; gap: ${gap}mm !important; margin: 0 auto !important; } }`;
+        @media print { #gridContainer { width: ${printW}mm !important; height: ${gridH}mm !important; max-width: none !important; gap: ${gap}mm !important; margin: 0 auto !important; grid-template-rows: repeat(${state.rows}, 1fr) !important; --seat-print-name: ${nameMm.toFixed(1)}mm; } }`;
     }
 
     function renderGrid() {
@@ -1039,7 +1049,7 @@
 
           const body = document.createElement('div');
           body.className = 'my-auto text-center w-full pointer-events-none';
-          body.innerHTML = `<div class=\"${getDynamicNameSize(seat.studentName)} text-slate-800 px-1 leading-tight\">${seat.studentName ? escapeHtml(seat.studentName) : '<span class=\"text-slate-300 font-medium text-xs\">（空席）</span>'}</div>`;
+          body.innerHTML = `<div class=\"seat-name ${getDynamicNameSize(seat.studentName)} text-slate-800 px-1 leading-tight\">${seat.studentName ? escapeHtml(seat.studentName) : '<span class=\"text-slate-300 font-medium text-xs\">（空席）</span>'}</div>`;
 
           el.appendChild(header);
           el.appendChild(body);
@@ -1048,7 +1058,7 @@
           el.innerHTML = `
             <div class="h-full flex items-center justify-center">
               ${seat.isRevealed 
-                ? `<div class="${getDynamicNameSize(seat.studentName)} text-slate-900 anim-pop px-1 text-center w-full select-none">${seat.studentName ? escapeHtml(seat.studentName) : '—'}</div>`
+                ? `<div class="seat-name ${getDynamicNameSize(seat.studentName)} text-slate-900 anim-pop px-1 text-center w-full select-none">${seat.studentName ? escapeHtml(seat.studentName) : '—'}</div>`
                 : `<div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-indigo-50 border-2 border-indigo-200 text-indigo-500 font-black flex items-center justify-center text-base sm:text-xl shadow-inner">?</div>`}
             </div>
           `;
@@ -1208,10 +1218,12 @@
       };
 
       document.getElementById('exportExcelBtn').onclick = exportToExcel;
-      document.getElementById('printBtn').onclick = () => {
+      const prepareSekigaePrint = () => {
         document.getElementById('printDateText').textContent = `出力日: ${new Date().toLocaleDateString('ja-JP')}`;
-        window.print();
+        syncPrintPageRule();
       };
+      document.getElementById('printBtn').onclick = () => { prepareSekigaePrint(); window.print(); };
+      window.addEventListener('beforeprint', prepareSekigaePrint);
 
       document.getElementById('resetAllBtn').onclick = () => {
         if (confirm('すべての座席データ・名簿を初期状態に戻しますか？')) {
@@ -1279,7 +1291,7 @@
       return new Promise((resolve, reject) => {
         if (typeof window.qrcode === 'function') return resolve();
         const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+        s.src = '../lib/qrcode.min.js';
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);

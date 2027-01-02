@@ -31,16 +31,12 @@
 
   <link rel="icon" href="../logo.png" type="image/png">
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chivo+Mono:wght@700;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Shippori+Mincho+B1:wght@600;700;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+  <script src="../lib/tailwind.js"></script>
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="../lib/lucide.min.js"></script>
   <!-- PDF保存用ライブラリ -->
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="../lib/html2canvas.min.js"></script>
+  <script src="../lib/jspdf.umd.min.js"></script>
 
   <!-- 動的印刷用紙サイズ定義 -->
   <style id="dynamicPageStyle">
@@ -51,10 +47,10 @@
   </style>
 
   <style>
-    body { font-family: 'Zen Kaku Gothic New', 'M PLUS Rounded 1c', sans-serif; }
-    .font-display { font-family: 'Shippori Mincho B1', serif; }
-    h1, h2 { font-family: 'Shippori Mincho B1', serif; }
-    .font-mono-tech { font-family: 'Chivo Mono', monospace; }
+    body { font-family: "Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",sans-serif; }
+    .font-display { font-family: "Hiragino Mincho ProN","Yu Mincho","YuMincho",serif; }
+    h1, h2 { font-family: "Hiragino Mincho ProN","Yu Mincho","YuMincho",serif; }
+    .font-mono-tech { font-family: ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace; }
 
     /* プレビュー用紙の影と質感 */
     .paper-sheet {
@@ -114,7 +110,7 @@
   <header class="bg-[#FDFBF7] border-b border-[#E7DFCE] sticky top-0 z-30 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <a href="../" class="p-2 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition" title="ポータルへ戻る">
+        <a href="../" class="p-3 min-w-[44px] min-h-[44px] inline-flex items-center justify-center shrink-0 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition" title="ポータルへ戻る">
           <i data-lucide="arrow-left" class="w-5 h-5"></i>
         </a>
         <div class="flex items-center gap-2.5">
@@ -681,10 +677,20 @@
           maxCellH = (availH - 0.5) / (rows * (1 + furiganaRatio));
         }
 
-        const fitSize = Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10;
-        cellW = fitSize; // 下限で切り上げると用紙に収まらなくなるため、フィット計算値をそのまま使う
-        cellH = cellW;
-        document.getElementById('calculatedMmInfo').textContent = `自動計算された1マスのサイズ：${cellW.toFixed(1)} mm`;
+        if (state.layoutType === 'grid') {
+          // マス数指定の方眼は、横・縦とも用紙いっぱいに広げる
+          // （正方形に合わせると短い辺で頭打ちになり、右・下に大きな空白が残る）
+          cellW = Math.floor(maxCellW * 100) / 100;
+          cellH = Math.floor(maxCellH * 100) / 100;
+          document.getElementById('calculatedMmInfo').textContent =
+            `自動計算された1マスのサイズ：横 ${cellW.toFixed(1)}mm × 縦 ${cellH.toFixed(1)}mm`;
+        } else {
+          // 漢字練習帳は字を書くマスなので正方形を保つ
+          const fitSize = Math.floor(Math.min(maxCellW, maxCellH) * 10) / 10;
+          cellW = fitSize; // 下限で切り上げると用紙に収まらなくなるため、フィット計算値をそのまま使う
+          cellH = cellW;
+          document.getElementById('calculatedMmInfo').textContent = `自動計算された1マスのサイズ：${cellW.toFixed(1)} mm`;
+        }
       }
 
       const unitW = state.layoutType === 'kanji_v' ? cellW * (1 + furiganaRatio) : cellW;
@@ -696,7 +702,7 @@
       document.getElementById('paperSpecBadge').textContent =
         `${state.paper} ${state.orientation === 'portrait' ? '縦' : '横'}（${paperW}×${paperH}mm）`;
       document.getElementById('gridCountBadge').textContent =
-        `横${cols} × 縦${rows}マス（1マス ${cellW}mm）`;
+        `横${cols} × 縦${rows}マス（1マス 横${cellW.toFixed(1)}×縦${cellH.toFixed(1)}mm）`;
 
       const svgParts = [];
 
@@ -769,7 +775,7 @@
 
     function renderHtmlToSheet(paperW, paperH, margin, headerH, footerH, palette, totalGridW, totalGridH, svgParts, pad) {
       const headerHtml = state.showHeader
-        ? `<div style="height:${headerH}mm; color:${palette.text}; border-bottom: 0.35mm solid ${palette.main};" class="w-full flex items-end justify-between pb-1.5 mb-2 shrink-0">
+        ? `<div style="height:${headerH}mm; width:${+(totalGridW + pad * 2).toFixed(3)}mm; margin-left:auto; margin-right:auto; color:${palette.text}; border-bottom: 0.35mm solid ${palette.main};" class="flex items-end justify-between pb-1.5 mb-2 shrink-0">
             <div style="line-height:1.5; padding-top:0.7mm;" class="font-black text-[13pt] tracking-tight truncate pr-3 min-w-0">${escapeHtml(state.sheetTitle)}</div>
             <div class="text-[10.5pt] font-bold whitespace-nowrap flex items-baseline">
               <span class="inline-block w-[8mm]"></span><span>年</span>
@@ -781,7 +787,7 @@
         : '';
 
       const footerHtml = state.showScale
-        ? `<div style="height:${footerH}mm; color:${palette.text};" class="w-full flex items-end justify-between pt-1 shrink-0 text-[7.5pt] font-bold">
+        ? `<div style="height:${footerH}mm; width:${+(totalGridW + pad * 2).toFixed(3)}mm; margin-left:auto; margin-right:auto; color:${palette.text};" class="flex items-end justify-between pt-1 shrink-0 text-[7.5pt] font-bold">
             <span>※印刷時は倍率「100%（実際のサイズ）」で実寸通りになります</span>
             <svg width="56mm" height="5.5mm" viewBox="0 0 56 5.5" xmlns="http://www.w3.org/2000/svg">
               <line x1="1" y1="4" x2="51" y2="4" stroke="${palette.bold}" stroke-width="0.3"/>
@@ -807,7 +813,7 @@
 
       sheet.innerHTML = `
         ${headerHtml}
-        <div class="flex-1 flex items-center justify-center">
+        <div class="flex-1 flex items-start justify-center">
           <svg width="${svgW}mm" height="${svgH}mm" viewBox="${-pad} ${-pad} ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
             ${svgParts.join('')}
           </svg>
